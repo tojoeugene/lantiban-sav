@@ -1,0 +1,10 @@
+# Fins de ligne LF partout, y compris sur les postes Windows :
+# la CI et la production tournent sous Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
