@@ -2,6 +2,8 @@
 
 Ce document décrit uniquement les écrans nécessaires aux fonctionnalités du cahier des besoins.
 
+Le rendu visuel et le comportement détaillé (états vides, erreurs, raccourcis, textes) sont fixés par le contrat UX : [`_bmad-output/ux-system-sav/DESIGN.md`](../_bmad-output/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/ux-system-sav/EXPERIENCE.md), illustrés par la [maquette cliquable](../_bmad-output/ux-system-sav/mockups/prototype/index.html). Ce document fixe **quoi** afficher ; le contrat UX fixe **comment**. En cas de contradiction sur le fond, ce document l'emporte.
+
 ## 1. Connexion
 Champs :
 - Adresse e-mail (Q05).
@@ -21,6 +23,13 @@ Afficher :
 - Nombre de tickets ouverts.
 
 Les chiffres doivent respecter les droits et le périmètre de l'utilisateur connecté.
+
+Afficher aussi :
+- **Mes tâches :** tickets affectés à l'utilisateur, en retard et urgents d'abord.
+- **Mes conversations :** conversations ouvertes affectées à l'utilisateur, s'il peut répondre.
+- **Mes demandes :** tickets ouverts créés par l'utilisateur et confiés à quelqu'un d'autre (Q25).
+
+Pour un intervenant (Q21), les quatre chiffres deviennent : mes tickets ouverts, en retard, urgents, non affectés de mon équipe ; la zone « Non affectés dans mon équipe » propose « M'affecter ».
 
 ## 3. Conversations
 
@@ -50,7 +59,9 @@ Afficher :
 - Action pour ajouter une note interne.
 - Action pour affecter ou transférer la conversation.
 - Action pour fermer ou rouvrir la conversation et changer sa priorité (R25).
-- Action pour sélectionner des messages et créer un ticket.
+- Action pour sélectionner des messages, puis « Créer un ticket » ou « Ajouter à un ticket existant » de cette conversation (Q18).
+- Sous chaque message lié à un ticket, une pastille par ticket (numéro et statut) ; un message peut en porter plusieurs (Q19).
+- Panneau de contexte : participant ou membres du groupe, client lié, tickets de cette conversation, historique.
 - Tags internes.
 
 Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents.
@@ -58,6 +69,10 @@ Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélang
 ## 4. Tickets
 
 ### 4.1 Liste
+Bouton « Nouveau ticket » pour créer un ticket sans conversation (Q20).
+
+Vues : Mes tickets, Mes demandes (Q25), Mon équipe, Non affectés, et Tous pour l'administrateur.
+
 Afficher :
 - Numéro du ticket.
 - Titre.
@@ -65,29 +80,34 @@ Afficher :
 - Statut.
 - Priorité.
 - Équipe et agent responsables.
-- Date de création.
+- Échéance, avec la mention « en retard » (Q23).
+- Date de création et demandeur.
 
 Filtres :
 - Statut.
 - Priorité.
 - Équipe.
 - Agent responsable.
+- En retard (Q23).
 
 ### 4.2 Création
-Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages, puis renseigne :
+Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. Depuis la liste des tickets, il crée un ticket sans conversation (Q20). Il renseigne :
 - Titre.
 - Description.
-- Client, si connu.
+- Client, si connu (proposé d'après l'auteur des messages sélectionnés s'il est lié à un client).
 - Statut.
 - Priorité.
-- Équipe.
-- Agent responsable, facultatif si l'équipe suffit.
+- Échéance, facultative (Q23).
+- Équipe : toutes les équipes sont proposées (Q25).
+- Agent responsable, facultatif si l'équipe suffit ; seuls les membres de l'équipe choisie sont proposés (R16).
 - Tags, si nécessaire.
 
-Les messages sélectionnés sont associés au ticket.
+Les messages sélectionnés sont associés au ticket. Depuis une conversation, des messages sélectionnés peuvent aussi être ajoutés à un ticket existant de la même conversation (Q18).
 
 ### 4.3 Détail
-Afficher les informations du ticket, les messages associés, son historique, son statut, sa priorité et ses responsables.
+Afficher les informations du ticket, les messages associés, son historique, son statut, sa priorité, son échéance, son demandeur et ses responsables, ainsi que le fil de commentaires internes avec un champ pour en ajouter (Q24).
+
+Pour un intervenant, les messages associés sont visibles en lecture seule, sans lien vers la conversation (Q21). Un ticket sans conversation l'indique (Q20).
 
 ## 5. Clients et participants
 
@@ -116,7 +136,7 @@ L'administrateur peut :
 - Créer et modifier une équipe.
 - Ajouter ou retirer des membres.
 - Créer, modifier et désactiver un compte.
-- Attribuer un rôle.
+- Attribuer un rôle : administrateur, superviseur, agent relation client, intervenant (Q21) ou observateur.
 - Générer un nouveau mot de passe pour un utilisateur. Le mot de passe généré est affiché une seule fois (Q05).
 
 Le détail des permissions doit correspondre à la matrice de R17.
@@ -143,6 +163,16 @@ Une zone de notifications affiche les événements internes concernant l'utilisa
 
 ## 11. Historique
 Les actions importantes sont consultables depuis le ticket ou l'élément concerné, selon les droits de l'utilisateur.
+
+## 12. Charge de l'équipe (Q22)
+Réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes). Choix de l'équipe, puis une ligne par membre :
+- Conversations ouvertes affectées (sans objet pour un intervenant).
+- Tickets nouveaux, ouverts et en attente.
+- Dont priorité haute ou urgente.
+- Dont en retard (Q23).
+- Une barre de charge.
+
+Chaque nombre ouvre la liste des tickets filtrée. Sous le tableau, les tickets non affectés de l'équipe, avec une action pour les affecter à un membre.
 
 ## Parcours principaux
 
@@ -174,3 +204,27 @@ Les actions importantes sont consultables depuis le ticket ou l'élément concer
 3. Le système vérifie que l'agent appartient à l'équipe.
 4. L'affectation est enregistrée et historisée.
 5. Les utilisateurs concernés reçoivent une notification interne si applicable.
+
+### P05 — Plusieurs demandes dans un groupe actif (Q18, Q19)
+1. Dans un groupe, plusieurs clients écrivent des demandes différentes.
+2. L'agent sélectionne les messages d'une demande et crée un ticket ; il recommence pour chaque demande.
+3. Une relance ultérieure est ajoutée au ticket existant au lieu d'en créer un nouveau.
+4. Les pastilles sous les messages montrent ce qui est déjà pris en charge.
+
+### P06 — Confier un suivi à un manager (Q20, Q25)
+1. Un agent relation client crée un ticket, depuis une conversation ou sans conversation.
+2. Il choisit l'équipe du manager (par exemple Direction) et, si besoin, le manager comme responsable.
+3. Le responsable est notifié.
+4. L'agent suit le ticket dans « Mes demandes » et reçoit une notification à chaque changement de statut.
+
+### P07 — Mission d'un intervenant (Q21, Q24)
+1. Un superviseur crée un ticket sans conversation, ou affecte un ticket existant à un intervenant.
+2. L'intervenant le voit dans « Mes tâches », avec son échéance.
+3. Il consulte les messages liés, commente son avancement et change le statut.
+4. Le demandeur et l'équipe voient le commentaire et le nouveau statut.
+
+### P08 — Répartir la charge (Q22)
+1. Un superviseur ouvre « Charge de l'équipe ».
+2. Il repère un membre surchargé ou des tickets en retard.
+3. Il affecte un ticket non affecté à un membre moins chargé, ou réaffecte un ticket.
+4. L'affectation est historisée et le nouveau responsable est notifié.

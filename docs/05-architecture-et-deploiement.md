@@ -93,7 +93,7 @@ tests/
 
 Ne pas créer de classes ou de couches supplémentaires sans besoin concret. Les règles d'accès restent centralisées et testées.
 
-**Droits (Q03) :** une liste unique de permissions et une seule table de correspondance rôle → permissions, dans `app/Domain/Identity`. Les policies et les autorisations des canaux temps réel vérifient des permissions et le périmètre (R17), jamais un nom de rôle.
+**Droits (Q03) :** une liste unique de permissions et une seule table de correspondance rôle → permissions, dans `app/Domain/Identity`. Les policies et les autorisations des canaux temps réel vérifient des permissions et le périmètre (R17), jamais un nom de rôle. Le périmètre des tickets inclut leur demandeur (Q25) ; le rôle intervenant n'a aucune permission sur les conversations et n'est jamais abonné à leurs canaux (Q21). Les commentaires de ticket (Q24) ne passent jamais par la file d'envoi Telegram.
 
 **Affectations (Q09) :** un seul service dans `app/Domain/Assignments` gère les affectations des conversations et des tickets. Il vérifie R16, écrit dans `conversation_assignments` ou `ticket_assignments`, enregistre l'action dans `activity_logs` et déclenche les notifications.
 

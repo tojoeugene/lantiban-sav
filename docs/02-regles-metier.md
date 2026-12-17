@@ -61,8 +61,12 @@ Les seules priorités de ticket de la V1 sont : basse, normale, haute et urgente
 
 Ne pas inventer d'autres statuts ou priorités.
 
+Un ticket peut porter une **échéance** facultative. « En retard » n'est pas un statut : c'est un état calculé, vrai quand l'échéance est passée et que le statut n'est ni résolu ni fermé (Q23).
+
 ## R16 — Affectation
 Une conversation et un ticket peuvent être affectés à une équipe et à un agent. L'agent affecté doit appartenir à l'équipe choisie. Si cette règle ne peut pas être respectée, l'enregistrement est refusé avec une explication.
+
+À la création d'un ticket, toutes les équipes sont proposées, même celles dont le créateur n'est pas membre : un agent peut ainsi confier un suivi à l'équipe d'un manager ou d'un administrateur (Q25). Après la création, réaffecter reste soumis à R17.
 
 ## R17 — Droits d'accès
 Les droits sont contrôlés côté serveur pour chaque lecture et chaque modification. Masquer un bouton dans Vue ne constitue pas une protection.
@@ -71,24 +75,33 @@ Les limites de visibilité par rôle et par équipe doivent être appliquées de
 
 **Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
 
-**Périmètre (Q03) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur.
+**Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 
-**Matrice des droits (Q03) :**
+**Matrice des droits (Q03, Q21) :**
 
-| Action | Admin | Superviseur | Agent | Observateur |
-|---|---|---|---|---|
-| Voir conversations, tickets, notes, pièces jointes, historique | Tout | Son périmètre | Son périmètre | Son périmètre (lecture seule) |
-| Voir clients et participants Telegram | Tout | Tout | Tout | Tout (lecture seule) |
-| Répondre sur Telegram | Oui | Périmètre | Périmètre | Non |
-| Ajouter une note interne | Oui | Périmètre | Périmètre | Non |
-| Créer ou modifier un ticket | Oui | Périmètre | Périmètre | Non |
-| Changer le statut ou la priorité d'une conversation | Oui | Périmètre | Périmètre | Non |
-| S'affecter une conversation ou un ticket non affecté | Oui | Périmètre | Périmètre | Non |
-| Réaffecter un élément déjà affecté | Oui | Dans ses équipes | Non | Non |
-| Appliquer des tags | Oui | Périmètre | Périmètre | Non |
-| Gérer les tags et réponses prédéfinies | Oui | Oui | Non (utilise) | Non |
-| Créer un client ou lier une identité Telegram | Oui | Oui | Oui | Non |
-| Gérer utilisateurs, équipes, rôles, bots | Oui | Non | Non | Non |
+| Action | Admin | Superviseur | Agent relation client | Intervenant | Observateur |
+|---|---|---|---|---|---|
+| Voir conversations et notes internes | Tout | Son périmètre | Son périmètre | Non | Son périmètre (lecture seule) |
+| Voir tickets, messages liés, commentaires, pièces jointes et historique | Tout | Son périmètre | Son périmètre | Son périmètre ; des conversations, seulement les messages liés à ses tickets | Son périmètre (lecture seule) |
+| Voir clients et participants Telegram | Tout | Tout | Tout | Tout (lecture seule) | Tout (lecture seule) |
+| Répondre sur Telegram | Oui | Périmètre | Périmètre | Non | Non |
+| Ajouter une note interne | Oui | Périmètre | Périmètre | Non | Non |
+| Créer un ticket, avec ou sans conversation, pour n'importe quelle équipe (Q20, Q25) | Oui | Oui (depuis une conversation : périmètre) | Oui (depuis une conversation : périmètre) | Non | Non |
+| Modifier un ticket : titre, description, priorité, échéance, tags | Oui | Périmètre | Périmètre | Non | Non |
+| Changer le statut d'un ticket | Oui | Périmètre | Périmètre | Périmètre | Non |
+| Commenter un ticket (Q24) | Oui | Périmètre | Périmètre | Périmètre | Non |
+| Ajouter des messages à un ticket existant (Q18) | Oui | Périmètre | Périmètre | Non | Non |
+| Changer le statut ou la priorité d'une conversation | Oui | Périmètre | Périmètre | Non | Non |
+| S'affecter une conversation non affectée | Oui | Périmètre | Périmètre | Non | Non |
+| S'affecter un ticket non affecté | Oui | Périmètre | Son équipe | Son équipe | Non |
+| Réaffecter un élément déjà affecté | Oui | Dans ses équipes | Non | Non | Non |
+| Appliquer des tags | Oui | Périmètre | Périmètre | Non | Non |
+| Gérer les tags et réponses prédéfinies | Oui | Oui | Non (utilise) | Non | Non |
+| Créer un client ou lier une identité Telegram | Oui | Oui | Oui | Non | Non |
+| Voir la charge de l'équipe (Q22) | Toutes les équipes | Ses équipes | Non | Non | Non |
+| Gérer utilisateurs, équipes, rôles, bots | Oui | Non | Non | Non | Non |
+
+Le rôle technique de l'agent relation client reste `agent` ; celui de l'intervenant est `intervenant` (Q21).
 
 **Mise en œuvre :** les droits sont décrits par une liste unique de permissions et une seule table de correspondance rôle → permissions, centralisée dans le code. Les policies vérifient des permissions, jamais un nom de rôle. Ajouter un rôle ou changer un droit ne doit demander la modification que de cette table. Chaque ligne de la matrice est couverte par des tests.
 
@@ -137,3 +150,9 @@ Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<pr�
 
 ## R30 — Désactivation d'un compte
 La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).
+
+## R31 — Messages et tickets
+Un ticket peut être lié à des messages d'une seule conversation : celle d'où il a été créé. Des messages de cette conversation peuvent être ajoutés plus tard à un ticket existant (Q18). Un même message peut être lié à plusieurs tickets (Q19). Un ticket créé sans conversation n'est lié à aucun message (Q20). Ne jamais créer de ticket automatiquement à la réception d'un message.
+
+## R32 — Commentaires internes de ticket
+Chaque ticket porte un fil de commentaires internes, visibles par tous ceux qui voient le ticket. Un commentaire n'est jamais envoyé à Telegram et ne passe jamais par la file d'envoi. Il peut mentionner un collègue (R18). Chaque commentaire est historisé (F18) (Q24).

@@ -28,7 +28,7 @@ Ce document donne le modèle fonctionnel minimal à mettre en base. Les noms peu
 
 **roles**
 - id
-- name : admin, supervisor, agent, observer
+- name : admin, supervisor, agent, intervenant, observer (`intervenant` : Q21)
 
 Les permissions de chaque rôle ne sont pas stockées en base en V1. Elles sont définies dans une table de correspondance unique dans le code (R17, Q03).
 
@@ -180,7 +180,8 @@ Les messages internes ont direction = internal et ne sont jamais envoyés à Tel
 - priority : low, normal, high, urgent
 - team_id nullable
 - assigned_user_id nullable
-- created_by
+- created_by : le demandeur ; le ticket reste dans son périmètre (R17, Q25)
+- due_at nullable : échéance (date), « en retard » calculé, jamais stocké (R15, Q23)
 - resolved_at nullable
 - closed_at nullable
 - timestamps
@@ -190,6 +191,17 @@ Les messages internes ont direction = internal et ne sont jamais envoyés à Tel
 - ticket_id
 - message_id
 - contrainte unique ticket_id + message_id
+- un même message peut figurer dans plusieurs tickets (Q19)
+- le message doit appartenir à la conversation du ticket (`tickets.conversation_id`), vérifié par le serveur ; aucun message pour un ticket sans conversation (R31, Q18, Q20)
+
+**ticket_comments** (Q24)
+- id
+- ticket_id
+- user_id
+- body
+- timestamps
+
+Commentaires internes du ticket, jamais envoyés à Telegram (R32). Les mentions internes d'un commentaire suivent R18 et créent une notification.
 
 **ticket_assignments**
 - id
@@ -270,7 +282,8 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - Une conversation contient plusieurs messages.
 - Un message peut contenir plusieurs pièces jointes.
 - Un ticket appartient éventuellement à un client et à une conversation.
-- Un ticket peut être lié à plusieurs messages.
+- Un ticket peut être lié à plusieurs messages de sa conversation, et un message à plusieurs tickets (Q19).
+- Un ticket a plusieurs commentaires internes (Q24) et un demandeur (`created_by`, Q25).
 - Un client peut être lié à plusieurs identités Telegram.
 - Un participant Telegram peut intervenir dans plusieurs chats.
 - Une équipe contient plusieurs utilisateurs.
@@ -281,7 +294,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 
 1. Vérifier les types exacts des clés étrangères, notamment tous les identifiants Telegram en BIGINT.
 2. Prévoir un index sur `conversation_id, telegram_date`.
-3. Prévoir un index sur les statuts et les responsables des conversations et tickets.
+3. Prévoir un index sur les statuts et les responsables des conversations et tickets, sur `tickets.created_by` (vue « Mes demandes ») et sur `tickets.due_at` (filtre « En retard »).
 4. Garantir l'unicité des updates par bot.
 5. Garantir l'unicité des identifiants de messages Telegram dans leur chat.
 6. Gérer explicitement l'unicité des conversations sans topic et avec topic.
