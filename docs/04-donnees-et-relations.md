@@ -9,7 +9,7 @@ Ce document donne le modèle fonctionnel minimal à mettre en base. Les noms peu
 - Clés étrangères et contraintes d'unicité.
 - Dates enregistrées en UTC.
 - Identifiants Telegram numériques conservés en BIGINT.
-- Identifiants des enregistrements métier non exposés directement si des UUID sont utilisés.
+- Clés primaires entières (`bigint` auto-incrémenté), utilisées aussi dans les URL et les canaux temps réel ; la protection repose sur le contrôle des droits, pas sur des identifiants opaques. Pas d'UUID en V1 (Q28).
 - Pas de suppression en cascade qui ferait perdre l'historique des messages ou des tickets.
 - Les secrets Telegram sont chiffrés avec les mécanismes Laravel.
 
@@ -149,6 +149,7 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - telegram_date nullable
 - edited_at nullable
 - send_status nullable : pending, sent, failed
+- send_attempted_at nullable : date du premier appel à Telegram ; un envoi repris avec cette date renseignée n'est pas renvoyé (Q27)
 - error_message nullable
 - raw_payload JSONB nullable
 - timestamps
@@ -181,7 +182,7 @@ Les messages internes ont direction = internal et ne sont jamais envoyés à Tel
 - team_id nullable
 - assigned_user_id nullable
 - created_by : le demandeur ; le ticket reste dans son périmètre (R17, Q25)
-- due_at nullable : échéance (date), « en retard » calculé, jamais stocké (R15, Q23)
+- due_at nullable : échéance (type `date`), « en retard » calculé, jamais stocké, à partir de 00:00 le lendemain dans le fuseau d'affichage (R15, Q23, Q29)
 - resolved_at nullable
 - closed_at nullable
 - timestamps

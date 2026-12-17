@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socle d'architecture — SAV V1</title>
+<style>
+:root{
+  --bg:#F5F5F2;--fg:#1A1D21;--card:#FFFFFF;--muted:#F0F0EC;--muted-fg:#5B6470;--border:#E2E3DF;
+  --primary:#2F6CA3;--primary-fg:#FFFFFF;--primary-soft:#EEF3F9;--destructive:#B42318;--destructive-soft:#FDECEA;
+  --success:#1E7A46;--success-soft:#E7F4EC;--warning:#8A5A00;--warning-soft:#FDF3DC;--signal:#5CE0E6;
+  --note:#FFF6DB;--note-fg:#6B4E00;--note-border:#F0D78A;
+  --font:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r-sm:4px;--r-md:6px;--r-lg:8px;--r-xl:12px;
+}
+html[data-theme="dark"]{
+  --bg:#16191D;--fg:#E6E8EB;--card:#1E2227;--muted:#262C33;--muted-fg:#9AA3AE;--border:#2E343B;
+  --primary:#7FB3E0;--primary-fg:#0B1A28;--primary-soft:#1D3247;--destructive:#F2B8B5;--destructive-soft:#3B1E1C;
+  --success:#8FD4A8;--success-soft:#17301F;--warning:#E9C46A;--warning-soft:#33290F;
+  --note:#3A2F12;--note-fg:#F1D58A;--note-border:#5A4716;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.5 var(--font)}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font:12px/1.4 var(--mono);background:var(--muted);border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 4px;word-break:break-word}
+pre{font:12px/1.55 var(--mono);background:var(--muted);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;overflow:auto;margin:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+.logo{width:28px;height:28px;border-radius:var(--r-md);background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-weight:700;font-size:13px}
+.topbar .t{font-weight:600}
+.topbar .sub{color:var(--muted-fg);font-size:12.5px}
+.spacer{flex:1}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.b-final{background:var(--success-soft);color:var(--success)}
+.b-adopted{background:var(--muted);color:var(--muted-fg);border-color:var(--border)}
+.b-q{background:var(--primary-soft);color:var(--primary)}
+.b-warn{background:var(--warning-soft);color:var(--warning)}
+.b-epic{background:var(--card);color:var(--fg);border-color:var(--border)}
+.btn{font:600 12.5px var(--font);color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 10px;cursor:pointer}
+.btn:hover{background:var(--muted)}
+.btn[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.side{position:sticky;top:52px;align-self:start;height:calc(100vh - 52px);overflow:auto;padding:20px 12px 20px 20px}
+nav.side .ov{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);margin:0 0 8px 8px}
+nav.side a{display:block;padding:6px 8px;border-radius:var(--r-md);color:var(--fg);font-size:13px}
+nav.side a:hover{background:var(--muted);text-decoration:none}
+nav.side a.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+main{padding:24px 24px 80px;min-width:0}
+section{margin:0 0 40px}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px}
+h2{font-size:20px;line-height:1.25;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+h2 .num{font:600 12px var(--mono);color:var(--muted-fg)}
+h3{font-size:15px;margin:18px 0 8px}
+.lead{color:var(--muted-fg);margin:0 0 16px;max-width:780px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);padding:16px 18px}
+.hero{display:grid;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);padding:14px 16px}
+.stat .v{font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted-fg);font-size:12.5px;margin-top:4px}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);overflow:hidden;font-size:13.5px}
+.tbl th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);background:var(--muted);padding:9px 12px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{font-weight:600}
+.tbl.plain td:first-child{font-weight:400}
+.scroll{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.inv div{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;font-size:13px}
+.inv b{font:600 12px var(--mono);color:var(--primary);margin-right:6px}
+.callout{border-radius:var(--r-lg);padding:10px 12px;font-size:13.5px;border:1px solid var(--note-border);background:var(--note);color:var(--note-fg)}
+/* modules */
+.layers{display:grid;gap:6px}
+.layer{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}
+.layer .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);text-align:right}
+.layer .mods{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px dashed var(--border);border-radius:var(--r-lg)}
+.mod{font:600 13px var(--font);background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);padding:7px 12px;cursor:pointer}
+.mod:hover{border-color:var(--primary)}
+.mod.sel{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.mod.calls{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.mod.callers{background:var(--muted);border-style:dashed}
+.mod.listens{background:var(--warning-soft);border-color:var(--warning);color:var(--warning)}
+.down{display:flex;align-items:center;gap:6px;color:var(--muted-fg);font-size:12.5px;margin:4px 0 0 130px}
+.modinfo{margin-top:12px;min-height:44px;font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted-fg);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--border);display:inline-block}
+/* decisions */
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.filters .lab{font-size:12.5px;color:var(--muted-fg);margin-right:4px}
+.ad{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);margin:0 0 10px;overflow:hidden}
+.ad[hidden]{display:none}
+.ad summary{list-style:none;cursor:pointer;padding:12px 16px;display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center}
+.ad summary::-webkit-details-marker{display:none}
+.ad summary:hover{background:var(--muted)}
+.ad .id{font:600 13px var(--mono);color:var(--primary)}
+.ad .ttl{font-weight:600}
+.ad .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.ad .body{padding:2px 16px 16px 88px}
+.ad .row{display:grid;grid-template-columns:90px 1fr;gap:10px;margin:8px 0}
+.ad .k{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);padding-top:2px}
+.ad ul{margin:0;padding-left:18px}
+.ad li{margin:4px 0}
+.prevents{color:var(--destructive)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:12px 0 4px}
+.step{background:var(--muted);border:1px solid var(--border);border-radius:var(--r-md);padding:7px 10px;font-size:12.5px;max-width:220px}
+.step b{display:block;font-size:12px}
+.arrow{align-self:center;color:var(--muted-fg);font-size:14px}
+.outcomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:6px}
+.oc{border-radius:var(--r-md);padding:7px 10px;font-size:12.5px;border:1px solid var(--border)}
+.oc.ok{background:var(--success-soft);color:var(--success);border-color:transparent}
+.oc.ko{background:var(--destructive-soft);color:var(--destructive);border-color:transparent}
+.oc.wait{background:var(--warning-soft);color:var(--warning);border-color:transparent}
+.flowcap{font-size:12px;color:var(--muted-fg);margin:2px 0 0}
+.empty{color:var(--muted-fg);font-size:13px;display:none}
+/* er */
+.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.er .grp{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px}
+.er .gt{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);margin-bottom:8px}
+.er .rel{font-size:13px;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ent{font:600 11.5px var(--mono);background:var(--primary-soft);color:var(--primary);border-radius:var(--r-sm);padding:1px 6px}
+.card-n{font:11px var(--mono);color:var(--muted-fg)}
+.qs{display:grid;gap:10px}
+.q{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:var(--r-lg);padding:10px 14px}
+.q .o{font-size:12.5px;color:var(--muted-fg);margin-top:4px}
+footer{color:var(--muted-fg);font-size:12.5px;border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.side{position:sticky;top:49px;height:auto;z-index:10;background:var(--bg);display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--border)}
+  nav.side .ov{display:none}
+  nav.side a{white-space:nowrap}
+  main{padding:18px 14px 60px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+  .ad summary{grid-template-columns:54px 1fr}
+  .ad .tags{grid-column:1/-1;justify-content:flex-start}
+  .ad .body{padding:2px 14px 14px}
+  .ad .row{grid-template-columns:1fr;gap:2px}
+  .layer{grid-template-columns:1fr}
+  .layer .lbl{text-align:left}
+  .down{margin-left:0}
+  .topbar .sub{display:none}
+}
+@media print{nav.side,.topbar .btn,.filters{display:none}.layout{grid-template-columns:1fr}.ad{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo" aria-hidden="true">SAV</div>
+  <div>
+    <div class="t">Socle d'architecture — SAV V1</div>
+    <div class="sub">Initiative <code>initiative-sav-v1</code> · 17 décembre 2026</div>
+  </div>
+  <span class="badge b-final">FINAL</span>
+  <div class="spacer"></div>
+  <button class="btn" id="theme" type="button" aria-label="Basculer le thème">Thème sombre</button>
+</header>
+
+<div class="layout">
+<nav class="side" aria-label="Sections">
+  <div class="ov">Sections</div>
+  <a href="#contexte">Contexte</a>
+  <a href="#radar">Points de couplage</a>
+  <a href="#modules">Modules et dépendances</a>
+  <a href="#decisions">Décisions AD-1 à AD-15</a>
+  <a href="#conventions">Conventions</a>
+  <a href="#stack">Stack</a>
+  <a href="#exploitation">Exploitation</a>
+  <a href="#entites">Entités</a>
+  <a href="#contrats">Contrats partagés</a>
+  <a href="#carte">Carte par epic</a>
+  <a href="#differe">Décisions différées</a>
+  <a href="#questions">Questions ouvertes</a>
+</nav>
+
+<main>
+<section class="hero" id="top">
+  <div>
+    <h1>Ce que tous les lots doivent faire de la même façon</h1>
+    <p class="lead"><a href="../../../docs/05-architecture-et-deploiement.md">docs/05</a> décrit déjà la stack, le monolithe modulaire, les flux Telegram, Docker Compose et la sécurité. Ce socle ne les répète pas : il fixe seulement ce que deux epics construits séparément pourraient faire de façon incompatible. Document source : <a href="arch-spine-sav.md">arch-spine-sav.md</a>. La spécification fait foi : <a href="../../../docs/README.md">docs/README.md</a>.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v">15</div><div class="l">décisions d'architecture (AD-1 à AD-15)</div></div>
+    <div class="stat"><div class="v">Q26–Q29</div><div class="l">reportées dans docs/07, puis docs/02, 04, 05, 06</div></div>
+    <div class="stat"><div class="v">6</div><div class="l">epics couverts (E01 à E06)</div></div>
+    <div class="stat"><div class="v">5–11</div><div class="l">agents connectés · ~50 messages par jour</div></div>
+  </div>
+</section>
+
+<section id="contexte">
+  <h2><span class="num">01</span>Contexte et invariants hérités</h2>
+  <p class="lead">Pas d'objectif chiffré pour l'initiative : les conditions de livraison de <a href="../../../docs/06-plan-de-realisation-et-tests.md#5-conditions-de-livraison-v1">docs/06 §5</a> servent de seuil. Pas d'<code>arch-enterprise</code> parent. Dépôt encore sans code (Lot 0 livré).</p>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0">Volumes (responsable du projet, 2026-12-17)</h3>
+      <ul style="margin:0;padding-left:18px">
+        <li>5 à 11 agents connectés en même temps.</li>
+        <li>Une vingtaine de groupes actifs ou plus.</li>
+        <li>Une cinquantaine de messages par jour au total, variable selon les jours.</li>
+        <li>Bots : probablement un seul ; l'architecture en accepte plusieurs (R23).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Report dans la spécification</h3>
+      <table class="tbl plain">
+        <tr><td><span class="badge b-q">Q26</span> Outils de vérification</td><td>Pest et ESLint ajoutés au kit</td></tr>
+        <tr><td><span class="badge b-q">Q27</span> Envoi incertain</td><td><a href="#ad-8">AD-8</a></td></tr>
+        <tr><td><span class="badge b-q">Q28</span> Décisions transverses</td><td><a href="#ad-2">AD-2</a>, AD-4 à AD-14, conventions URL</td></tr>
+        <tr><td><span class="badge b-q">Q29</span> « En retard »</td><td><a href="#ad-15">AD-15</a></td></tr>
+      </table>
+      <p class="flowcap" style="margin-top:8px">Confirmé par le responsable du projet le 2026-12-17 ; voir <a href="../../../docs/07-questions-ouvertes.md#questions-issues-du-socle-darchitecture">docs/07</a>.</p>
+    </div>
+  </div>
+  <h3>Invariants de l'initiative</h3>
+  <div class="inv">
+    <div><b>INV-1</b>Droits côté serveur, par permission et périmètre R17</div>
+    <div><b>INV-2</b>Note interne et commentaire jamais envoyés à Telegram</div>
+    <div><b>INV-3</b>Envoi confirmé : <code>pending</code> jusqu'à la réponse de Telegram</div>
+    <div><b>INV-4</b>Secrets protégés (tokens, secret webhook, pièces jointes)</div>
+    <div><b>INV-5</b>Dates en UTC, affichage dans <code>APP_DISPLAY_TIMEZONE</code></div>
+    <div><b>INV-6</b>Tests sur PostgreSQL, jamais SQLite</div>
+    <div><b>INV-7</b>Affectation centralisée dans <code>app/Domain/Assignments</code></div>
+  </div>
+  <p class="flowcap" style="margin-top:8px">Texte complet : <a href="../initiative-sav-v1.md#invariants">initiative-sav-v1 § Invariants</a>. Noms partagés : bot, update, chat, participant, client, conversation, message (<code>incoming</code> / <code>outgoing</code> / <code>internal</code>), pièce jointe, ticket, commentaire de ticket, demandeur, périmètre, affectation.</p>
+</section>
+
+<section id="radar">
+  <h2><span class="num">02</span>Points de couplage entre epics</h2>
+  <p class="lead">Aucune note « Saved for this epic » n'existe encore. Signaux transverses relevés dans les epics, leurs touch points et la spécification.</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Signal</th><th>Epics touchés</th><th>Réglé par</th></tr>
+    <tr><td>Périmètre R17 (équipe, affecté, demandeur)</td><td>E01–E05</td><td><a href="#ad-2">AD-2</a></td></tr>
+    <tr><td>Canaux temps réel et coupure R30</td><td>E01, E03–E05</td><td><a href="#ad-5">AD-5</a></td></tr>
+    <tr><td>Historique des actions (F18)</td><td>E03–E05</td><td><a href="#ad-4">AD-4</a>, <a href="#ad-12">AD-12</a></td></tr>
+    <tr><td>Notifications (F15) déclenchées avant que le module existe</td><td>E04, E05</td><td><a href="#ad-4">AD-4</a></td></tr>
+    <tr><td>Client HTTP Telegram</td><td>E02, E03</td><td><a href="#ad-6">AD-6</a></td></tr>
+    <tr><td>Files Redis, ordre par chat, <code>retry_after</code></td><td>E02, E03, E06</td><td><a href="#ad-7">AD-7</a>, <a href="#ad-8">AD-8</a>, <a href="#ad-9">AD-9</a></td></tr>
+    <tr><td>Enums statut / priorité exposées au frontend</td><td>E03–E05</td><td><a href="#ad-11">AD-11</a></td></tr>
+    <tr><td>Pièces jointes privées, accès de l'intervenant</td><td>E03, E04</td><td><a href="#ad-2">AD-2</a>, <a href="#ad-13">AD-13</a></td></tr>
+    <tr><td>Compteurs du tableau de bord et de la charge</td><td>E04, E05</td><td><a href="#ad-14">AD-14</a></td></tr>
+    <tr><td>« En retard » calculé (Q23)</td><td>E04, E05</td><td><a href="#ad-15">AD-15</a></td></tr>
+  </table></div>
+</section>
+
+<section id="modules">
+  <h2><span class="num">03</span>Modules et sens des dépendances</h2>
+  <p class="lead">Monolithe modulaire Laravel. Les pages passent par Inertia ; seuls le webhook Telegram et l'autorisation des canaux sont des points d'entrée hors Inertia. Un module n'appelle un autre module que vers le bas ; les effets vers le haut (notifications, diffusion temps réel) passent par des événements de domaine (<a href="#ad-4">AD-4</a>). <strong>Cliquez un module</strong> pour voir ce qu'il appelle et qui l'appelle.</p>
+  <div class="card">
+    <div class="layers" id="layers"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--primary)"></i>module choisi</span>
+      <span><i class="sw" style="background:var(--primary-soft);border-color:var(--primary)"></i>il appelle</span>
+      <span><i class="sw" style="background:var(--muted);border-style:dashed"></i>l'appelle</span>
+      <span><i class="sw" style="background:var(--warning-soft);border-color:var(--warning)"></i>écoute ses événements</span>
+    </div>
+    <div class="modinfo" id="modinfo">Aucun module choisi.</div>
+  </div>
+  <h3>Tables possédées</h3>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Module</th><th>Possède</th><th>Epic qui le crée</th></tr>
+    <tr><td>Identity</td><td><code>users</code>, <code>roles</code>, permissions (code), périmètre de l'utilisateur</td><td>E01</td></tr>
+    <tr><td>Teams</td><td><code>teams</code>, <code>team_members</code></td><td>E01</td></tr>
+    <tr><td>Telegram</td><td><code>telegram_bots</code>, <code>telegram_updates</code>, <code>telegram_chats</code>, <code>telegram_participants</code>, <code>telegram_chat_members</code>, client HTTP</td><td>E02</td></tr>
+    <tr><td>Conversations</td><td><code>conversations</code></td><td>E02 (création), E03 (écrans)</td></tr>
+    <tr><td>Messages</td><td><code>messages</code>, <code>attachments</code>, file d'envoi</td><td>E02 (entrants), E03 (sortants, notes)</td></tr>
+    <tr><td>Activity</td><td><code>activity_logs</code>, <code>ActivityLogger</code></td><td>E03 (Q28)</td></tr>
+    <tr><td>Customers</td><td><code>customers</code>, <code>customer_identities</code></td><td>E04</td></tr>
+    <tr><td>Tickets</td><td><code>tickets</code>, <code>ticket_messages</code>, <code>ticket_comments</code>, séquence des numéros</td><td>E04</td></tr>
+    <tr><td>Assignments</td><td><code>conversation_assignments</code>, <code>ticket_assignments</code>, service d'affectation</td><td>E04 (création initiale), E05 (réaffectation)</td></tr>
+    <tr><td>Tags</td><td><code>tags</code>, <code>taggables</code></td><td>E05</td></tr>
+    <tr><td>Mentions</td><td><code>message_mentions</code></td><td>E05</td></tr>
+    <tr><td>Notifications</td><td><code>notifications</code></td><td>E05</td></tr>
+  </table></div>
+  <h3>Colonne vertébrale transverse</h3>
+  <ul>
+    <li><strong>Droits :</strong> table permission → rôle et périmètre dans Identity (<a href="#ad-2">AD-2</a>).</li>
+    <li><strong>Historique :</strong> <code>ActivityLogger</code> dans Activity (<a href="#ad-12">AD-12</a>).</li>
+    <li><strong>Temps réel :</strong> canaux et événements minces (<a href="#ad-5">AD-5</a>).</li>
+    <li><strong>Télémétrie :</strong> <code>telegram_updates.status</code>, <code>messages.send_status</code>, <code>failed_jobs</code> et le journal applicatif. Il n'y a pas d'OKR à mesurer.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2><span class="num">04</span>Décisions d'architecture</h2>
+  <p class="lead">Chaque décision indique les epics qu'elle lie, ce qu'elle empêche et la règle à suivre. <span class="badge b-adopted">ADOPTED</span> = déjà décidé avant ce socle.</p>
+  <div class="filters" role="group" aria-label="Filtrer par epic">
+    <span class="lab">Filtrer par epic :</span>
+    <button class="btn" type="button" data-f="all" aria-pressed="true">Toutes</button>
+    <button class="btn" type="button" data-f="E01" aria-pressed="false">E01 Accès</button>
+    <button class="btn" type="button" data-f="E02" aria-pressed="false">E02 Réception</button>
+    <button class="btn" type="button" data-f="E03" aria-pressed="false">E03 Conversations</button>
+    <button class="btn" type="button" data-f="E04" aria-pressed="false">E04 Tickets</button>
+    <button class="btn" type="button" data-f="E05" aria-pressed="false">E05 Organisation</button>
+    <button class="btn" type="button" data-f="E06" aria-pressed="false">E06 Exploitation</button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="toggleAll">Tout replier</button>
+  </div>
+
+  <details class="ad" id="ad-1" data-binds="all" open>
+    <summary><span class="id">AD-1</span><span class="ttl">Monolithe modulaire, actions de domaine</span><span class="tags"><span class="badge b-adopted">ADOPTED</span><span class="badge b-epic">Tous</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Logique métier dispersée dans les contrôleurs, les jobs et les composants Vue.</div></div>
+      <div class="row"><div class="k">Règle</div><ul><li>Chaque cas d'usage qui modifie des données est une classe d'action dans son module (<code>app/Domain/&lt;Module&gt;/Actions/ReplyToConversation</code>). Le contrôleur valide (Form Request), autorise, appelle l'action et renvoie une réponse Inertia. L'action ouvre la transaction.</li></ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>docs/05 §2–3 ; une seule porte d'entrée par règle, réutilisée par le webhook, <code>telegram:poll</code> et les tests.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-2" data-binds="E01 E03 E04 E05" open>
+    <summary><span class="id">AD-2</span><span class="ttl">Un seul calcul du périmètre par type d'élément</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E01 E03 E04 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Une liste, un compteur, une policy ou un canal qui filtre différemment des autres (fuite ou élément invisible).</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Identity fournit <code>Perimeter::for($user)</code> : l'accès global (permission <code>*.view_all</code>) et la liste des équipes de l'utilisateur.</li>
+        <li>Chaque module expose un scope Eloquent <code>visibleTo(User $user)</code> (<code>Conversation</code>, <code>Ticket</code>, <code>Message</code>, <code>Attachment</code>). Les listes, les compteurs, les policies (<code>exists</code> sur le même scope), l'autorisation des canaux et le ciblage des notifications utilisent ce scope et aucun autre filtre.</li>
+        <li><code>Ticket::visibleTo</code> = équipe du ticket dans les équipes de l'utilisateur, ou ticket affecté à l'utilisateur, ou <code>created_by</code> = utilisateur (Q25).</li>
+        <li><code>Message::visibleTo</code> = message d'une conversation visible, ou message lié par <code>ticket_messages</code> à un ticket visible (accès de l'intervenant, Q21). <code>Attachment::visibleTo</code> suit son message.</li>
+      </ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>INV-1 ; R17 « appliquées de façon cohérente ».</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-3" data-binds="all" open>
+    <summary><span class="id">AD-3</span><span class="ttl">Permissions par table, jamais par rôle</span><span class="tags"><span class="badge b-adopted">ADOPTED</span><span class="badge b-epic">Tous</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un contrôle sur <code>role === 'admin'</code> qui contourne la matrice.</div></div>
+      <div class="row"><div class="k">Règle</div><ul><li><code>app/Domain/Identity</code> contient l'enum <code>Permission</code> et la seule table rôle → permissions (Q03). Un test d'architecture Pest refuse toute chaîne de nom de rôle hors de cette table.</li></ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-4" data-binds="E02 E03 E04 E05" open>
+    <summary><span class="id">AD-4</span><span class="ttl">Événements de domaine après validation de la transaction</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02–E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">E04 qui code des notifications avant que E05 existe ; une notification ou une diffusion envoyée pour une transaction annulée.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Chaque action publie un événement au passé (<code>TicketStatusChanged</code>, <code>MessageReceived</code>, <code>ConversationAssigned</code>) qui implémente <code>ShouldDispatchAfterCommit</code>.</li>
+        <li>Les notifications (E05) et la diffusion temps réel (E03+) sont des listeners. E04 publie ses événements dès sa livraison ; E05 ajoute les listeners sans modifier E04.</li>
+        <li>L'historique (<a href="#ad-12">AD-12</a>) n'est pas un listener : il s'écrit dans la transaction de l'action.</li>
+      </ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-5" data-binds="E01 E03 E04 E05" open>
+    <summary><span class="id">AD-5</span><span class="ttl">Temps réel : événements minces et rechargement autorisé</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E01 E03 E04 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un compte désactivé (R30) ou un agent retiré d'une équipe qui continue de recevoir du contenu sur une connexion déjà ouverte ; une deuxième logique d'autorisation côté WebSocket.</div></div>
+      <div class="row"><div class="k">Flux</div><div>
+        <div class="flow">
+          <div class="step"><b>Action validée</b>transaction terminée</div><span class="arrow">→</span>
+          <div class="step"><b>Événement mince</b><code>type</code>, <code>id</code>, id du parent</div><span class="arrow">→</span>
+          <div class="step"><b>Canal privé</b>autorisé par <code>visibleTo</code></div><span class="arrow">→</span>
+          <div class="step"><b>Navigateur</b><code>router.reload({ only: [...] })</code></div><span class="arrow">→</span>
+          <div class="step"><b>Policies (AD-2)</b>renvoient les props autorisées</div>
+        </div>
+        <div class="outcomes">
+          <div class="oc wait"><b>Connexion perdue :</b> rechargement des mêmes props toutes les 30 s (<code>usePoll</code>) et bandeau d'EXPERIENCE.md.</div>
+          <div class="oc ko"><b>Compte désactivé :</b> <code>SessionTerminated</code> sur <code>user.{id}</code>, l'interface se déconnecte.</div>
+        </div>
+      </div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Un événement diffusé ne contient jamais de texte de message, de nom de client ni de pièce jointe.</li>
+        <li>Canaux privés : <code>user.{id}</code> ; <code>conversation.{id}</code> (détail ouvert) ; <code>team.{id}.conversations</code> (permission de voir les conversations) ; <code>team.{id}.tickets</code>. L'intervenant n'est jamais autorisé sur un canal de conversation (Q21).</li>
+        <li>Les événements minces rendent sans danger une connexion restée ouverte. Vérifier en E03 si Reverb permet aussi de fermer la connexion côté serveur (d'après mes connaissances, non).</li>
+      </ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>docs/05 §6 ; R30 ; EXPERIENCE.md « Temps réel coupé ». Avec 5 à 11 agents, la requête de rechargement en plus est négligeable.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-6" data-binds="E02 E03 E06" open>
+    <summary><span class="id">AD-6</span><span class="ttl">Un client Telegram mince, sans SDK tiers</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02 E03 E06</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Deux façons d'appeler l'API ; un token qui fuit dans une exception ou un journal.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li><code>app/Domain/Telegram/TelegramClient</code> enveloppe le client HTTP de Laravel et expose seulement : <code>getMe</code>, <code>setWebhook</code>, <code>deleteWebhook</code>, <code>getUpdates</code>, <code>getFile</code>, le téléchargement de fichier, <code>sendMessage</code> et l'envoi de fichiers.</li>
+        <li>L'URL de la Bot API contient le token : le client intercepte chaque erreur et lève une <code>TelegramApiException</code> sans URL ni token, avec le code et la description de Telegram.</li>
+        <li>Les tests utilisent <code>Http::fake()</code> et les fixtures de <code>tests/Fixtures/telegram/</code> ; <code>Http::preventStrayRequests()</code> refuse toute requête non simulée.</li>
+      </ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>INV-4 ; le périmètre utilisé est petit et un SDK ajouterait une dépendance pour quelques méthodes.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-7" data-binds="E02 E03 E05 E06" open>
+    <summary><span class="id">AD-7</span><span class="ttl">Files Redis et workers</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02 E03 E05 E06</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un téléchargement de 20 Mo ou une notification qui retarde l'envoi d'une réponse ; des noms de files différents selon les epics.</div></div>
+      <div class="row"><div class="k">Règle</div><div>
+        <table class="tbl plain" style="margin:4px 0">
+          <tr><th>Service</th><th>Files lues (ordre de priorité)</th><th>Processus</th></tr>
+          <tr><td><code>queue-telegram</code></td><td><code>telegram-outbound</code>, puis <code>telegram-inbound</code></td><td>1, réglable</td></tr>
+          <tr><td><code>queue-default</code></td><td><code>default</code> (pièces jointes, notifications, tâches générales)</td><td>1, réglable</td></tr>
+        </table>
+      </div></div>
+      <div class="row"><div class="k">Pourquoi</div><div>docs/05 §7 ; une cinquantaine de messages par jour tient largement dans un processus par service.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-8" data-binds="E03 E05" open>
+    <summary><span class="id">AD-8</span><span class="ttl">Envoi : un job par chat, dans l'ordre, au plus une fois</span><span class="tags"><span class="badge b-q">Q27</span><span class="badge b-q">Q28</span><span class="badge b-epic">E03 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Deux réponses qui arrivent dans le désordre chez le client ; un message envoyé deux fois après un redémarrage du worker ; une note interne dans la file (INV-2).</div></div>
+      <div class="row"><div class="k">Flux</div><div>
+        <div class="flow">
+          <div class="step"><b>Réponse de l'agent</b>message <code>outgoing</code> en <code>pending</code></div><span class="arrow">→</span>
+          <div class="step"><b><code>SendPendingMessages(chatId)</code></b>unique par chat, ordre d'<code>id</code></div><span class="arrow">→</span>
+          <div class="step"><b><code>send_attempted_at</code></b>enregistré avant l'appel</div><span class="arrow">→</span>
+          <div class="step"><b>Appel Telegram</b>via <code>TelegramClient</code></div>
+        </div>
+        <div class="outcomes">
+          <div class="oc ok"><b>Succès :</b> <code>sent</code> + identifiant du message Telegram.</div>
+          <div class="oc wait"><b>429 :</b> remise en file après <code>retry_after</code>, pour tout le bot.</div>
+          <div class="oc wait"><b>Erreur temporaire :</b> 3 essais au plus (5 s, 30 s, 120 s), puis <code>failed</code>.</div>
+          <div class="oc ko"><b>Reprise avec <code>send_attempted_at</code> renseigné :</b> <code>failed</code> « Envoi incertain : vérifiez dans Telegram avant de réessayer ». L'agent relance avec « Réessayer ».</div>
+        </div>
+      </div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Le job ne lit que <code>direction = outgoing</code>. Un test d'architecture vérifie qu'aucun autre code ne pousse dans <code>telegram-outbound</code> (INV-2).</li>
+      </ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>INV-3, R10, R12 ; test docs/06 « Redémarrage d'un worker pendant un envoi ».</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-9" data-binds="E02 E03" open>
+    <summary><span class="id">AD-9</span><span class="ttl">Réception : enregistrer d'abord, traiter ensuite, une seule fois</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02 E03</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un update perdu, traité deux fois ou traité différemment entre le webhook et <code>telegram:poll</code>.</div></div>
+      <div class="row"><div class="k">Flux</div><div>
+        <div class="flow">
+          <div class="step"><b>Webhook ou <code>telegram:poll</code></b>même action <code>IngestUpdate</code></div><span class="arrow">→</span>
+          <div class="step"><b>Secret vérifié</b><code>X-Telegram-Bot-Api-Secret-Token</code>, <code>hash_equals</code></div><span class="arrow">→</span>
+          <div class="step"><b>Insertion</b><code>ON CONFLICT (telegram_bot_id, update_id) DO NOTHING</code></div><span class="arrow">→</span>
+          <div class="step"><b>Réponse 200</b>sans attendre ; <code>ProcessUpdate</code> lancé si la ligne est nouvelle</div><span class="arrow">→</span>
+          <div class="step"><b><code>ProcessUpdate</code></b>verrou Redis par chat, upserts, <code>unread_count + 1</code> en SQL</div>
+        </div>
+        <div class="outcomes">
+          <div class="oc ok"><b>Traité :</b> conversation, participant et message à jour.</div>
+          <div class="oc ko"><b>3 échecs :</b> <code>failed</code> + <code>error_message</code> ; l'update reste en base.</div>
+          <div class="oc wait"><b>Type hors V1 :</b> <code>ignored</code>.</div>
+        </div>
+      </div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Message modifié dont l'original est inconnu : proposition de l'enregistrer avec sa date de modification. R13 ne couvre pas ce cas ; à trancher au plan d'E02 (voir <a href="#questions">questions ouvertes</a>).</li>
+      </ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-10" data-binds="all" open>
+    <summary><span class="id">AD-10</span><span class="ttl">Identifiants : entiers en base et dans les URL</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">Tous</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un epic en UUID et un autre en entiers ; des canaux et des routes incompatibles.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Clés primaires <code>bigint</code> auto-incrémentées. Les URL et les canaux utilisent ces <code>id</code>. La protection repose sur les policies (<a href="#ad-2">AD-2</a>), pas sur l'opacité.</li>
+        <li>Le ticket s'affiche par son numéro (<code>SAV-000123</code>) ; sa route utilise l'<code>id</code>.</li>
+        <li>Les identifiants Telegram sont en <code>bigint</code> et ne servent jamais de clé primaire.</li>
+      </ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>docs/04 §1 ne rend les UUID obligatoires dans aucun cas ; c'est la solution la plus simple qui reste sûre.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-11" data-binds="E02 E03 E04 E05" open>
+    <summary><span class="id">AD-11</span><span class="ttl">Enums définies une fois, exportées en TypeScript</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02–E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Des statuts ou libellés recopiés à la main en TypeScript, qui divergent.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Chaque statut, priorité, direction et type est une enum PHP adossée à une chaîne, avec une méthode <code>label()</code> en français.</li>
+        <li><code>php artisan enums:export</code> écrit <code>resources/js/types/enums.generated.ts</code> (valeurs, types et libellés). La CI relance la commande et échoue si le fichier change (<code>git diff --exit-code</code>). Commande maison, sans paquet tiers.</li>
+      </ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-12" data-binds="E03 E04 E05" open>
+    <summary><span class="id">AD-12</span><span class="ttl">Historique écrit dans la transaction, jamais modifiable</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E03 E04 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Une action réussie sans trace, ou une trace sans action ; des noms d'action différents par epic.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li><code>ActivityLogger::record($user, $action, $subject, $details)</code> est appelé par l'action, dans sa transaction.</li>
+        <li>Nom d'action : <code>&lt;sujet&gt;.&lt;verbe_au_passé&gt;</code> (<code>ticket.status_changed</code>, <code>conversation.assigned</code>, <code>message.sent</code>).</li>
+        <li>Aucune route ni action ne modifie ou ne supprime une ligne d'<code>activity_logs</code> (R21).</li>
+      </ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-13" data-binds="E02 E03 E04 E06" open>
+    <summary><span class="id">AD-13</span><span class="ttl">Pièces jointes sur un disque privé, téléchargement contrôlé</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E02 E03 E04 E06</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Une URL publique permanente (R19) ; un intervenant privé d'une pièce jointe liée à son ticket.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li>Disque Laravel <code>attachments</code> (local, hors <code>public</code>), chemin <code>attachments/{yyyy}/{mm}/{uuid}</code> sans nom d'origine.</li>
+        <li>Le téléchargement passe par un contrôleur qui applique <code>Attachment::visibleTo</code> et répond avec <code>Content-Disposition: attachment</code>.</li>
+        <li>Le téléchargement depuis Telegram est un job sur la file <code>default</code>. Au-delà de 20 Mo, le job enregistre <code>too_large</code> sans appeler <code>getFile</code> (R29).</li>
+      </ul></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-14" data-binds="E04 E05" open>
+    <summary><span class="id">AD-14</span><span class="ttl">Compteurs calculés par requête, pas stockés</span><span class="tags"><span class="badge b-q">Q28</span><span class="badge b-epic">E04 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un tableau de bord ou un écran de charge dont les chiffres divergent des listes (F17).</div></div>
+      <div class="row"><div class="k">Règle</div><ul><li>Le tableau de bord, « Mes tâches » et la charge de l'équipe comptent avec les mêmes scopes que les listes (<code>visibleTo</code> + filtres nommés). Seul <code>unread_count</code> est stocké (R27).</li></ul></div>
+      <div class="row"><div class="k">Pourquoi</div><div>Au volume annoncé, les comptages directs sur des colonnes indexées suffisent.</div></div>
+    </div>
+  </details>
+
+  <details class="ad" id="ad-15" data-binds="E04 E05" open>
+    <summary><span class="id">AD-15</span><span class="ttl">« En retard » : un seul calcul, au jour du fuseau d'affichage</span><span class="tags"><span class="badge b-q">Q29</span><span class="badge b-epic">E04 E05</span></span></summary>
+    <div class="body">
+      <div class="row"><div class="k">Empêche</div><div class="prevents">Un ticket « en retard » dans la liste mais pas dans la charge, ou un décalage de 3 heures autour de minuit.</div></div>
+      <div class="row"><div class="k">Règle</div><ul>
+        <li><code>tickets.due_at</code> est une <code>date</code>. Le scope <code>Ticket::overdue()</code> retient <code>due_at &lt; aujourd'hui dans APP_DISPLAY_TIMEZONE</code> et un statut ni <code>resolved</code> ni <code>closed</code>.</li>
+        <li>Un ticket dû vendredi devient en retard samedi à 00:00, heure de Madagascar.</li>
+      </ul></div>
+    </div>
+  </details>
+  <p class="empty" id="noad">Aucune décision pour ce filtre.</p>
+</section>
+
+<section id="conventions">
+  <h2><span class="num">05</span>Conventions communes</h2>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Sujet</th><th>Convention</th></tr>
+    <tr><td>Langue</td><td>Code, identifiants, tables, routes nommées, événements et commits en anglais. Textes visibles, libellés d'enum et messages de validation en français (<code>lang/fr</code>).</td></tr>
+    <tr><td>Tables et modèles</td><td>Tables au pluriel en <code>snake_case</code> (docs/04) ; modèles au singulier dans <code>app/Domain/&lt;Module&gt;/Models</code>.</td></tr>
+    <tr><td>URL</td><td>Segments en français, comme la maquette : <code>/conversations</code>, <code>/tickets</code>, <code>/clients</code>, <code>/participants</code>, <code>/charge</code>, <code>/notifications</code>, <code>/admin/utilisateurs</code>, <code>/admin/bots</code>, <code>/admin/tags</code>, <code>/admin/reponses</code>. Routes nommées en anglais (<code>tickets.show</code>) (Q28).</td></tr>
+    <tr><td>Routes vers le frontend</td><td>Le frontend construit ses URL par Wayfinder (fourni par le kit), jamais par une chaîne écrite à la main.</td></tr>
+    <tr><td>Événements</td><td>Classes au passé (<code>TicketStatusChanged</code>) ; nom diffusé <code>broadcastAs</code> = <code>ticket.status_changed</code>, comme le nom d'action de l'historique (<a href="#ad-12">AD-12</a>).</td></tr>
+    <tr><td>Dates</td><td>Colonnes <code>timestampTz</code> ; <code>APP_TIMEZONE=UTC</code>. Le serveur envoie l'ISO 8601 UTC (<code>Z</code>). Le frontend formate par un seul utilitaire et le fuseau partagé par Inertia (E01-REQ-10). Les dates sans heure (échéance) sont des <code>date</code>.</td></tr>
+    <tr><td>Props partagées Inertia</td><td><code>auth.user</code>, <code>auth.permissions</code> (liste de permissions, jamais le rôle pour décider), <code>app.displayTimezone</code>, <code>flash</code>.</td></tr>
+    <tr><td>Validation et erreurs</td><td>Form Requests ; erreurs de champ par le sac d'erreurs Inertia ; refus = 403 et page « Vous n'avez pas accès à cette page. » ; élément absent ou hors périmètre = 404. Pas d'enveloppe JSON maison : seul le webhook répond en JSON.</td></tr>
+    <tr><td>Configuration</td><td><code>env()</code> seulement dans <code>config/*.php</code>. Réglages métier dans <code>config/sav.php</code> : <code>ticket_number_prefix</code>, <code>display_timezone</code>, <code>attachments.max_size_mb</code>.</td></tr>
+    <tr><td>Journaux</td><td>Jamais de token, de secret, de mot de passe, de payload Telegram brut ni de contenu de message. Contexte : identifiants internes seulement.</td></tr>
+    <tr><td>Secrets en base</td><td><code>token_encrypted</code> et <code>webhook_secret</code> par le cast <code>encrypted</code>. Ces attributs sont dans <code>$hidden</code> et ne sont jamais envoyés à Inertia.</td></tr>
+    <tr><td>Transactions</td><td>L'action ouvre la transaction ; événements après validation (<a href="#ad-4">AD-4</a>) ; verrou <code>lockForUpdate</code> sur l'élément affecté ou modifié en concurrence.</td></tr>
+    <tr><td>Tests</td><td>Pest. Un test feature par route ; jeux de données R17 par rôle (dataset) ; tests d'architecture (AD-3, AD-8, pas d'<code>env()</code> hors config) ; fixtures Telegram JSON ; <code>Http::preventStrayRequests()</code>.</td></tr>
+    <tr><td>Pages Vue</td><td><code>resources/js/pages/&lt;Zone&gt;/&lt;Écran&gt;.vue</code> ; données par props Inertia seulement (pas d'appel <code>fetch</code> direct) ; composants shadcn-vue / Reka UI ; jetons de DESIGN.md.</td></tr>
+  </table></div>
+</section>
+
+<section id="stack">
+  <h2><span class="num">06</span>Stack</h2>
+  <p class="lead">Versions vérifiées en ligne le 2026-12-17. Le choix de la stack est déjà décidé (docs/05 §1, Q06).</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Composant</th><th>Version</th></tr>
+    <tr><td>PHP</td><td>8.3 minimum (Laravel 13 accepte 8.3 à 8.6) ; CI en 8.3</td></tr>
+    <tr><td>Laravel</td><td>13.x (sorti le 2026-03-17 ; kit : <code>^13.17</code>)</td></tr>
+    <tr><td>Kit de démarrage</td><td><code>laravel/vue-starter-kit</code> (branche <code>main</code>)</td></tr>
+    <tr><td>Inertia</td><td>3.x (<code>inertiajs/inertia-laravel ^3.0</code>, <code>@inertiajs/vue3 ^3.0</code>)</td></tr>
+    <tr><td>Laravel Fortify</td><td><code>^1.45</code> (authentification du kit)</td></tr>
+    <tr><td>Laravel Wayfinder</td><td><code>^0.1.14</code> (routes typées pour le frontend)</td></tr>
+    <tr><td>Vue</td><td>3.5</td></tr>
+    <tr><td>TypeScript</td><td>5.x ; <code>vue-tsc ^3.3</code></td></tr>
+    <tr><td>Tailwind CSS</td><td>4.1</td></tr>
+    <tr><td>Reka UI (shadcn-vue)</td><td>2.9</td></tr>
+    <tr><td>Larastan / Pint</td><td><code>^3.9</code> / <code>^1.27</code></td></tr>
+    <tr><td>Pest</td><td>4.x <span class="badge b-warn">À AJOUTER</span> le kit livre PHPUnit 12 (Q26)</td></tr>
+    <tr><td>ESLint</td><td><span class="badge b-warn">À AJOUTER</span> le kit livre <code>vite-plus</code> (<code>vp check</code>) à la place (Q26)</td></tr>
+    <tr><td>Laravel Reverb</td><td>1.x ; <code>laravel-echo</code> à ajouter avec <code>php artisan install:broadcasting</code></td></tr>
+    <tr><td>PostgreSQL</td><td>18 (dernière mineure : 18.7, 2026-11-12)</td></tr>
+    <tr><td>Redis</td><td>7 (comme la CI)</td></tr>
+    <tr><td>Node</td><td>22 (comme la CI)</td></tr>
+    <tr><td>Serveur</td><td>Ubuntu 24.04 LTS, Nginx, Docker Compose</td></tr>
+  </table></div>
+  <p class="flowcap" style="margin-top:8px">Sources : <a href="https://laravel.com/docs/13.x/releases">notes de version Laravel 13</a>, <a href="https://github.com/laravel/vue-starter-kit">laravel/vue-starter-kit</a>, <a href="https://www.postgresql.org/docs/18/release-18-7.html">PostgreSQL 18.7</a>, <a href="https://laravel-news.com/pest-4">Pest 4</a>.</p>
+</section>
+
+<section id="exploitation">
+  <h2><span class="num">07</span>Environnements et exploitation</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0">Environnements</h3>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Développement :</strong> Docker Compose avec <code>app</code>, <code>postgres</code> et <code>redis</code>, plus <code>reverb</code> et les workers à partir d'E03. <code>telegram:poll</code> remplace le webhook (Q07).</li>
+        <li><strong>CI :</strong> GitHub Actions (<a href="../../../.github/workflows/ci.yml">ci.yml</a>).</li>
+        <li><strong>Production :</strong> un seul VPS, sans préproduction ; recette manuelle avec le bot et le groupe de test (Q07). À confirmer au refinement d'E06.</li>
+      </ul>
+      <p class="flowcap" style="margin-top:8px">Services : les huit de <a href="../../../docs/05-architecture-et-deploiement.md#7-déploiement-docker-compose">docs/05 §7</a>. PostgreSQL et Redis restent sur le réseau interne Docker.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Arborescence de départ</h3>
+<pre>app/Domain/&lt;Module&gt;/{Models,Actions,Enums,Events,Policies?,Jobs?}
+app/Domain/Activity/                  # AD-12
+app/Domain/Telegram/TelegramClient.php # AD-6
+config/sav.php
+routes/channels.php                   # AD-5
+resources/js/types/enums.generated.ts # AD-11
+tests/Fixtures/telegram/*.json
+tests/Arch/                           # AD-3, AD-8</pre>
+    </div>
+  </div>
+  <h3>Enveloppe d'exploitation</h3>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Sujet</th><th>Règle</th></tr>
+    <tr><td>Capacité</td><td>2 vCPU, 4 Go RAM, 60 Go SSD (docs/05 §8) pour 5 à 11 agents et environ 50 messages par jour. 1 processus par worker, 1 Reverb. Passage à 4 vCPU / 8 Go seulement sur mesure réelle.</td></tr>
+    <tr><td>Disque</td><td>Le stockage des pièces jointes est la seule croissance notable. Seuil d'alerte proposé : 80 % du disque (E06).</td></tr>
+    <tr><td>Sauvegardes</td><td><code>pg_dump</code> quotidien et copie du disque <code>attachments</code>, envoyés hors du VPS (docs/05 §11). Fournisseur et rétention : différés à E06.</td></tr>
+    <tr><td>Restauration</td><td>Une restauration complète testée avant la mise en production (condition de livraison V1).</td></tr>
+    <tr><td>Santé</td><td>Route <code>/up</code> de Laravel ; <code>restart: unless-stopped</code> sur chaque service ; commande <code>schedule:run</code> vivante (heartbeat dans le journal), à préciser en E06.</td></tr>
+    <tr><td>Diagnostic</td><td>Updates <code>failed</code> (avec <code>error_message</code>), messages <code>failed</code> et table <code>failed_jobs</code>. Pas de Horizon en V1.</td></tr>
+    <tr><td>Coût mesuré</td><td>Aucune dépendance facturée à l'usage : la Bot API est gratuite. Coûts fixes : VPS, domaine et stockage externe des sauvegardes.</td></tr>
+    <tr><td>Verrous avant livraison</td><td>Check CI « Tests et qualité » vert ; tests R17 par rôle ; test « aucune note dans la file » (<a href="#ad-8">AD-8</a>) ; restauration testée (E06).</td></tr>
+  </table></div>
+</section>
+
+<section id="entites">
+  <h2><span class="num">08</span>Entités principales</h2>
+  <p class="lead">Noms et relations seulement ; les colonnes sont dans <a href="../../../docs/04-donnees-et-relations.md">docs/04</a>. Cardinalité : <span class="card-n">1</span> un, <span class="card-n">0..1</span> au plus un, <span class="card-n">N</span> plusieurs.</p>
+  <div class="er">
+    <div class="grp"><div class="gt">Accès</div>
+      <div class="rel"><span class="ent">USER</span><span class="card-n">N</span> membre de <span class="card-n">N</span><span class="ent">TEAM</span></div>
+    </div>
+    <div class="grp"><div class="gt">Telegram</div>
+      <div class="rel"><span class="ent">TELEGRAM_BOT</span><span class="card-n">N</span> équipe par défaut <span class="card-n">1</span><span class="ent">TEAM</span></div>
+      <div class="rel"><span class="ent">TELEGRAM_BOT</span><span class="card-n">1</span> reçoit <span class="card-n">N</span><span class="ent">TELEGRAM_UPDATE</span></div>
+      <div class="rel"><span class="ent">TELEGRAM_BOT</span><span class="card-n">1</span> a <span class="card-n">N</span><span class="ent">TELEGRAM_CHAT</span></div>
+      <div class="rel"><span class="ent">TELEGRAM_CHAT</span><span class="card-n">N</span> membres <span class="card-n">N</span><span class="ent">TELEGRAM_PARTICIPANT</span></div>
+    </div>
+    <div class="grp"><div class="gt">Conversations</div>
+      <div class="rel"><span class="ent">TELEGRAM_CHAT</span><span class="card-n">1</span> un par sujet <span class="card-n">N</span><span class="ent">CONVERSATION</span></div>
+      <div class="rel"><span class="ent">CONVERSATION</span><span class="card-n">1</span> contient <span class="card-n">N</span><span class="ent">MESSAGE</span></div>
+      <div class="rel"><span class="ent">MESSAGE</span><span class="card-n">1</span> porte <span class="card-n">N</span><span class="ent">ATTACHMENT</span></div>
+      <div class="rel"><span class="ent">CONVERSATION</span><span class="card-n">N</span> rattachée à <span class="card-n">0..1</span><span class="ent">TEAM</span></div>
+    </div>
+    <div class="grp"><div class="gt">Tickets et clients</div>
+      <div class="rel"><span class="ent">CUSTOMER</span><span class="card-n">1</span> identités <span class="card-n">N</span><span class="ent">TELEGRAM_PARTICIPANT</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">N</span> créé depuis <span class="card-n">0..1</span><span class="ent">CONVERSATION</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">N</span> <code>ticket_messages</code> <span class="card-n">N</span><span class="ent">MESSAGE</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">1</span> commentaires <span class="card-n">N</span><span class="ent">TICKET_COMMENT</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">N</span> concerne <span class="card-n">0..1</span><span class="ent">CUSTOMER</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">N</span> demandeur <span class="card-n">1</span><span class="ent">USER</span></div>
+      <div class="rel"><span class="ent">TICKET</span><span class="card-n">N</span> équipe <span class="card-n">0..1</span><span class="ent">TEAM</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="contrats">
+  <h2><span class="num">09</span>Contrats partagés</h2>
+  <p class="lead">Aucun fichier n'existe encore : chaque contrat naît avec l'epic qui le possède. Statut de tous : prévu.</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Contrat</th><th>Epic propriétaire</th><th>Emplacement</th></tr>
+    <tr><td>Enum <code>Permission</code> et table rôle → permissions</td><td>E01</td><td><code>app/Domain/Identity/</code></td></tr>
+    <tr><td><code>Perimeter::for($user)</code></td><td>E01</td><td><code>app/Domain/Identity/</code></td></tr>
+    <tr><td>Scopes <code>visibleTo</code> (conversation, message, pièce jointe)</td><td>E03</td><td><code>app/Domain/Conversations/</code>, <code>app/Domain/Messages/</code></td></tr>
+    <tr><td>Scope <code>visibleTo</code> et <code>overdue</code> des tickets</td><td>E04</td><td><code>app/Domain/Tickets/</code></td></tr>
+    <tr><td><code>TelegramClient</code> et fixtures</td><td>E02</td><td><code>app/Domain/Telegram/</code>, <code>tests/Fixtures/telegram/</code></td></tr>
+    <tr><td>Action <code>IngestUpdate</code></td><td>E02</td><td><code>app/Domain/Telegram/Actions/</code></td></tr>
+    <tr><td>Canaux privés et événements diffusés</td><td>E03</td><td><code>routes/channels.php</code></td></tr>
+    <tr><td>Événements de domaine (liste)</td><td>E03, E04</td><td><code>app/Domain/*/Events/</code></td></tr>
+    <tr><td><code>ActivityLogger</code> et noms d'action</td><td>E03</td><td><code>app/Domain/Activity/</code></td></tr>
+    <tr><td>Service d'affectation</td><td>E04</td><td><code>app/Domain/Assignments/</code></td></tr>
+    <tr><td>Export des enums</td><td>E03</td><td><code>resources/js/types/enums.generated.ts</code></td></tr>
+  </table></div>
+</section>
+
+<section id="carte">
+  <h2><span class="num">10</span>Carte par epic</h2>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Epic</th><th>Modules</th><th>Décisions et conventions</th></tr>
+    <tr><td>E01 — Accès et comptes</td><td>Identity, Teams</td><td><a href="#ad-1">AD-1</a>, <a href="#ad-2">AD-2</a> (<code>Perimeter</code>), <a href="#ad-3">AD-3</a>, <a href="#ad-5">AD-5</a> (<code>SessionTerminated</code> dès que Reverb existe), <a href="#ad-10">AD-10</a> ; conventions Dates, Props partagées, Tests</td></tr>
+    <tr><td>E02 — Réception Telegram</td><td>Telegram, Conversations, Messages</td><td><a href="#ad-6">AD-6</a>, <a href="#ad-7">AD-7</a>, <a href="#ad-9">AD-9</a>, <a href="#ad-13">AD-13</a> (téléchargement) ; conventions Secrets, Journaux</td></tr>
+    <tr><td>E03 — Conversations</td><td>Conversations, Messages, Activity</td><td><a href="#ad-2">AD-2</a>, <a href="#ad-4">AD-4</a>, <a href="#ad-5">AD-5</a>, <a href="#ad-8">AD-8</a>, <a href="#ad-11">AD-11</a>, <a href="#ad-12">AD-12</a>, <a href="#ad-13">AD-13</a></td></tr>
+    <tr><td>E04 — Tickets et clients</td><td>Tickets, Customers, Assignments</td><td><a href="#ad-2">AD-2</a>, <a href="#ad-4">AD-4</a>, <a href="#ad-12">AD-12</a>, <a href="#ad-14">AD-14</a>, <a href="#ad-15">AD-15</a> ; numéro par séquence PostgreSQL (docs/04 §4)</td></tr>
+    <tr><td>E05 — Organisation du travail</td><td>Assignments, Tags, Mentions, Notifications</td><td><a href="#ad-4">AD-4</a> (listeners), <a href="#ad-5">AD-5</a>, <a href="#ad-14">AD-14</a>, <a href="#ad-15">AD-15</a> ; INV-7</td></tr>
+    <tr><td>E06 — Exploitation</td><td>(infrastructure)</td><td><a href="#ad-7">AD-7</a>, enveloppe d'exploitation</td></tr>
+  </table></div>
+</section>
+
+<section id="differe">
+  <h2><span class="num">11</span>Décisions différées</h2>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Décision</th><th>Owner</th><th>Quand la revoir</th></tr>
+    <tr><td>Colonnes exactes, index et migrations de chaque table</td><td>epic qui crée la table (<code>arch-epic</code> ou plan de story)</td><td>Au plan de la première story de l'epic</td></tr>
+    <tr><td>Pagination des listes (curseur ou pages)</td><td>E03</td><td>Liste des conversations</td></tr>
+    <tr><td>Méthodes Telegram de chaque type de fichier envoyé</td><td>E03</td><td>Story des pièces jointes</td></tr>
+    <tr><td>Traitement des sujets (forum topics) au-delà de <code>message_thread_id</code></td><td>E02</td><td>Fixtures du groupe à sujets</td></tr>
+    <tr><td>Stockage des notifications (table de Laravel ou modèle propre conforme à docs/04)</td><td>E05</td><td>Story des notifications</td></tr>
+    <tr><td>Analyse des mentions et entités Telegram (R18)</td><td>E05</td><td>Story des mentions</td></tr>
+    <tr><td>Fournisseur et rétention des sauvegardes externes</td><td>E06</td><td>Avant la mise en production</td></tr>
+    <tr><td>Supervision (Horizon ou non), certificats TLS, rotation des journaux</td><td>E06</td><td>Au refinement d'E06</td></tr>
+    <tr><td>Passage à 4 vCPU / 8 Go</td><td>E06</td><td>Sur mesure réelle de charge</td></tr>
+    <tr><td>Fermeture côté serveur d'une connexion Reverb d'un compte désactivé (en plus de <code>SessionTerminated</code>)</td><td>E03</td><td>Story du temps réel</td></tr>
+    <tr><td>Préproduction, seuil d'alerte disque, contrôle du scheduler</td><td>E06</td><td>Au refinement d'E06</td></tr>
+  </table></div>
+</section>
+
+<section id="questions">
+  <h2><span class="num">12</span>Questions ouvertes</h2>
+  <p class="lead">Aucune ne bloque la story 1.1.</p>
+  <div class="qs">
+    <div class="q"><strong>Message modifié dont l'original est inconnu</strong><br>R13 ne couvre pas ce cas, qui arrive pour un message antérieur à la mise en service (R06). Proposition : l'enregistrer comme un nouveau message avec sa date de modification (<a href="#ad-9">AD-9</a>).<div class="o">Owner : responsable du projet · à trancher au plan de la story concernée d'E02, puis à inscrire dans docs/07.</div></div>
+    <div class="q"><strong>Nombre de bots</strong><br>Un seul en V1 ? Ne bloque rien : l'architecture en accepte plusieurs (R23).<div class="o">Owner : responsable du projet.</div></div>
+    <div class="q"><strong>Mesure de succès V1</strong><br>Héritée de l'initiative.<div class="o">Owner : responsable du projet.</div></div>
+  </div>
+</section>
+
+<footer>Vue générée à partir de <a href="arch-spine-sav.md">arch-spine-sav.md</a> (statut final, 2026-12-17). En cas d'écart, le fichier markdown et <a href="../../../docs/README.md">docs/</a> font foi.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  // Theme
+  var root=document.documentElement, btn=document.getElementById('theme');
+  function setTheme(t){root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'Thème clair':'Thème sombre';try{localStorage.setItem('sav-spine-theme',t)}catch(e){}}
+  var saved=null;try{saved=localStorage.getItem('sav-spine-theme')}catch(e){}
+  setTheme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  btn.addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark')});
+
+  // Modules: edges from the document's dependency flowchart
+  var layers=[
+    ['Entrées',['Http']],
+    ['Réactions',['Notifications']],
+    ['Métier',['Tickets','Tags','Mentions']],
+    ['',['Messages','Customers']],
+    ['',['Conversations']],
+    ['',['Assignments','Telegram']],
+    ['Socle',['Activity','Teams']],
+    ['',['Identity']]
+  ];
+  var calls={
+    Http:['Tickets','Conversations','Telegram'],
+    Tags:['Identity'],Mentions:['Identity'],
+    Tickets:['Assignments','Customers','Messages','Activity'],
+    Conversations:['Assignments','Telegram'],
+    Assignments:['Teams','Activity'],
+    Messages:['Conversations','Telegram','Activity'],
+    Customers:['Telegram'],
+    Teams:['Identity'],Activity:['Identity'],Telegram:['Teams']
+  };
+  var listens={Notifications:['Tickets','Conversations']};
+  var labels={Http:'Http (Web, Webhooks, canaux)'};
+  var box=document.getElementById('layers'), info=document.getElementById('modinfo');
+  layers.forEach(function(l,i){
+    var row=document.createElement('div');row.className='layer';
+    row.innerHTML='<div class="lbl">'+l[0]+'</div>';
+    var m=document.createElement('div');m.className='mods';
+    l[1].forEach(function(n){var b=document.createElement('button');b.type='button';b.className='mod';b.dataset.m=n;b.textContent=labels[n]||n;m.appendChild(b)});
+    row.appendChild(m);box.appendChild(row);
+  });
+  var d=document.createElement('div');d.className='down';d.textContent='↓ les appels vont toujours vers le bas';box.appendChild(d);
+  function callersOf(n){return Object.keys(calls).filter(function(k){return calls[k].indexOf(n)>=0})}
+  function listenersOf(n){return Object.keys(listens).filter(function(k){return listens[k].indexOf(n)>=0})}
+  function fmt(a){return a.length?a.join(', '):'aucun'}
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('.mod');if(!b)return;var n=b.dataset.m;
+    var was=b.classList.contains('sel');
+    box.querySelectorAll('.mod').forEach(function(x){x.className='mod'});
+    if(was){info.textContent='Aucun module choisi.';return}
+    b.classList.add('sel');
+    var c=calls[n]||[], cr=callersOf(n), ls=listens[n]||[], lr=listenersOf(n);
+    box.querySelectorAll('.mod').forEach(function(x){var k=x.dataset.m;
+      if(c.indexOf(k)>=0)x.classList.add('calls');
+      else if(cr.indexOf(k)>=0)x.classList.add('callers');
+      if(ls.indexOf(k)>=0||lr.indexOf(k)>=0)x.classList.add('listens');
+    });
+    var t='<strong>'+(labels[n]||n)+'</strong> — appelle : '+fmt(c)+' · appelé par : '+fmt(cr);
+    if(ls.length)t+=' · écoute les événements de : '+fmt(ls);
+    if(lr.length)t+=' · ses événements sont écoutés par : '+fmt(lr);
+    info.innerHTML=t;
+  });
+
+  // Decision filter
+  var ads=[].slice.call(document.querySelectorAll('.ad')), fbtns=[].slice.call(document.querySelectorAll('[data-f]')), none=document.getElementById('noad');
+  fbtns.forEach(function(b){b.addEventListener('click',function(){
+    var f=b.dataset.f;fbtns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    var shown=0;ads.forEach(function(a){var bd=a.dataset.binds;var ok=f==='all'||bd==='all'||bd.split(' ').indexOf(f)>=0;a.hidden=!ok;if(ok)shown++});
+    none.style.display=shown?'none':'block';
+  })});
+  var ta=document.getElementById('toggleAll'), open=true;
+  ta.addEventListener('click',function(){open=!open;ads.forEach(function(a){a.open=open});ta.textContent=open?'Tout replier':'Tout déplier'});
+
+  // Active section in nav
+  var links=[].slice.call(document.querySelectorAll('nav.side a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){var id='#'+en.target.id;links.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')===id)})}})},{rootMargin:'-30% 0px -60% 0px'});
+    secs.forEach(function(s){if(s)io.observe(s)});
+  }
+})();
+</script>
+</body>
+</html>

@@ -126,7 +126,8 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Envoi réussi.
 - Erreur Telegram.
 - Limitation 429 avec retry_after.
-- Redémarrage d'un worker pendant un envoi.
+- Redémarrage d'un worker pendant un envoi : le message passe en échec « Envoi incertain », sans second appel à Telegram (Q27).
+- Deux réponses enregistrées coup sur coup dans un même chat partent dans cet ordre (Q28).
 - Vérifier qu'une note interne ne déclenche aucun appel Telegram.
 
 ### Conversations
@@ -153,7 +154,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Création pour une équipe dont le créateur n'est pas membre ; le créateur garde l'accès au ticket (Q25).
 - Ajout d'un message à un ticket existant de la même conversation ; refus pour un ticket d'une autre conversation (Q18).
 - Un même message lié à deux tickets (Q19).
-- Ticket en retard : échéance passée et statut ni résolu ni fermé ; plus en retard une fois résolu (Q23).
+- Ticket en retard : échéance passée et statut ni résolu ni fermé ; plus en retard une fois résolu (Q23). Un ticket dû le 10 n'est pas en retard le 10 à 23:59, heure de Madagascar, et l'est le 11 à 00:00 (Q29).
 - Commentaire interne : visible par ceux qui voient le ticket, aucun appel Telegram (Q24).
 - Un intervenant voit les messages liés à son ticket, change son statut et le commente ; il ne peut pas créer de ticket (Q21).
 - Le demandeur reçoit une notification au changement de statut (Q25).
@@ -182,7 +183,9 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Les permissions sont testées côté serveur.
 - Les jobs en échec sont visibles et diagnostiquables.
 - Les tests automatisés passent avant chaque livraison.
-- Les événements temps réel ne sont diffusés qu'aux utilisateurs autorisés.
+- Les événements temps réel ne sont diffusés qu'aux utilisateurs autorisés et ne contiennent que des identifiants (Q28).
+- Aucune requête HTTP réelle vers Telegram pendant les tests (`Http::preventStrayRequests()`).
+- Le fichier des enums TypeScript est à jour (Q28).
 
 ## 4. Consignes pour les agents IA
 
@@ -190,7 +193,7 @@ Avant de coder :
 1. Lire [README](README.md).
 2. Lire [01 — Besoins](01-besoins-et-acceptation.md).
 3. Lire [02 — Règles métier](02-regles-metier.md).
-4. Lire [05 — Architecture](05-architecture-et-deploiement.md).
+4. Lire [05 — Architecture](05-architecture-et-deploiement.md) et le [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md) (décisions AD-n et conventions communes à tous les lots).
 5. Lire [07 — Questions ouvertes](07-questions-ouvertes.md) pour les décisions et leurs interprétations.
 6. Lire le document correspondant au lot à réaliser.
 7. Pour toute interface : lire le contrat UX, [`DESIGN.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md), et consulter la [maquette cliquable](../_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html).
