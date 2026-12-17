@@ -193,7 +193,7 @@ Avant de coder :
 4. Lire [05 — Architecture](05-architecture-et-deploiement.md).
 5. Lire [07 — Questions ouvertes](07-questions-ouvertes.md) pour les décisions et leurs interprétations.
 6. Lire le document correspondant au lot à réaliser.
-7. Pour toute interface : lire le contrat UX, [`DESIGN.md`](../_bmad-output/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/ux-system-sav/EXPERIENCE.md), et consulter la [maquette cliquable](../_bmad-output/ux-system-sav/mockups/prototype/index.html).
+7. Pour toute interface : lire le contrat UX, [`DESIGN.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md), et consulter la [maquette cliquable](../_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html).
 
 Pendant le développement :
 - Travailler sur un lot à la fois.

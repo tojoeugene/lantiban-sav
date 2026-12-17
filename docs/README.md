@@ -22,7 +22,7 @@ Lire les documents dans cet ordre :
 6. [Plan de réalisation et tests](06-plan-de-realisation-et-tests.md) — ordre de développement et vérifications à effectuer.
 7. [Questions ouvertes](07-questions-ouvertes.md) — décisions complémentaires (Q01 à Q25), leurs interprétations et les points encore ouverts ; une question bloquante sans réponse interdit de coder la partie concernée.
 
-Contrat UX (rendu et comportement des écrans) : [`_bmad-output/ux-system-sav/`](../_bmad-output/ux-system-sav/ux-system-sav.md) — `DESIGN.md`, `EXPERIENCE.md` et maquette cliquable.
+Contrat UX (rendu et comportement des écrans) : [`_bmad-output/initiative-sav-v1/ux-system-sav/`](../_bmad-output/initiative-sav-v1/ux-system-sav/ux-system-sav.md) — `DESIGN.md`, `EXPERIENCE.md` et maquette cliquable.
 
 ## Décisions déjà prises
 

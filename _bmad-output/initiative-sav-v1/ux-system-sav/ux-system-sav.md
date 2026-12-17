@@ -30,7 +30,7 @@ Contrat UX à valider avant le Lot 1. Les deux contrats font foi : [DESIGN.md](D
 
 - **Support :** application web de bureau (agents sur ordinateur). Moins de 1024 px : utilisable sans optimisation.
 - **Posture :** delta de marque sur shadcn-vue (starter kit Laravel Vue), pas de design system maison.
-- **Sources :** [docs/01](../../docs/01-besoins-et-acceptation.md), [docs/02](../../docs/02-regles-metier.md), [docs/03](../../docs/03-ecrans-et-parcours.md), [docs/07](../../docs/07-questions-ouvertes.md), logo fourni ([imports/logo-1.avif](imports/logo-1.avif)).
+- **Sources :** [docs/01](../../../docs/01-besoins-et-acceptation.md), [docs/02](../../../docs/02-regles-metier.md), [docs/03](../../../docs/03-ecrans-et-parcours.md), [docs/07](../../../docs/07-questions-ouvertes.md), logo fourni ([imports/logo-1.avif](imports/logo-1.avif)).
 - **Rôles :** Administrateur, Superviseur (« manager »), Agent relation client, Intervenant (tickets seulement, Q21), Observateur.
 - **Accessibilité :** pas de norme formelle ; bonne lisibilité pour tous sur de longues journées (décision utilisateur).
 

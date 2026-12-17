@@ -2,7 +2,7 @@
 
 Ce document décrit uniquement les écrans nécessaires aux fonctionnalités du cahier des besoins.
 
-Le rendu visuel et le comportement détaillé (états vides, erreurs, raccourcis, textes) sont fixés par le contrat UX : [`_bmad-output/ux-system-sav/DESIGN.md`](../_bmad-output/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/ux-system-sav/EXPERIENCE.md), illustrés par la [maquette cliquable](../_bmad-output/ux-system-sav/mockups/prototype/index.html). Ce document fixe **quoi** afficher ; le contrat UX fixe **comment**. En cas de contradiction sur le fond, ce document l'emporte.
+Le rendu visuel et le comportement détaillé (états vides, erreurs, raccourcis, textes) sont fixés par le contrat UX : [`_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md), illustrés par la [maquette cliquable](../_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html). Ce document fixe **quoi** afficher ; le contrat UX fixe **comment**. En cas de contradiction sur le fond, ce document l'emporte.
 
 ## 1. Connexion
 Champs :
