@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.1 — 17 décembre 2026 (réponses reçues et reportées)
+> Version : 1.3 — 17 décembre 2026 (Q18 à Q25 issues de la maquette UX, confirmées et reportées)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -25,7 +25,9 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 - **Q08 :** dépôt `https://github.com/tojoeugene/lantiban-sav`. Les agents IA de l'équipe ont le feu vert pour fusionner dans `main`, à condition que la vérification automatique passe.
 - **F17, conséquence de Q01 :** « conversations urgentes » = conversations **ouvertes** de priorité urgente ; « tickets ouverts » = tickets aux statuts nouveau, ouvert ou en attente.
 
-**Encore ouvert :** rien.
+- **Q18 à Q25 (maquette UX) :** les précisions proposées sont confirmées (« OK reco », 17 décembre 2026) et reportées dans les documents 01 à 06 : rôle Intervenant (Q21), ticket sans conversation (Q20), ticket confié à toute équipe avec un demandeur qui garde le ticket dans son périmètre (Q25), échéance (Q23), commentaires internes (Q24), écran Charge de l'équipe (Q22), ajout de messages à un ticket et message dans plusieurs tickets (Q18, Q19, nouvelle règle R31).
+
+**Encore ouvert :** rien. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -48,6 +50,14 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 | Q15 | Tags : qui les crée | Lot 5 (F13) | Secondaire |
 | Q16 | Langue de l'interface et fuseau horaire | Lot 1 (R20) | Secondaire |
 | Q17 | Compte désactivé avec une session ouverte | Lot 1 (F01) | Secondaire |
+| Q18 | Ajouter des messages à un ticket existant | Lot 4 (F09) | Importante |
+| Q19 | Un même message dans plusieurs tickets | Lot 4 (F09) | Importante |
+| Q20 | Ticket créé sans conversation | Lot 4 (F09, F10) | Bloquante |
+| Q21 | Profil qui travaille seulement sur les tickets | Lot 1 (R17) | Bloquante |
+| Q22 | Vue de la charge des agents | Lot 5 (F17) | Importante |
+| Q23 | Échéance des tickets | Lot 4 | Importante |
+| Q24 | Commentaires internes sur un ticket | Lot 4 | Importante |
+| Q25 | Ticket de suivi confié à un manager ou à une autre équipe | Lot 4 (F09, F11, R17) | Bloquante |
 
 ---
 
@@ -255,3 +265,100 @@ ok reco mais à priori Madagascar mais à voir.
 
 **Décision :**
 Ok reco
+
+---
+
+## Questions issues de la maquette UX
+
+Relevées le 17 décembre 2026 pendant la conception de la maquette (`_bmad-output/ux-system-sav/`). Constat commun : dans un groupe client actif, les demandes arrivent en continu et deviennent des tâches confiées à des personnes qui ne font pas toutes de la relation client.
+
+### Q18 — Ajouter des messages à un ticket existant
+
+**Constat :** F09 ne prévoit que la *création* d'un ticket. Quand un client relance (« toujours pas réglé »), l'agent devrait créer un doublon.
+
+**Recommandation :** action « Ajouter à un ticket existant » sur les messages sélectionnés, limitée aux tickets de la même conversation.
+
+**Décision :**
+OK reco
+
+### Q19 — Un même message dans plusieurs tickets
+
+**Constat :** un message de groupe peut contenir deux demandes différentes. La table `ticket_messages` le permet déjà, mais rien n'est décidé.
+
+**Recommandation :** l'autoriser. Le message affiche une pastille par ticket.
+
+**Décision :**
+OK reco
+
+### Q20 — Ticket créé sans conversation
+
+**Constat :** F09 part toujours d'une conversation. Or un superviseur ou un administrateur doit pouvoir confier une tâche à un agent sans lien avec une conversation. `tickets.conversation_id` est déjà facultatif.
+
+**Décision :**
+Oui : un superviseur, un manager ou un administrateur peut créer des tickets et les affecter aux agents sans relation avec une conversation. Un agent de la relation client peut s'affecter lui-même un ticket pour le régler.
+
+**Précisions (confirmées : « OK reco ») :**
+- Bouton « Nouveau ticket » dans la liste des tickets. Le client reste facultatif.
+- Tout rôle qui peut créer un ticket (R17) peut créer un ticket sans conversation, dans son périmètre.
+- « Manager » correspond au rôle Superviseur existant : pas de nouveau rôle.
+
+### Q21 — Profil qui travaille seulement sur les tickets
+
+**Constat :** tout le monde ne fait pas de la relation client (techniciens, entrepôt, comptabilité). Ces personnes reçoivent des tickets mais ne doivent pas lire ni répondre aux conversations.
+
+**Décision :**
+Oui, il faut un système de tickets pour les agents qui n'ont pas accès aux conversations.
+
+**Précisions (confirmées : « OK reco ») :**
+- Nouveau rôle **Intervenant**. Le rôle Agent s'affiche « Agent relation client ».
+- L'intervenant voit les tickets de son périmètre (R17) et, en lecture seule, **uniquement les messages liés** à ces tickets, pas le reste de la conversation.
+- Il peut changer le statut d'un ticket de son périmètre, le commenter (Q24) et s'affecter un ticket non affecté de son équipe.
+- Il ne voit pas la liste des conversations, ne répond jamais sur Telegram et ne crée pas de ticket.
+- Il voit les fiches clients et participants comme tout utilisateur connecté (Q04).
+
+### Q22 — Vue de la charge des agents
+
+**Constat :** les superviseurs doivent voir qui est surchargé avant d'affecter.
+
+**Décision :**
+Oui, il faut une vue sur la charge des tâches des agents.
+
+**Précisions (confirmées : « OK reco ») :**
+- Écran « Charge de l'équipe » pour le superviseur (ses équipes) et l'administrateur (toutes).
+- Une ligne par membre : conversations ouvertes affectées, tickets nouveaux, ouverts et en attente, dont urgents, dont en retard (Q23).
+- Un clic ouvre la liste filtrée correspondante. L'écran permet d'affecter un ticket non affecté à un membre.
+- Agents et intervenants voient leur propre charge (« Mes tâches ») sur le tableau de bord.
+
+### Q23 — Échéance des tickets
+
+**Constat :** sans date, impossible de savoir qu'une tâche est en retard, ni d'arbitrer la charge.
+
+**Recommandation :** date d'échéance facultative sur le ticket (`tickets.due_at`). Un ticket est « en retard » si l'échéance est passée et que son statut n'est ni résolu ni fermé. Tri et filtre « En retard » dans la liste.
+
+**Décision :**
+OK reco
+
+### Q24 — Commentaires internes sur un ticket
+
+**Constat :** un intervenant n'a pas de conversation où écrire une note interne. Il doit pourtant rendre compte (« routeur remplacé »). Les notes internes actuelles sont des messages d'une conversation.
+
+**Recommandation :** fil de commentaires internes sur le ticket (nouvelle table `ticket_comments`), jamais envoyés à Telegram, visibles par tous ceux qui voient le ticket, historisés (F18).
+
+**Décision :**
+OK reco
+
+### Q25 — Ticket de suivi confié à un manager ou à une autre équipe
+
+**Constat :** un agent relation client doit pouvoir signaler un besoin sous forme de ticket et le confier à un manager, à un administrateur ou à une autre équipe. Exemples : « tel client n'a plus de comptes pubs, il faut lui livrer », « tel client attend sa livraison ». Deux règles actuelles l'empêchent :
+- R16 : l'agent affecté doit appartenir à l'équipe choisie ;
+- R17 : le périmètre d'un agent se limite à ses équipes, il perdrait donc de vue le ticket qu'il vient de créer.
+
+**Décision :**
+Oui : les relations clients peuvent affecter un rapport ou un suivi sous forme de ticket aux admins et managers.
+
+**Précisions (confirmées : « OK reco ») :**
+- À la création, quiconque peut créer un ticket choisit **n'importe quelle équipe**, et éventuellement un membre de cette équipe (R16 reste vraie : la personne doit appartenir à l'équipe choisie). Un manager ou un administrateur est donc désigné via l'équipe dont il est membre.
+- Le **demandeur** (`tickets.created_by`) est affiché sur le ticket et garde le ticket dans son périmètre pour le suivre et le commenter : R17 devient « équipe de l'utilisateur, ou affecté à l'utilisateur, ou créé par l'utilisateur ».
+- Après création, réaffecter reste réservé au superviseur et à l'administrateur (R17 inchangée).
+- Filtre « Mes demandes » dans la liste des tickets, et notification au demandeur quand son ticket change de statut.
+- Pas de « type de ticket » en V1 : les tags (`livraison`, `suivi client`…) suffisent.

@@ -1,7 +1,7 @@
 # Helpdesk Telegram — dossier de développement
 
 > Document principal à lire avant toute intervention.  
-> Version : 1.1 — 17 décembre 2026 (décisions Q01 à Q17 intégrées)  
+> Version : 1.2 — 17 décembre 2026 (décisions Q01 à Q25 intégrées, contrat UX)  
 > Périmètre : une entreprise, plusieurs équipes et agents, Telegram Bot API.
 
 ## Objectif
@@ -20,7 +20,9 @@ Lire les documents dans cet ordre :
 4. [Données et relations](04-donnees-et-relations.md) — informations à enregistrer et liens entre elles.
 5. [Architecture et déploiement](05-architecture-et-deploiement.md) — technologies, organisation du code et mise en production.
 6. [Plan de réalisation et tests](06-plan-de-realisation-et-tests.md) — ordre de développement et vérifications à effectuer.
-7. [Questions ouvertes](07-questions-ouvertes.md) — décisions complémentaires (Q01 à Q17), leurs interprétations et les points encore ouverts ; une question bloquante sans réponse interdit de coder la partie concernée.
+7. [Questions ouvertes](07-questions-ouvertes.md) — décisions complémentaires (Q01 à Q25), leurs interprétations et les points encore ouverts ; une question bloquante sans réponse interdit de coder la partie concernée.
+
+Contrat UX (rendu et comportement des écrans) : [`_bmad-output/ux-system-sav/`](../_bmad-output/ux-system-sav/ux-system-sav.md) — `DESIGN.md`, `EXPERIENCE.md` et maquette cliquable.
 
 ## Décisions déjà prises
 

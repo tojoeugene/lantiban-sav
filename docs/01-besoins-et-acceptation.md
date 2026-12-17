@@ -19,14 +19,23 @@ Les agents doivent pouvoir répondre aux personnes, se répartir les conversatio
 - Attribue ou réattribue les conversations et tickets.
 - Suit le travail des agents de son équipe.
 
-### 2.3 Agent
+### 2.3 Agent relation client
+Rôle technique `agent`, affiché « Agent relation client ».
 - Consulte les conversations auxquelles son équipe ou son compte lui donne accès.
 - Répond aux messages.
 - Ajoute des notes internes.
 - Crée et met à jour les tickets autorisés.
 - Utilise les tags et les réponses prédéfinies.
+- Peut confier un ticket de suivi à n'importe quelle équipe, y compris celle d'un manager ou d'un administrateur, et le suivre ensuite (Q25).
 
-### 2.4 Observateur
+### 2.4 Intervenant (Q21)
+Personne qui reçoit des tâches sans faire de relation client (technicien, entrepôt, comptabilité).
+- Consulte les tickets de son périmètre et, en lecture seule, uniquement les messages liés à ces tickets.
+- Change le statut de ces tickets et les commente (Q24).
+- S'affecte un ticket non affecté de son équipe.
+- Ne voit pas les conversations, ne répond jamais sur Telegram et ne crée pas de ticket.
+
+### 2.5 Observateur
 - Consulte les éléments auxquels il a accès.
 - Ne peut pas envoyer de réponse ni modifier les éléments.
 
@@ -87,21 +96,27 @@ Un agent autorisé peut ajouter une note visible dans le tableau de bord mais ja
 **Critère d'acceptation :** une note interne est visible par les utilisateurs autorisés de l'application et n'est jamais transmise à la Bot API. Elle est clairement différenciée d'un message Telegram.
 
 ### F09 — Création et gestion des tickets
-Un agent autorisé peut créer un ticket à partir d'une conversation ou d'un ou plusieurs messages sélectionnés. Il peut définir un titre, une description, une priorité, un statut, une équipe et un agent responsable.
+Un utilisateur autorisé peut créer un ticket à partir d'une conversation ou d'un ou plusieurs messages sélectionnés, ou **sans conversation** depuis la liste des tickets (Q20). Il définit un titre, une description, une priorité, un statut, une échéance facultative (Q23), une équipe et un responsable facultatif.
+
+- **Équipe au choix (Q25) :** à la création, toutes les équipes sont proposées, y compris celle d'un manager ou d'un administrateur. Le responsable doit appartenir à l'équipe choisie (R16). Le créateur devient le **demandeur** et garde le ticket dans son périmètre.
+- **Ajout à un ticket existant (Q18) :** des messages sélectionnés peuvent être ajoutés à un ticket existant de la même conversation.
+- **Un message, plusieurs tickets (Q19) :** un même message peut être lié à plusieurs tickets.
+- **Commentaires internes (Q24) :** chaque ticket porte un fil de commentaires internes, jamais envoyés à Telegram.
+- **En retard (Q23) :** un ticket est en retard si son échéance est passée et que son statut n'est ni résolu ni fermé.
 
 Statuts : nouveau, ouvert, en attente, résolu, fermé.  
 Priorités : basse, normale, haute, urgente.  
 Numéro de ticket : voir [R28](02-regles-metier.md#r28--numéro-de-ticket) (Q13).
 
-**Critère d'acceptation :** un agent peut sélectionner plusieurs messages d'une conversation, créer un ticket et retrouver ces messages liés au ticket. Le ticket conserve son statut, sa priorité et son responsable après rechargement de la page.
+**Critère d'acceptation :** un agent peut sélectionner plusieurs messages d'une conversation, créer un ticket et retrouver ces messages liés au ticket. Il peut ajouter un message ultérieur au même ticket, et lier un message à deux tickets. Un superviseur peut créer un ticket sans conversation et l'affecter à un agent. Un agent peut confier un ticket à l'équipe Direction et le retrouver ensuite dans « Mes demandes ». Le ticket conserve son statut, sa priorité, son échéance et son responsable après rechargement de la page.
 
 ### F10 — Consultation des tickets
-Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ticket et consulter son historique et les messages qui lui sont associés.
+Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ticket et consulter son historique, ses commentaires internes et les messages qui lui sont associés. La liste propose les vues « Mes tickets », « Mes demandes » (tickets créés par l'utilisateur, Q25), « Mon équipe » et « Non affectés », et un filtre « En retard » (Q23).
 
-**Critère d'acceptation :** un agent voit les tickets de son périmètre et peut ouvrir un ticket autorisé. Un utilisateur non autorisé ne peut pas accéder au ticket en saisissant directement son URL.
+**Critère d'acceptation :** un agent voit les tickets de son périmètre et peut ouvrir un ticket autorisé. Un utilisateur non autorisé ne peut pas accéder au ticket en saisissant directement son URL. Un intervenant voit les messages liés à son ticket mais n'accède pas à la conversation (Q21).
 
 ### F11 — Affectation et transfert
-Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à une équipe et, si nécessaire, à un agent. Un superviseur ou administrateur peut réattribuer un élément.
+Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à une équipe et, si nécessaire, à un agent. Un agent ou un intervenant peut s'affecter un élément non affecté de son équipe. Un superviseur ou administrateur peut réattribuer un élément ; un superviseur ou un administrateur peut aussi créer un ticket et l'affecter directement à un agent (Q20).
 
 **Critère d'acceptation :** après affectation, l'équipe et l'agent responsables sont affichés. L'historique conserve l'ancien responsable, le nouveau responsable, l'auteur du changement et la date.
 
@@ -121,7 +136,7 @@ Dans les notes internes, un utilisateur peut mentionner un collègue afin de lui
 **Critère d'acceptation :** une mention interne identifie le collègue dans l'application et crée une notification interne. Une mention Telegram utilise les informations d'entité fournies par Telegram et ne fabrique pas un nom d'utilisateur.
 
 ### F15 — Notifications internes
-L'application signale aux utilisateurs les événements utiles liés à leur travail, notamment une nouvelle conversation qui leur est affectée, une mention interne ou une réaffectation.
+L'application signale aux utilisateurs les événements utiles liés à leur travail, notamment une nouvelle conversation ou un ticket qui leur est affecté, une mention interne, une réaffectation, et, pour le demandeur d'un ticket, chaque changement de statut (Q25).
 
 **Critère d'acceptation :** l'utilisateur concerné voit une notification dans l'application et peut ouvrir l'élément correspondant. Un utilisateur non concerné ne reçoit pas cette notification.
 
@@ -139,10 +154,14 @@ Définitions (Q01) :
 - conversations urgentes : ouvertes et de priorité urgente ;
 - tickets ouverts : tickets aux statuts nouveau, ouvert ou en attente.
 
-**Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes.
+Le tableau de bord affiche aussi « Mes tâches » : les tickets affectés à l'utilisateur, les plus urgents et les plus en retard d'abord. Pour un intervenant, qui n'a pas accès aux conversations, les quatre chiffres deviennent : mes tickets ouverts, en retard, urgents, et non affectés de mon équipe (Q21).
+
+**Charge de l'équipe (Q22) :** un écran réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes) affiche une ligne par membre : conversations ouvertes affectées, tickets nouveaux, ouverts et en attente, dont haute ou urgente, dont en retard. Chaque nombre ouvre la liste filtrée correspondante. L'écran permet d'affecter les tickets non affectés de l'équipe.
+
+**Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes. Un agent n'accède pas à l'écran Charge de l'équipe.
 
 ### F18 — Historique des actions
-L'application conserve les actions importantes : création et modification d'un ticket, changement de statut, affectation, ajout de note et envoi de réponse.
+L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse.
 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 
@@ -169,7 +188,8 @@ Ne pas développer dans cette version :
 - Réponses automatiques par intelligence artificielle.
 - Génération automatique de tickets par intelligence artificielle.
 - Facturation, paiement ou gestion commerciale.
-- SLA, rapports avancés et règles d'automatisation configurables.
+- SLA, rapports avancés et règles d'automatisation configurables. L'échéance d'un ticket (Q23) et l'écran Charge de l'équipe (Q22) restent de simples dates et compteurs : pas de calcul de délai, pas d'escalade automatique.
+- Types de ticket : les tags suffisent (Q25).
 - Canaux Telegram (`channel`) : les publications de canal sont ignorées (Q11).
 - Inscription publique, vérification d'e-mail et « mot de passe oublié » en libre-service (Q05, Q06).
 - Interface multilingue : l'interface est en français uniquement (Q16).

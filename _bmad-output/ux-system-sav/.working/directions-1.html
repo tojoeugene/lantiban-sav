@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAV — 3 directions visuelles</title>
+<style>
+/* ===== Tokens par direction et par thème ===== */
+:root{--meg:url(data:image/png;base64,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);}
+[data-dir=a][data-theme=light]{--bg:#F5F5F2;--surface:#FFFFFF;--surface-2:#FAFAF8;--hover:#F0F0EC;--ink:#1A1D21;--muted:#5B6470;--border:#E2E3DF;--primary:#2F6CA3;--on-primary:#FFFFFF;--primary-soft:#EEF3F9;--accent:#5CE0E6;--on-accent:#062A2D;--in:#FFFFFF;--in-border:#E2E3DF;--out:#E8F1FA;--out-border:#D3E3F3;--note:#FFF6DB;--note-ink:#6B4E00;--note-border:#F0D78A;--danger:#B42318;--danger-soft:#FDECEA;--success:#1E7A46;--warn:#8A5A00;--nav-bg:#FFFFFF;--nav-ink:#1A1D21;--nav-muted:#5B6470;--nav-active:#EEF3F9;--nav-border:#E2E3DF;--wordmark:#1A1D21}
+[data-dir=a][data-theme=dark]{--bg:#16191D;--surface:#1E2227;--surface-2:#23282E;--hover:#262C33;--ink:#E6E8EB;--muted:#9AA3AE;--border:#2E343B;--primary:#7FB3E0;--on-primary:#0B1A28;--primary-soft:#1D3247;--accent:#5CE0E6;--on-accent:#062A2D;--in:#23282E;--in-border:#2E343B;--out:#1D3247;--out-border:#28425C;--note:#3A2F12;--note-ink:#F1D58A;--note-border:#5A4716;--danger:#F2B8B5;--danger-soft:#3B1E1C;--success:#8FD4A8;--warn:#E9C46A;--nav-bg:#1A1D21;--nav-ink:#E6E8EB;--nav-muted:#9AA3AE;--nav-active:#262C33;--nav-border:#2E343B;--wordmark:#E6E8EB}
+[data-dir=b][data-theme=light]{--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F6F7F8;--hover:#F1F3F5;--ink:#111418;--muted:#5C6670;--border:#E4E6E9;--primary:#1F5F99;--on-primary:#FFFFFF;--primary-soft:#EAF1F8;--accent:#5CE0E6;--on-accent:#062A2D;--in:transparent;--in-border:#C9CED4;--out:transparent;--out-border:#1F5F99;--note:#FFF8E1;--note-ink:#6B4E00;--note-border:#D9A400;--danger:#B42318;--danger-soft:#FDECEA;--success:#1E7A46;--warn:#8A5A00;--nav-bg:#0B0D10;--nav-ink:#E8ECEF;--nav-muted:#7E8994;--nav-active:#1A1F25;--nav-border:#0B0D10;--wordmark:#E8ECEF}
+[data-dir=b][data-theme=dark]{--bg:#0E1013;--surface:#14171B;--surface-2:#191D22;--hover:#1C2127;--ink:#E3E7EB;--muted:#949EA9;--border:#252A30;--primary:#6FA8DC;--on-primary:#08121C;--primary-soft:#16263A;--accent:#5CE0E6;--on-accent:#062A2D;--in:transparent;--in-border:#3A424B;--out:transparent;--out-border:#6FA8DC;--note:#2A2410;--note-ink:#F1D58A;--note-border:#C9A227;--danger:#F2B8B5;--danger-soft:#3B1E1C;--success:#8FD4A8;--warn:#E9C46A;--nav-bg:#08090B;--nav-ink:#E8ECEF;--nav-muted:#7E8994;--nav-active:#1A1F25;--nav-border:#08090B;--wordmark:#E8ECEF}
+[data-dir=c][data-theme=dark]{--bg:#0F1214;--surface:#171B1F;--surface-2:#1D2227;--hover:#20262C;--ink:#E8ECEF;--muted:#9AA5AF;--border:#283037;--primary:#5CE0E6;--on-primary:#062A2D;--primary-soft:#123A3D;--accent:#5CE0E6;--on-accent:#062A2D;--in:#1D2227;--in-border:#283037;--out:#123236;--out-border:#1B4A4F;--note:#33290F;--note-ink:#F1D58A;--note-border:#5A4716;--danger:#F2B8B5;--danger-soft:#3B1E1C;--success:#8FD4A8;--warn:#E9C46A;--nav-bg:#0B0E10;--nav-ink:#E8ECEF;--nav-muted:#8B96A0;--nav-active:#171B1F;--nav-border:#1A1F23;--wordmark:#E8ECEF}
+[data-dir=c][data-theme=light]{--bg:#F3F6F7;--surface:#FFFFFF;--surface-2:#F8FAFB;--hover:#EDF2F3;--ink:#0F1A1D;--muted:#52616A;--border:#DCE3E6;--primary:#0B6E78;--on-primary:#FFFFFF;--primary-soft:#E3F4F5;--accent:#5CE0E6;--on-accent:#062A2D;--in:#FFFFFF;--in-border:#DCE3E6;--out:#E3F4F5;--out-border:#BFE6E8;--note:#FFF6DB;--note-ink:#6B4E00;--note-border:#F0D78A;--danger:#B42318;--danger-soft:#FDECEA;--success:#1E7A46;--warn:#8A5A00;--nav-bg:#0F1A1D;--nav-ink:#E8ECEF;--nav-muted:#93A3AA;--nav-active:#1B2A2E;--nav-border:#0F1A1D;--wordmark:#E8ECEF}
+
+[data-dir=a]{--font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--font-head:var(--font);--base:14px;--radius:8px;--nav-w:224px;--row-py:12px;--bubble-r:12px}
+[data-dir=b]{--font:"Segoe UI",system-ui,sans-serif;--font-head:"Bahnschrift","Segoe UI",sans-serif;--base:13px;--radius:4px;--nav-w:60px;--row-py:8px;--bubble-r:0}
+[data-dir=c]{--font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--font-head:"Segoe UI Variable Display","Segoe UI",sans-serif;--base:14.5px;--radius:12px;--nav-w:236px;--row-py:14px;--bubble-r:16px}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);font-size:var(--base);line-height:1.45;color:var(--ink);background:#2a2d31;display:flex;flex-direction:column}
+button,select,textarea,input{font:inherit;color:inherit}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== Barre de la maquette (hors produit) ===== */
+.proto{background:#111;color:#ddd;font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:10px 16px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.proto b{color:#fff;font-weight:600}
+.seg{display:flex;border:1px solid #444;border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;cursor:pointer;color:#ccc}
+.seg button[aria-pressed=true]{background:#5CE0E6;color:#062A2D;font-weight:600}
+.why{flex:1 1 380px;color:#bbb}
+
+/* ===== Application ===== */
+.app{flex:1;min-height:0;display:flex;background:var(--bg)}
+.nav{width:var(--nav-w);flex:none;background:var(--nav-bg);color:var(--nav-ink);border-right:1px solid var(--nav-border);display:flex;flex-direction:column;padding:14px 10px;gap:2px}
+.brand{display:flex;align-items:center;gap:8px;padding:2px 8px 16px}
+.brand i{width:28px;height:28px;background:var(--meg) center/contain no-repeat;flex:none}
+.brand span{font:700 19px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:var(--wordmark)}
+.brand span em{font-style:normal;color:var(--accent)}
+[data-dir=a][data-theme=light] .brand span em{color:#2F6CA3}
+.brand small{display:block;font-size:11px;color:var(--nav-muted);font-weight:400;margin-top:3px;letter-spacing:0}
+.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--radius);color:var(--nav-ink);text-decoration:none;cursor:pointer}
+.nav a:hover{background:var(--nav-active)}
+.nav a.on{background:var(--nav-active);font-weight:600}
+[data-dir=c] .nav a.on{box-shadow:inset 3px 0 0 var(--accent)}
+.nav a .n{margin-left:auto;font-size:12px;color:var(--nav-muted);font-variant-numeric:tabular-nums}
+.nav .sep{height:1px;background:var(--nav-border);margin:10px 4px;opacity:.6}
+.nav .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--nav-muted);padding:8px 10px 4px}
+.nav .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-top:1px solid var(--nav-border)}
+.av{width:28px;height:28px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+[data-dir=b] .nav{padding:12px 8px;align-items:center}
+[data-dir=b] .nav .txt,[data-dir=b] .nav .n,[data-dir=b] .nav .lbl,[data-dir=b] .brand span,[data-dir=b] .me .txt{display:none}
+[data-dir=b] .brand{padding:2px 0 14px}
+[data-dir=b] .nav a{width:40px;height:40px;justify-content:center;padding:0;position:relative}
+[data-dir=b] .nav a .dot{position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.nav a .dot{display:none}
+[data-dir=b] .nav a .dot{display:block}
+[data-dir=b] .nav .me{border:0;padding:0}
+
+/* Liste */
+.list{width:360px;flex:none;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+[data-dir=b] .list{width:400px}
+.lh{padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+.lh h1{font:600 18px/1.2 var(--font-head);display:flex;align-items:baseline;gap:8px}
+[data-dir=c] .lh h1{font-size:21px}
+.lh h1 small{font:400 13px var(--font);color:var(--muted)}
+.search{margin-top:10px;display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius);padding:6px 10px;color:var(--muted);background:var(--surface-2)}
+.search input{border:0;outline:0;background:none;flex:1;color:var(--ink)}
+.kbd{font:11px/1 "Cascadia Mono",Consolas,monospace;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:var(--muted)}
+[data-dir=a] .kbd,[data-dir=c] .kbd{display:none}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+[data-dir=b] .chip{border-radius:4px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip .i{width:12px;height:12px}
+.rows{overflow:auto;flex:1}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;padding:var(--row-py) 16px;border-bottom:1px solid var(--border);cursor:pointer;position:relative}
+.row:hover{background:var(--hover)}
+.row.on{background:var(--primary-soft)}
+.row.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+.row .av{grid-row:span 2}
+[data-dir=b] .row .av{width:24px;height:24px;font-size:10px}
+.row .who{font-weight:600;display:flex;align-items:center;gap:6px;min-width:0}
+.row .who span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.row .last{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95em}
+.row.unread .last{color:var(--ink)}
+.row .meta{grid-column:2/4;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+[data-dir=b] .row .meta{grid-column:2/4}
+.badge{background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:700;border-radius:999px;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.typ{font-size:11px;border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--muted);font-weight:500}
+.prio{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.prio::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
+.prio.urgent{color:var(--danger)}
+.prio.urgent::before{clip-path:polygon(50% 0,100% 100%,0 100%);width:10px;height:9px;border-radius:0}
+.prio.high{color:var(--warn)}
+.prio.normal{color:var(--muted);font-weight:500}
+.prio.normal::before{display:none}
+.prio.low{color:var(--muted);font-weight:400}
+.prio.low::before{background:none;border:1.5px solid currentColor;width:7px;height:7px}
+.unassigned{color:var(--warn);font-weight:600}
+.closed{opacity:.7}
+.empty{display:none;padding:48px 24px;text-align:center;color:var(--muted)}
+.empty h2{font:600 15px var(--font-head);color:var(--ink);margin:10px 0 4px}
+.empty svg.i{width:28px;height:28px;color:var(--muted)}
+.empty .btn{margin-top:14px}
+
+/* Détail */
+.detail{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.dh{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;flex-direction:column;gap:8px}
+.dh-top{display:flex;align-items:center;gap:12px}
+.dh h2{font:600 17px/1.2 var(--font-head)}
+[data-dir=c] .dh h2{font-size:20px}
+.dh .sub{font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dh .actions{margin-left:auto;display:flex;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:6px 11px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:focus-visible,.chip:focus-visible,.row:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface-2)}
+.pill.open{color:var(--success)}
+.pill.open::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.tags{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.tag{border:1px dashed var(--border);border-radius:4px;padding:0 7px;color:var(--ink)}
+.banner{display:none;align-items:center;gap:8px;padding:8px 20px;background:var(--danger-soft);color:var(--danger);font-weight:500;border-bottom:1px solid var(--border)}
+.stream{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.day{align-self:center;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:1px 10px}
+.msg{max-width:72%;display:flex;flex-direction:column;gap:3px}
+.msg .h{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.msg .h b{color:var(--ink);font-weight:600}
+.msg .b{background:var(--in);border:1px solid var(--in-border);border-radius:var(--bubble-r);padding:9px 12px;white-space:pre-wrap}
+.msg.in{align-self:flex-start}
+.msg.in .b{border-top-left-radius:4px}
+.msg.out{align-self:flex-end;align-items:flex-end}
+.msg.out .b{background:var(--out);border-color:var(--out-border);border-top-right-radius:4px}
+.msg.note{align-self:center;max-width:82%;width:82%}
+.msg.note .b{background:var(--note);border:1px solid var(--note-border);color:var(--note-ink);border-radius:var(--radius)}
+.msg.note .h{color:var(--note-ink)}
+.notelabel{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.st{font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--muted)}
+.st.fail{color:var(--danger);font-weight:600}
+.st.fail button{background:none;border:0;color:var(--primary);text-decoration:underline;cursor:pointer;font-weight:600}
+.att{display:flex;align-items:center;gap:10px;border:1px solid var(--in-border);border-radius:var(--radius);padding:8px 10px;background:var(--surface)}
+.thumb{width:120px;height:80px;border-radius:calc(var(--radius) - 2px);background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 6px,var(--hover) 6px,var(--hover) 12px);display:grid;place-items:center;color:var(--muted);font-size:11px;border:1px solid var(--border)}
+.att{width:fit-content;max-width:100%}
+.att.bad{color:var(--muted);border-style:dashed}
+.dh .sub b{font-weight:600}
+[data-dir=b] .dh .sub{flex-wrap:nowrap;white-space:nowrap}
+/* Direction B : journal plutôt que bulles */
+[data-dir=b] .stream{gap:2px;padding:12px 0}
+[data-dir=b] .msg{max-width:none;width:100%;align-self:stretch;align-items:stretch;padding:8px 20px 8px 17px;border-left:3px solid var(--in-border)}
+[data-dir=b] .msg:hover{background:var(--hover)}
+[data-dir=b] .msg.out{border-left-color:var(--out-border)}
+[data-dir=b] .msg.note{border-left-color:var(--note-border);background:var(--note);width:100%;max-width:none}
+[data-dir=b] .msg .b{border:0;padding:0;background:none}
+[data-dir=b] .msg.note .b{background:none;border:0;padding:0}
+[data-dir=b] .msg.out .h{justify-content:flex-start}
+[data-dir=b] .day{align-self:stretch;border-radius:0;border-width:1px 0;text-align:left;padding:2px 20px;margin:8px 0;background:var(--surface-2)}
+[data-dir=b] .h .when{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px}
+
+.composer{background:var(--surface);border-top:1px solid var(--border);padding:10px 20px 14px}
+.tabs{display:flex;gap:2px;margin-bottom:8px}
+.tabs button{background:none;border:0;padding:5px 10px;border-radius:var(--radius);cursor:pointer;color:var(--muted);font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.tabs button[aria-selected=true]{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.composer.is-note .tabs button[aria-selected=true]{background:var(--note);color:var(--note-ink)}
+textarea{width:100%;min-height:64px;resize:vertical;border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;background:var(--surface);outline:0}
+.composer.is-note textarea{background:var(--note);border-color:var(--note-border);color:var(--note-ink)}
+.ctools{display:flex;align-items:center;gap:6px;margin-top:8px}
+.ctools .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+.noselect{display:none;flex:1;place-items:center;color:var(--muted);text-align:center}
+
+/* Panneau contexte (direction B) */
+.ctx{display:none;width:280px;flex:none;background:var(--surface);border-left:1px solid var(--border);overflow:auto;padding:14px 16px;font-size:12.5px}
+[data-dir=b] .ctx{display:block}
+.ctx h3{font:600 11px/1 var(--font-head);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:16px 0 8px}
+.ctx h3:first-child{margin-top:0}
+.ctx dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.ctx dt{color:var(--muted)}
+.ctx dd{font-variant-numeric:tabular-nums}
+.ctx .mono{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
+.ctx ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.ctx li{color:var(--muted)}
+.ctx li b{color:var(--ink);font-weight:600}
+.link{color:var(--primary);font-weight:600;cursor:pointer}
+
+/* États */
+[data-state=empty] .rows .row{display:none}
+[data-state=empty] .empty{display:block}
+[data-state=empty] .detail>*:not(.noselect){display:none}
+[data-state=empty] .noselect{display:grid}
+[data-state=empty] .ctx{visibility:hidden}
+.msg.failed{display:none}
+[data-state=failed] .msg.failed{display:flex}
+[data-state=failed] .msg.pending-ok{display:none}
+[data-state=failed] .banner{display:flex}
+</style>
+</head>
+<body data-dir="a" data-theme="light" data-state="normal">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+<symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+<symbol id="lines" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></symbol>
+<symbol id="bot" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8V4M8 14h.01M16 14h.01"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><path d="m21.4 11-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6A4 4 0 1 1 18 8.8l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="assign" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></symbol>
+</svg>
+
+<div class="proto" role="toolbar" aria-label="Commandes de la maquette">
+  <b>Maquette SAV</b>
+  <div class="seg" id="dirs">
+    <button data-v="a" aria-pressed="true">A · Posé</button>
+    <button data-v="b" aria-pressed="false">B · Opérations</button>
+    <button data-v="c" aria-pressed="false">C · Signal</button>
+  </div>
+  <div class="seg" id="themes">
+    <button data-v="light" aria-pressed="true">Clair</button>
+    <button data-v="dark" aria-pressed="false">Sombre</button>
+  </div>
+  <div class="seg" id="states">
+    <button data-v="normal" aria-pressed="true">Normal</button>
+    <button data-v="empty" aria-pressed="false">Vide</button>
+    <button data-v="failed" aria-pressed="false">Échec d'envoi</button>
+  </div>
+  <div class="why" id="why"></div>
+</div>
+
+<div class="app">
+  <nav class="nav" aria-label="Navigation principale">
+    <div class="brand"><i aria-hidden="true"></i><span>lanti<em>ban</em><small>Helpdesk SAV</small></span></div>
+    <a><svg class="i"><use href="#dash"/></svg><span class="txt">Tableau de bord</span></a>
+    <a class="on"><svg class="i"><use href="#msg"/></svg><span class="txt">Conversations</span><span class="n">23</span><span class="dot"></span></a>
+    <a><svg class="i"><use href="#ticket"/></svg><span class="txt">Tickets</span><span class="n">9</span></a>
+    <a><svg class="i"><use href="#user"/></svg><span class="txt">Clients</span></a>
+    <a><svg class="i"><use href="#bell"/></svg><span class="txt">Notifications</span><span class="n">3</span><span class="dot"></span></a>
+    <div class="sep"></div>
+    <div class="lbl">Administration</div>
+    <a><svg class="i"><use href="#tag"/></svg><span class="txt">Tags</span></a>
+    <a><svg class="i"><use href="#lines"/></svg><span class="txt">Réponses prédéfinies</span></a>
+    <a><svg class="i"><use href="#users"/></svg><span class="txt">Équipes et utilisateurs</span></a>
+    <a><svg class="i"><use href="#bot"/></svg><span class="txt">Bots Telegram</span></a>
+    <div class="me"><span class="av">HR</span><span class="txt"><b style="font-weight:600">Hery Randria</b><br><small style="color:var(--nav-muted)">Agent · Support</small></span></div>
+  </nav>
+
+  <section class="list" aria-label="Liste des conversations">
+    <div class="lh">
+      <h1>Conversations <small>23 ouvertes</small></h1>
+      <label class="search"><svg class="i"><use href="#search"/></svg><input placeholder="Rechercher un nom, un message, un n° de ticket"><span class="kbd">/</span></label>
+      <div class="filters">
+        <button class="chip" aria-pressed="true">Toutes</button>
+        <button class="chip" aria-pressed="false">Privées</button>
+        <button class="chip" aria-pressed="false">Groupes</button>
+        <button class="chip" aria-pressed="false">Non affectées · 4</button>
+        <button class="chip" aria-pressed="false">Équipe <svg class="i"><use href="#chev"/></svg></button>
+        <button class="chip" aria-pressed="false">Agent <svg class="i"><use href="#chev"/></svg></button>
+      </div>
+    </div>
+    <div class="rows">
+      <div class="row on unread" tabindex="0" data-name="Andry Rakoto">
+        <span class="av">AR</span>
+        <span class="who"><span class="t">Andry Rakoto</span><span class="typ">Privé</span></span>
+        <span class="time">09:41</span>
+        <span class="last">Même chose avec un autre adaptateur.</span>
+        <span class="badge">2</span>
+        <span class="meta"><span class="prio high">Haute</span>· Support · Hery R.</span>
+      </div>
+      <div class="row unread" tabindex="0" data-name="Revendeurs Tana">
+        <span class="av">RT</span>
+        <span class="who"><span class="t">Revendeurs Tana</span><span class="typ">Groupe</span></span>
+        <span class="time">09:38</span>
+        <span class="last"># Livraisons — Lova : le camion pour Antsirabe est parti ?</span>
+        <span class="badge">5</span>
+        <span class="meta"><span class="prio normal">Normale</span>· Logistique · <span class="unassigned">Non affectée</span></span>
+      </div>
+      <div class="row unread" tabindex="0" data-name="Club Clients Pro">
+        <span class="av">CP</span>
+        <span class="who"><span class="t">Club Clients Pro</span><span class="typ">Groupe</span></span>
+        <span class="time">09:30</span>
+        <span class="last">Tsiry : quelqu'un a la facture de novembre ? On est bloqués.</span>
+        <span class="badge">1</span>
+        <span class="meta"><span class="prio urgent">Urgente</span>· Comptabilité · <span class="unassigned">Non affectée</span></span>
+      </div>
+      <div class="row" tabindex="0" data-name="Mialy Andriamasy">
+        <span class="av">MA</span>
+        <span class="who"><span class="t">Mialy Andriamasy</span><span class="typ">Privé</span></span>
+        <span class="time">09:15</span>
+        <span class="last">Vous : Parfait, le remboursement part aujourd'hui.</span>
+        <span></span>
+        <span class="meta"><span class="prio low">Basse</span>· Support · Fanja R.</span>
+      </div>
+      <div class="row" tabindex="0" data-name="Naina Ravelo">
+        <span class="av">NR</span>
+        <span class="who"><span class="t">Naina Ravelo</span><span class="typ">Privé</span></span>
+        <span class="time">Hier</span>
+        <span class="last">Pièce jointe : facture-1184.pdf</span>
+        <span></span>
+        <span class="meta"><span class="prio normal">Normale</span>· Comptabilité · Tiana A.</span>
+      </div>
+      <div class="row" tabindex="0" data-name="Boutique Analakely">
+        <span class="av">BA</span>
+        <span class="who"><span class="t">Boutique Analakely</span><span class="typ">Groupe</span></span>
+        <span class="time">Hier</span>
+        <span class="last"># SAV — Vous : Le technicien passe jeudi matin.</span>
+        <span></span>
+        <span class="meta"><span class="prio normal">Normale</span>· Support · Hery R.</span>
+      </div>
+      <div class="row closed" tabindex="0" data-name="Jean-Marc Dupuis">
+        <span class="av">JD</span>
+        <span class="who"><span class="t">Jean-Marc Dupuis</span><span class="typ">Privé</span></span>
+        <span class="time">Lun.</span>
+        <span class="last">Merci, c'est réglé.</span>
+        <span></span>
+        <span class="meta">Fermée · Support · Hery R.</span>
+      </div>
+    </div>
+    <div class="empty">
+      <svg class="i"><use href="#filter"/></svg>
+      <h2>Aucune conversation ne correspond</h2>
+      <p>Filtres actifs : Groupes, Non affectées, équipe Logistique.</p>
+      <button class="btn">Effacer les filtres</button>
+    </div>
+  </section>
+
+  <main class="detail" aria-label="Conversation">
+    <header class="dh">
+      <div class="dh-top">
+        <span class="av">AR</span>
+        <div>
+          <h2 id="dname">Andry Rakoto</h2>
+          <div class="sub"><span class="typ">Privé</span> @andry_rk · via <b>@LantibanSAV_bot</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn"><svg class="i"><use href="#assign"/></svg>Affecter</button>
+          <button class="btn"><svg class="i"><use href="#flag"/></svg>Priorité</button>
+          <button class="btn"><svg class="i"><use href="#done"/></svg>Fermer</button>
+          <button class="btn primary"><svg class="i"><use href="#ticket"/></svg>Créer un ticket</button>
+        </div>
+      </div>
+      <div class="sub">
+        <span class="pill open">Ouverte</span>
+        <span class="prio high">Priorité haute</span>·
+        <span>Équipe <b>Support</b> · Agent <b>Hery R.</b></span>
+        <span class="tags">· <svg class="i"><use href="#tag"/></svg><span class="tag">routeur</span><span class="tag">retour</span><span class="link">+ Tag</span></span>
+      </div>
+    </header>
+    <div class="banner" role="alert"><svg class="i"><use href="#alert"/></svg>Un message n'a pas pu être envoyé sur Telegram. Le texte est conservé : vous pouvez réessayer.</div>
+    <div class="stream" aria-live="polite">
+      <span class="day">Aujourd'hui</span>
+      <div class="msg in">
+        <span class="h"><b>Andry Rakoto</b><span class="when">09:12</span></span>
+        <div class="b">Bonjour, j'ai commandé un routeur mardi (commande 4471) et il ne s'allume pas du tout.</div>
+      </div>
+      <div class="msg in">
+        <span class="h"><b>Andry Rakoto</b><span class="when">09:13</span></span>
+        <div class="att"><span class="thumb">photo</span><span><b>photo_routeur.jpg</b><br><small style="color:var(--muted)">Image · 1,2 Mo</small></span></div>
+      </div>
+      <div class="msg note">
+        <span class="h"><span class="notelabel"><svg class="i"><use href="#lock"/></svg>Note interne · jamais envoyée au client</span><b>Fanja R.</b><span class="when">09:20</span></span>
+        <div class="b">Lot de routeurs reçu le 12/12 : déjà 3 retours identiques. Je vérifie avec l'entrepôt avant tout échange.</div>
+      </div>
+      <div class="msg out">
+        <span class="h"><b>Hery R.</b><span class="when">09:24</span><span class="st"><svg class="i"><use href="#check"/></svg>Envoyé</span></span>
+        <div class="b">Bonjour Andry, merci pour la photo. Pouvez-vous essayer avec un autre adaptateur secteur ?</div>
+      </div>
+      <div class="msg in">
+        <span class="h"><b>Andry Rakoto</b><span class="when">09:41</span></span>
+        <div class="b">Même chose avec un autre adaptateur.</div>
+      </div>
+      <div class="msg in">
+        <span class="h"><b>Andry Rakoto</b><span class="when">09:41</span></span>
+        <div class="att bad"><svg class="i"><use href="#video"/></svg><span><b>essai_branchement.mp4</b> · 34 Mo<br><small>Fichier trop volumineux pour être récupéré (limite 20 Mo).</small></span></div>
+      </div>
+      <div class="msg out pending-ok">
+        <span class="h"><b>Hery R.</b><span class="when">09:45</span><span class="st"><svg class="i"><use href="#clock"/></svg>Envoi en cours…</span></span>
+        <div class="b">Je vous ouvre un dossier SAV, vous recevrez le numéro dans quelques minutes.</div>
+      </div>
+      <div class="msg out failed">
+        <span class="h"><b>Hery R.</b><span class="when">09:45</span><span class="st fail"><svg class="i"><use href="#alert"/></svg>Échec de l'envoi · <button>Réessayer</button></span></span>
+        <div class="b">Je vous ouvre un dossier SAV, vous recevrez le numéro dans quelques minutes.</div>
+      </div>
+    </div>
+    <div class="composer" id="composer">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-m="reply"><svg class="i"><use href="#send"/></svg>Répondre sur Telegram</button>
+        <button role="tab" aria-selected="false" data-m="note"><svg class="i"><use href="#lock"/></svg>Note interne</button>
+      </div>
+      <textarea id="ta" aria-label="Message" placeholder="Écrire une réponse à Andry Rakoto…"></textarea>
+      <div class="ctools">
+        <button class="btn" title="Joindre un fichier (20 Mo max.)"><svg class="i"><use href="#clip"/></svg>Joindre</button>
+        <button class="btn"><svg class="i"><use href="#lines"/></svg>Réponses prédéfinies</button>
+        <span class="hint">Ctrl + Entrée pour envoyer</span>
+        <button class="btn primary" id="sendbtn"><svg class="i"><use href="#send"/></svg>Envoyer</button>
+      </div>
+    </div>
+    <div class="noselect"><div><svg class="i" style="width:32px;height:32px"><use href="#msg"/></svg><p style="margin-top:8px">Sélectionnez une conversation pour l'afficher.</p></div></div>
+  </main>
+
+  <aside class="ctx" aria-label="Contexte">
+    <h3>Participant Telegram</h3>
+    <dl><dt>Nom</dt><dd>Andry Rakoto</dd><dt>Utilisateur</dt><dd>@andry_rk</dd><dt>ID</dt><dd class="mono">5839201174</dd><dt>Groupes</dt><dd>Revendeurs Tana</dd></dl>
+    <h3>Client</h3>
+    <p style="color:var(--muted)">Aucun client lié.</p><p class="link" style="margin-top:4px">Lier à un client</p>
+    <h3>Tickets liés</h3>
+    <p style="color:var(--muted)">Aucun ticket.</p>
+    <h3>Historique</h3>
+    <ul>
+      <li><b>Priorité</b> normale → haute · Hery R. · 09:23</li>
+      <li><b>Affectée</b> à Hery R. par Fanja R. · 09:22</li>
+      <li><b>Rouverte</b> par un message entrant · 09:12</li>
+    </ul>
+    <h3>Raccourcis</h3>
+    <ul><li><span class="kbd">J</span> <span class="kbd">K</span> conversation suivante / précédente</li><li><span class="kbd">R</span> répondre · <span class="kbd">N</span> note interne</li><li><span class="kbd">T</span> créer un ticket</li></ul>
+  </aside>
+</div>
+
+<script>
+const why={
+  a:"<b>A · Posé</b> — clair et calme pour de longues journées : fond légèrement chaud, bulles discrètes, densité confortable. Le bleu acier du logo devient la couleur d'action ; le cyan reste un repère (non lus). Le plus proche d'un shadcn-vue standard, donc le plus rapide à construire.",
+  b:"<b>B · Opérations</b> — pensé pour traiter du volume : rail de navigation noir (comme le logo), lignes denses, messages en journal avec un filet de couleur par type, panneau de contexte à droite (participant, client, historique) et raccourcis clavier.",
+  c:"<b>C · Signal</b> — l'identité Lantiban mise en avant : sombre par défaut, cyan du logo comme couleur d'action (contraste 11,9:1 sur fond sombre), grandes bulles aérées. Plus marqué, plus « produit », un peu moins dense."
+};
+const b=document.body;
+function seg(id,attr){document.querySelectorAll('#'+id+' button').forEach(x=>x.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(y=>y.setAttribute('aria-pressed',y===x));b.dataset[attr]=x.dataset.v;if(attr==='dir'){document.getElementById('why').innerHTML=why[x.dataset.v];if(x.dataset.v==='c'&&b.dataset.theme==='light'){document.querySelector('#themes [data-v=dark]').click()}}})}
+seg('dirs','dir');seg('themes','theme');seg('states','state');
+document.getElementById('why').innerHTML=why.a;
+document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{document.querySelectorAll('.row').forEach(x=>x.classList.remove('on'));r.classList.add('on');document.getElementById('dname').textContent=r.dataset.name;r.classList.remove('unread');const bd=r.querySelector('.badge');if(bd)bd.remove()});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true'));
+const comp=document.getElementById('composer'),ta=document.getElementById('ta'),sb=document.getElementById('sendbtn');
+comp.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{comp.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===t));const n=t.dataset.m==='note';comp.classList.toggle('is-note',n);ta.placeholder=n?"Note visible uniquement par l'équipe — elle ne sera jamais envoyée sur Telegram.":"Écrire une réponse à Andry Rakoto…";sb.lastChild.textContent=n?'Ajouter la note':'Envoyer'});
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Préparer Docker Compose pour le développement.
 - Configurer PostgreSQL et Redis.
 - Créer la connexion utilisateur.
-- Créer rôles, équipes et membres.
+- Créer rôles (dont intervenant, Q21), équipes et membres.
 - Créer la liste des permissions et la table de correspondance rôle → permissions (R17).
 - Appliquer les permissions côté serveur.
 - Générer un nouveau mot de passe depuis la gestion des utilisateurs (Q05).
@@ -57,13 +57,15 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 
 ### Lot 4 — Tickets et clients
 - Créer les clients et identités Telegram.
-- Créer les tickets, avec leur numéro (R28).
-- Associer plusieurs messages à un ticket.
-- Gérer statuts et priorités.
-- Construire les listes et détails de tickets.
+- Créer les tickets, avec leur numéro (R28), depuis une conversation ou sans conversation (Q20), pour n'importe quelle équipe (Q25).
+- Associer plusieurs messages à un ticket, ajouter des messages à un ticket existant, lier un message à plusieurs tickets (R31, Q18, Q19).
+- Gérer statuts, priorités et échéance, avec l'état « en retard » calculé (Q23).
+- Gérer les commentaires internes de ticket (R32, Q24).
+- Construire les listes (vues Mes tickets, Mes demandes, Mon équipe, Non affectés ; filtre En retard) et le détail des tickets.
+- Vue intervenant : messages liés seulement, sans accès à la conversation (Q21).
 - Conserver l'historique.
 
-**Validation :** créer un ticket depuis plusieurs messages et vérifier les liens après rechargement.
+**Validation :** créer un ticket depuis plusieurs messages, y ajouter une relance, créer un ticket sans conversation pour l'équipe Direction, vérifier les liens, l'échéance et les commentaires après rechargement.
 
 ### Lot 5 — Équipes et organisation
 - Affecter les conversations et tickets avec le service d'affectation partagé et l'historique des deux côtés (Q09).
@@ -71,9 +73,11 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Gérer les mentions internes et Telegram.
 - Ajouter les notifications internes.
 - Ajouter les réponses prédéfinies.
-- Construire le tableau de bord.
+- Construire le tableau de bord, avec « Mes tâches », « Mes conversations » et « Mes demandes ».
+- Construire l'écran Charge de l'équipe (Q22).
+- Notifier le demandeur d'un ticket à chaque changement de statut (Q25).
 
-**Validation :** vérifier les droits, les notifications, les affectations et la persistance des tags.
+**Validation :** vérifier les droits, les notifications, les affectations, la persistance des tags et les chiffres de la charge de l'équipe.
 
 ### Lot 6 — Production
 - Configurer Nginx et HTTPS.
@@ -100,6 +104,8 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Après génération d'un nouveau mot de passe, l'ancien est refusé.
 - Les pages d'inscription et de réinitialisation du mot de passe n'existent pas.
 - Au-delà de 5 tentatives de connexion par minute, les essais sont bloqués.
+- Un intervenant ne peut ouvrir ni la liste ni le détail d'une conversation, même par l'URL (Q21).
+- Un agent n'accède pas à l'écran Charge de l'équipe (Q22).
 
 ### Telegram entrant
 - Message privé texte.
@@ -143,6 +149,15 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Réaffectation.
 - Historique de création et de modification.
 - Refus d'accès direct à un ticket non autorisé.
+- Création sans conversation, affectée directement à un agent (Q20).
+- Création pour une équipe dont le créateur n'est pas membre ; le créateur garde l'accès au ticket (Q25).
+- Ajout d'un message à un ticket existant de la même conversation ; refus pour un ticket d'une autre conversation (Q18).
+- Un même message lié à deux tickets (Q19).
+- Ticket en retard : échéance passée et statut ni résolu ni fermé ; plus en retard une fois résolu (Q23).
+- Commentaire interne : visible par ceux qui voient le ticket, aucun appel Telegram (Q24).
+- Un intervenant voit les messages liés à son ticket, change son statut et le commente ; il ne peut pas créer de ticket (Q21).
+- Le demandeur reçoit une notification au changement de statut (Q25).
+- Charge de l'équipe : les nombres correspondent aux tickets en base, limités aux équipes du superviseur (Q22).
 
 ### Clients et participants
 - Un participant dans plusieurs groupes.
@@ -178,6 +193,7 @@ Avant de coder :
 4. Lire [05 — Architecture](05-architecture-et-deploiement.md).
 5. Lire [07 — Questions ouvertes](07-questions-ouvertes.md) pour les décisions et leurs interprétations.
 6. Lire le document correspondant au lot à réaliser.
+7. Pour toute interface : lire le contrat UX, [`DESIGN.md`](../_bmad-output/ux-system-sav/DESIGN.md) et [`EXPERIENCE.md`](../_bmad-output/ux-system-sav/EXPERIENCE.md), et consulter la [maquette cliquable](../_bmad-output/ux-system-sav/mockups/prototype/index.html).
 
 Pendant le développement :
 - Travailler sur un lot à la fois.
