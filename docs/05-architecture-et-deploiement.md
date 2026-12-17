@@ -19,6 +19,10 @@ Avant de commencer, vérifier les versions stables et compatibles des dépendanc
 
 **Point de départ (Q06) :** le kit de démarrage officiel Laravel Vue (Inertia, Vue 3, TypeScript, Tailwind, shadcn-vue). Supprimer dès le Lot 1 l'inscription publique, la vérification d'e-mail et la réinitialisation du mot de passe par e-mail.
 
+**Outils de vérification (Q26) :** le kit livre PHPUnit et `vite-plus` (`vp check`). Le projet garde Pest et ESLint, exigés par la vérification automatique (§13), et les ajoute dès le Lot 1.
+
+Versions vérifiées le 17 décembre 2026 : Laravel 13 (PHP 8.3 minimum), Inertia 3, Fortify et Wayfinder (fournis par le kit), Tailwind 4, Pest 4, PostgreSQL 18. Détail : [socle d'architecture § Stack](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md#stack).
+
 ## 2. Architecture retenue
 
 Utiliser un **monolithe modulaire** :
@@ -48,6 +52,7 @@ app/
     Tags/
     Mentions/
     Notifications/
+    Activity/        # historique des actions (Q28)
   Http/
     Controllers/
       Web/
@@ -97,6 +102,15 @@ Ne pas créer de classes ou de couches supplémentaires sans besoin concret. Les
 
 **Affectations (Q09) :** un seul service dans `app/Domain/Assignments` gère les affectations des conversations et des tickets. Il vérifie R16, écrit dans `conversation_assignments` ou `ticket_assignments`, enregistre l'action dans `activity_logs` et déclenche les notifications.
 
+**Règles transverses (Q28)** — détail et justification dans le [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md#invariants-and-decisions) :
+- **Actions :** chaque cas d'usage qui modifie des données est une action de son module ; le contrôleur valide, autorise et l'appelle. L'action ouvre la transaction.
+- **Périmètre :** un seul calcul par type d'élément (`visibleTo`), utilisé par les listes, les compteurs, les policies, les canaux temps réel et les notifications. Un message est visible s'il appartient à une conversation visible ou s'il est lié à un ticket visible (intervenant, Q21).
+- **Événements :** chaque action publie un événement de domaine après la validation de sa transaction. Les notifications et la diffusion temps réel l'écoutent.
+- **Historique :** `app/Domain/Activity` écrit `activity_logs` dans la transaction de l'action ; noms d'action `<sujet>.<verbe_au_passé>`. Aucune ligne n'est modifiée ni supprimée (R21).
+- **Compteurs :** le tableau de bord et la charge de l'équipe comptent par requête avec les mêmes filtres que les listes. Seul `unread_count` est stocké.
+- **Statuts et priorités :** enums PHP avec libellé français, exportées vers `resources/js/types/enums.generated.ts` par une commande ; la vérification automatique échoue si le fichier n'est pas à jour.
+- **URL :** segments en français, comme la maquette (`/conversations`, `/tickets`, `/clients`, `/charge`, `/admin/utilisateurs`) ; noms de routes en anglais ; le frontend construit les URL avec Wayfinder.
+
 ## 4. Traitement des messages entrants
 
 1. Telegram appelle une route webhook HTTPS propre au bot.
@@ -110,6 +124,8 @@ Ne pas créer de classes ou de couches supplémentaires sans besoin concret. Les
 9. Marquer l'update comme traité ou en erreur.
 
 Un échec de traitement ne doit pas faire disparaître l'update. Prévoir un nombre de tentatives limité et conserver l'erreur.
+
+**Précisions (Q28) :** le webhook et `telegram:poll` appellent la même action d'enregistrement. L'insertion ignore un doublon (`ON CONFLICT DO NOTHING`) et ne lance le traitement que pour un update nouveau. Le traitement tourne sous un verrou Redis par chat, écrit par upsert sur les clés uniques et s'arrête après 3 tentatives (statut `failed`). Les appels à Telegram passent par un seul client HTTP (`app/Domain/Telegram`), sans SDK tiers ; ses erreurs ne contiennent jamais l'URL de la Bot API, qui porte le token.
 
 Les updates de canaux (`channel_post`, `edited_channel_post`) sont enregistrés puis marqués `ignored` sans autre traitement (Q11). Une nouvelle conversation est rattachée à l'équipe par défaut du bot (R26) ; une conversation fermée qui reçoit un message entrant se rouvre (R25).
 
@@ -127,6 +143,8 @@ Les updates de canaux (`channel_post`, `edited_channel_post`) sont enregistrés 
 
 Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai retry_after en cas de limitation.
 
+**Ordre et reprise (Q27, Q28) :** un seul job d'envoi par chat envoie les messages `pending` dans l'ordre de leur enregistrement. Il ne lit que les messages `outgoing`. Avant l'appel, il enregistre `send_attempted_at`. Un envoi repris avec cette date déjà renseignée passe en échec « Envoi incertain » au lieu d'être renvoyé (R10). Les erreurs temporaires sont réessayées 3 fois au plus (5 s, 30 s, 120 s).
+
 ## 6. Temps réel
 
 Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, réponses envoyées, changements d'affectation et notifications internes.
@@ -134,6 +152,8 @@ Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, rép
 Les canaux contenant des données privées doivent être protégés par une autorisation serveur. Un agent ne doit jamais pouvoir s'abonner à une conversation hors de son périmètre.
 
 Le fonctionnement principal doit rester utilisable même si la connexion WebSocket est momentanément indisponible. Prévoir une actualisation de secours simple.
+
+**Événements minces (Q28) :** un événement diffusé ne contient que son type et des identifiants, jamais de contenu. À sa réception, l'interface recharge les données concernées par Inertia, ce qui repasse par le contrôle des droits. Canaux privés : `user.{id}`, `conversation.{id}`, `team.{id}.conversations` et `team.{id}.tickets`. Lors de la désactivation d'un compte, l'événement `SessionTerminated` sur `user.{id}` déconnecte l'interface (R30). Quand la connexion temps réel est perdue, l'interface recharge les mêmes données toutes les 30 secondes.
 
 ## 7. Déploiement Docker Compose
 
@@ -148,6 +168,8 @@ Services à prévoir :
 - redis : files d'attente et cache.
 
 Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ.
+
+**Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Un processus par service suffit pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour).
 
 ## 8. Environnement VPS
 

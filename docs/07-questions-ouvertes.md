@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.3 — 17 décembre 2026 (Q18 à Q25 issues de la maquette UX, confirmées et reportées)
+> Version : 1.4 — 17 décembre 2026 (Q26 à Q29 issues du socle d'architecture, confirmées et reportées)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -26,6 +26,8 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 - **F17, conséquence de Q01 :** « conversations urgentes » = conversations **ouvertes** de priorité urgente ; « tickets ouverts » = tickets aux statuts nouveau, ouvert ou en attente.
 
 - **Q18 à Q25 (maquette UX) :** les précisions proposées sont confirmées (« OK reco », 17 décembre 2026) et reportées dans les documents 01 à 06 : rôle Intervenant (Q21), ticket sans conversation (Q20), ticket confié à toute équipe avec un demandeur qui garde le ticket dans son périmètre (Q25), échéance (Q23), commentaires internes (Q24), écran Charge de l'équipe (Q22), ajout de messages à un ticket et message dans plusieurs tickets (Q18, Q19, nouvelle règle R31).
+
+- **Q26 à Q29 (socle d'architecture) :** les recommandations du [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md) sont confirmées (« ok pour tous les reco », 17 décembre 2026) et reportées dans les documents 02, 04, 05 et 06 : outils de vérification (Q26), envoi incertain (Q27), décisions techniques transverses (Q28), « en retard » au jour du fuseau d'affichage (Q29).
 
 **Encore ouvert :** rien. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
@@ -58,6 +60,10 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 | Q23 | Échéance des tickets | Lot 4 | Importante |
 | Q24 | Commentaires internes sur un ticket | Lot 4 | Importante |
 | Q25 | Ticket de suivi confié à un manager ou à une autre équipe | Lot 4 (F09, F11, R17) | Bloquante |
+| Q26 | Outils de vérification : kit de démarrage ou CI | Lot 1 | Bloquante |
+| Q27 | Envoi incertain après l'arrêt d'un worker | Lot 3 (F07, R10) | Importante |
+| Q28 | Décisions techniques transverses (socle d'architecture) | Lots 1 à 6 | Importante |
+| Q29 | Moment où un ticket devient « en retard » | Lots 4 et 5 (Q23, F17) | Secondaire |
 
 ---
 
@@ -362,3 +368,55 @@ Oui : les relations clients peuvent affecter un rapport ou un suivi sous forme d
 - Après création, réaffecter reste réservé au superviseur et à l'administrateur (R17 inchangée).
 - Filtre « Mes demandes » dans la liste des tickets, et notification au demandeur quand son ticket change de statut.
 - Pas de « type de ticket » en V1 : les tags (`livraison`, `suivi client`…) suffisent.
+
+---
+
+## Questions issues du socle d'architecture
+
+Relevées le 17 décembre 2026 pendant la rédaction du [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md) de l'initiative. Le socle détaille chaque décision (`AD-n`) ; ce fichier en garde la trace.
+
+### Q26 — Outils de vérification : kit de démarrage ou CI
+
+**Constat :** le kit officiel Laravel Vue (Q06), lu le 17 décembre 2026, livre PHPUnit et `vite-plus` (`vp check`). Le doc 05 §13 et la vérification automatique imposent Pest et ESLint.
+
+**Recommandation :** garder Pest et ESLint, comme décidé en Q08, et les ajouter au projet dans la story 1.1. Ne pas modifier la CI.
+
+**Décision :**
+OK reco
+
+### Q27 — Envoi incertain après l'arrêt d'un worker
+
+**Constat :** si le worker s'arrête entre l'appel à Telegram et l'enregistrement du résultat, l'application ne sait pas si le message est parti. Le renvoyer peut créer un doublon chez le client ; ne pas le renvoyer peut le perdre. Le doc 06 teste ce cas sans fixer le résultat attendu.
+
+**Recommandation :** « au plus une fois ». Avant l'appel, l'application enregistre `messages.send_attempted_at`. Un envoi repris avec cette date déjà renseignée n'est pas renvoyé : le message passe en échec avec « Envoi incertain : vérifiez dans Telegram avant de réessayer ». L'agent relance avec « Réessayer ».
+
+**Décision :**
+OK reco
+
+### Q28 — Décisions techniques transverses
+
+**Constat :** plusieurs choix techniques ne sont fixés nulle part et pourraient être faits différemment par chaque lot : calcul du périmètre, contenu des événements temps réel, ordre des envois, files, identifiants, historique.
+
+**Recommandation (détail : socle d'architecture, AD-2 à AD-14) :**
+- Un seul calcul du périmètre par type d'élément (`visibleTo`), utilisé par les listes, les compteurs, les policies, les canaux temps réel et les notifications. L'intervenant voit un message s'il est lié à un ticket de son périmètre.
+- Événements de domaine publiés après la validation de la transaction ; les notifications et la diffusion temps réel les écoutent.
+- Événements temps réel « minces » (type et identifiant seulement) ; le navigateur recharge les données par Inertia, sous contrôle des droits. Actualisation toutes les 30 secondes quand la connexion temps réel est perdue.
+- Un client HTTP Telegram unique, sans SDK tiers, qui ne laisse jamais le token dans une erreur ou un journal.
+- Trois files Redis : `telegram-outbound`, `telegram-inbound`, `default`.
+- Envoi par chat, dans l'ordre d'écriture ; réception idempotente, sous verrou par chat.
+- Identifiants entiers en base et dans les URL ; segments d'URL en français, comme la maquette.
+- Statuts et priorités exportés de PHP vers TypeScript par une commande, contrôlée par la CI.
+- Historique écrit dans la même transaction que l'action, jamais modifiable ; module `app/Domain/Activity`.
+- Pièces jointes sur un disque privé ; compteurs du tableau de bord calculés par requête, pas stockés.
+
+**Décision :**
+OK reco
+
+### Q29 — Moment où un ticket devient « en retard »
+
+**Constat :** l'échéance est une date (Q23). Entre l'UTC et l'heure de Madagascar (UTC+3), un ticket pourrait passer « en retard » à 3 h du matin ou à minuit selon le calcul.
+
+**Recommandation :** un ticket devient en retard le lendemain de son échéance, à 00:00 dans le fuseau d'affichage (`APP_DISPLAY_TIMEZONE`). La liste, le tableau de bord et la charge de l'équipe utilisent le même calcul.
+
+**Décision :**
+OK reco

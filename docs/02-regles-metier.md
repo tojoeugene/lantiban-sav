@@ -42,6 +42,8 @@ Une note interne ne doit jamais être placée dans la file d'envoi Telegram.
 ## R10 — Confirmation d'envoi
 Un message sortant est d'abord en attente. Il devient envoyé uniquement après une réponse positive de Telegram. En cas d'erreur, il reste identifié comme échoué et son erreur est conservée.
 
+Un message n'est jamais envoyé deux fois automatiquement. Si l'application ne sait pas si un envoi interrompu a atteint Telegram, le message passe en échec avec « Envoi incertain : vérifiez dans Telegram avant de réessayer », et l'agent décide de le relancer (Q27).
+
 ## R11 — Pas de doublons
 Chaque mise à jour Telegram est traitée de manière idempotente : le même identifiant de mise à jour pour un même bot ne doit pas créer plusieurs fois le même traitement.
 
@@ -61,7 +63,7 @@ Les seules priorités de ticket de la V1 sont : basse, normale, haute et urgente
 
 Ne pas inventer d'autres statuts ou priorités.
 
-Un ticket peut porter une **échéance** facultative. « En retard » n'est pas un statut : c'est un état calculé, vrai quand l'échéance est passée et que le statut n'est ni résolu ni fermé (Q23).
+Un ticket peut porter une **échéance** facultative. « En retard » n'est pas un statut : c'est un état calculé, vrai quand l'échéance est passée et que le statut n'est ni résolu ni fermé (Q23). L'échéance est passée à partir de 00:00 le lendemain, dans le fuseau d'affichage (R20, Q29).
 
 ## R16 — Affectation
 Une conversation et un ticket peuvent être affectés à une équipe et à un agent. L'agent affecté doit appartenir à l'équipe choisie. Si cette règle ne peut pas être respectée, l'enregistrement est refusé avec une explication.
