@@ -1,0 +1,292 @@
+# 04 — Données et relations
+
+Ce document donne le modèle fonctionnel minimal à mettre en base. Les noms peuvent être adaptés aux conventions Laravel, mais les informations et relations doivent être conservées.
+
+## 1. Principes
+
+- PostgreSQL.
+- Migrations Laravel pour toutes les tables.
+- Clés étrangères et contraintes d'unicité.
+- Dates enregistrées en UTC.
+- Identifiants Telegram numériques conservés en BIGINT.
+- Identifiants des enregistrements métier non exposés directement si des UUID sont utilisés.
+- Pas de suppression en cascade qui ferait perdre l'historique des messages ou des tickets.
+- Les secrets Telegram sont chiffrés avec les mécanismes Laravel.
+
+## 2. Tables
+
+### Utilisateurs et équipes
+
+**users**
+- id
+- name
+- email
+- password
+- role_id
+- is_active
+- timestamps
+
+**roles**
+- id
+- name : admin, supervisor, agent, observer
+
+Les permissions de chaque rôle ne sont pas stockées en base en V1. Elles sont définies dans une table de correspondance unique dans le code (R17, Q03).
+
+**teams**
+- id
+- name
+- description nullable
+- timestamps
+
+**team_members**
+- id
+- team_id
+- user_id
+- timestamps
+- contrainte unique team_id + user_id
+
+### Bots et données Telegram
+
+**telegram_bots**
+- id
+- name
+- telegram_bot_id
+- username nullable
+- token_encrypted
+- webhook_secret
+- default_team_id : équipe par défaut des nouvelles conversations (R26, Q02)
+- status
+- timestamps
+
+**telegram_updates**
+- id
+- telegram_bot_id
+- update_id
+- update_type
+- payload JSONB
+- status : received, processed, failed, ignored (`ignored` pour les updates hors V1, par exemple `channel_post`, Q11)
+- attempts
+- error_message nullable
+- received_at
+- processed_at nullable
+- contrainte unique telegram_bot_id + update_id
+
+**telegram_chats**
+- id
+- telegram_bot_id
+- telegram_chat_id BIGINT
+- type : private, group, supergroup, channel
+- title nullable
+- username nullable
+- is_forum
+- timestamps
+- contrainte unique telegram_bot_id + telegram_chat_id
+
+**telegram_participants**
+- id
+- telegram_user_id BIGINT unique
+- username nullable
+- first_name nullable
+- last_name nullable
+- language_code nullable
+- is_bot
+- updated_from_telegram_at nullable
+- timestamps
+
+**telegram_chat_members**
+- id
+- telegram_chat_id
+- telegram_participant_id
+- status nullable
+- joined_at nullable
+- left_at nullable
+- contrainte unique telegram_chat_id + telegram_participant_id
+
+### Clients
+
+**customers**
+- id
+- name
+- email nullable
+- phone nullable
+- notes nullable
+- timestamps
+
+**customer_identities**
+- id
+- customer_id
+- telegram_participant_id
+- timestamps
+- contrainte unique customer_id + telegram_participant_id
+
+Un participant Telegram peut exister sans fiche client. Ne pas créer automatiquement une fiche client complète à partir d'un simple message.
+
+### Conversations et messages
+
+**conversations**
+- id
+- telegram_chat_id
+- telegram_message_thread_id nullable
+- team_id nullable
+- assigned_user_id nullable
+- status : open, closed (R25)
+- priority : low, normal, high, urgent ; normal par défaut (R25)
+- unread_count (R27)
+- last_message_at nullable
+- timestamps
+- contrainte unique telegram_chat_id + telegram_message_thread_id, avec traitement correct des valeurs nulles
+
+**messages**
+- id
+- conversation_id
+- telegram_message_id nullable
+- sender_participant_id nullable
+- sender_user_id nullable
+- direction : incoming, outgoing, internal
+- message_type
+- content nullable
+- reply_to_message_id nullable
+- telegram_date nullable
+- edited_at nullable
+- send_status nullable : pending, sent, failed
+- error_message nullable
+- raw_payload JSONB nullable
+- timestamps
+- contrainte d'unicité adaptée pour les messages Telegram d'un même chat
+
+Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram. Les réponses rédigées par les agents ont sender_user_id renseigné.
+
+**attachments**
+- id
+- message_id
+- telegram_file_id nullable
+- storage_path nullable
+- original_name nullable
+- mime_type nullable
+- size nullable
+- status : pending, stored, too_large, unsupported, failed (R29)
+- timestamps
+
+### Tickets
+
+**tickets**
+- id
+- ticket_number unique, format `<préfixe>-<numéro sur 6 chiffres>` (R28)
+- customer_id nullable
+- conversation_id nullable
+- title
+- description nullable
+- status : new, open, pending, resolved, closed
+- priority : low, normal, high, urgent
+- team_id nullable
+- assigned_user_id nullable
+- created_by
+- resolved_at nullable
+- closed_at nullable
+- timestamps
+
+**ticket_messages**
+- id
+- ticket_id
+- message_id
+- contrainte unique ticket_id + message_id
+
+**ticket_assignments**
+- id
+- ticket_id
+- team_id nullable
+- user_id nullable
+- assigned_by
+- assigned_at
+- unassigned_at nullable
+
+**conversation_assignments** (Q09)
+- id
+- conversation_id
+- team_id nullable
+- user_id nullable
+- assigned_by
+- assigned_at
+- unassigned_at nullable
+
+Les deux tables d'affectation ont la même structure et sont alimentées par un seul service d'affectation partagé (`app/Domain/Assignments`). Chaque affectation est aussi enregistrée dans `activity_logs` (F18).
+
+### Tags, mentions et suivi
+
+**tags**
+- id
+- name unique
+- color nullable
+- timestamps
+
+**taggables**
+- tag_id
+- taggable_type
+- taggable_id
+- contrainte unique tag_id + taggable_type + taggable_id
+
+Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le droit de le modifier.
+
+**message_mentions**
+- id
+- message_id
+- mentioned_user_id nullable
+- mentioned_telegram_user_id nullable
+- mention_type : internal, telegram
+- offset nullable
+- length nullable
+- timestamps
+
+**notifications**
+- id
+- user_id
+- type
+- data JSONB
+- read_at nullable
+- timestamps
+
+**activity_logs**
+- id
+- user_id nullable
+- action
+- subject_type
+- subject_id
+- details JSONB nullable
+- created_at
+
+**canned_responses**
+- id
+- title
+- content
+- created_by
+- updated_by nullable
+- timestamps
+
+## 3. Relations essentielles
+
+- Un bot reçoit plusieurs updates, chats et messages.
+- Un bot a une équipe par défaut.
+- Un chat Telegram peut avoir plusieurs participants et plusieurs conversations si des sujets/topics existent.
+- Une conversation contient plusieurs messages.
+- Un message peut contenir plusieurs pièces jointes.
+- Un ticket appartient éventuellement à un client et à une conversation.
+- Un ticket peut être lié à plusieurs messages.
+- Un client peut être lié à plusieurs identités Telegram.
+- Un participant Telegram peut intervenir dans plusieurs chats.
+- Une équipe contient plusieurs utilisateurs.
+- Une conversation et un ticket peuvent être affectés à une équipe et à un utilisateur. L'historique des affectations est conservé pour les deux.
+- Un tag peut être appliqué à plusieurs types d'objets.
+
+## 4. Points d'attention pour les migrations
+
+1. Vérifier les types exacts des clés étrangères, notamment tous les identifiants Telegram en BIGINT.
+2. Prévoir un index sur `conversation_id, telegram_date`.
+3. Prévoir un index sur les statuts et les responsables des conversations et tickets.
+4. Garantir l'unicité des updates par bot.
+5. Garantir l'unicité des identifiants de messages Telegram dans leur chat.
+6. Gérer explicitement l'unicité des conversations sans topic et avec topic.
+7. Ne pas utiliser un champ `username` comme identifiant stable.
+8. Tester les migrations sur une base vide et sur une base contenant des données de test.
+9. Ajouter les index et contraintes dans les migrations, pas seulement dans le code PHP.
+10. Les noms de colonnes et statuts doivent être définis une fois et réutilisés par le backend et le frontend.
+11. Générer le numéro de ticket à partir d'une séquence PostgreSQL, pour qu'aucun doublon ne soit possible en cas de créations simultanées (R28).

@@ -1,0 +1,13 @@
+# Secrets et environnement
+.env
+.env.*
+!.env.example
+
+# Claude Code : réglages personnels et liens locaux vers .agents/skills
+.claude/settings.local.json
+.claude/skills/
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/

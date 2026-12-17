@@ -1,0 +1,232 @@
+# 05 — Architecture et déploiement
+
+## 1. Stack retenue
+
+- Backend : Laravel 13.
+- PHP : 8.3 ou version compatible requise par la version Laravel retenue.
+- Frontend : Vue 3 + TypeScript.
+- Liaison web : Inertia.js.
+- CSS : Tailwind CSS.
+- Composants : shadcn-vue / Reka UI si un composant est nécessaire.
+- Compilation : Vite.
+- Base : PostgreSQL 18.
+- Files de traitement et cache : Redis.
+- Temps réel : Laravel Reverb.
+- Tests : Pest.
+- Serveur : Ubuntu 24.04 LTS, Nginx et Docker Compose.
+
+Avant de commencer, vérifier les versions stables et compatibles des dépendances dans leurs documentations officielles. Ne pas installer une version bêta ou expérimentale.
+
+**Point de départ (Q06) :** le kit de démarrage officiel Laravel Vue (Inertia, Vue 3, TypeScript, Tailwind, shadcn-vue). Supprimer dès le Lot 1 l'inscription publique, la vérification d'e-mail et la réinitialisation du mot de passe par e-mail.
+
+## 2. Architecture retenue
+
+Utiliser un **monolithe modulaire** :
+- une application Laravel ;
+- une interface Vue servie par Inertia ;
+- une API JSON pour les webhooks Telegram et les intégrations futures ;
+- des workers séparés pour exécuter les traitements en arrière-plan ;
+- PostgreSQL pour les données ;
+- Redis pour les files d'attente et le cache ;
+- Reverb pour les mises à jour en direct.
+
+Ne pas créer un backend Node séparé. Ne pas créer de microservices.
+
+## 3. Organisation du code
+
+```text
+app/
+  Domain/
+    Identity/
+    Teams/
+    Customers/
+    Telegram/
+    Conversations/
+    Messages/
+    Tickets/
+    Assignments/
+    Tags/
+    Mentions/
+    Notifications/
+  Http/
+    Controllers/
+      Web/
+      Api/
+      Webhooks/
+    Middleware/
+    Requests/
+  Jobs/
+  Events/
+  Listeners/
+  Policies/
+
+resources/
+  js/
+    components/
+    layouts/
+    pages/
+      Dashboard/
+      Conversations/
+      Tickets/
+      Customers/
+      Teams/
+      Settings/
+    composables/
+    stores/
+    types/
+    lib/
+
+routes/
+  web.php
+  api.php
+  channels.php
+
+database/
+  migrations/
+  seeders/
+  factories/
+
+tests/
+  Feature/
+  Unit/
+```
+
+Ne pas créer de classes ou de couches supplémentaires sans besoin concret. Les règles d'accès restent centralisées et testées.
+
+**Droits (Q03) :** une liste unique de permissions et une seule table de correspondance rôle → permissions, dans `app/Domain/Identity`. Les policies et les autorisations des canaux temps réel vérifient des permissions et le périmètre (R17), jamais un nom de rôle.
+
+**Affectations (Q09) :** un seul service dans `app/Domain/Assignments` gère les affectations des conversations et des tickets. Il vérifie R16, écrit dans `conversation_assignments` ou `ticket_assignments`, enregistre l'action dans `activity_logs` et déclenche les notifications.
+
+## 4. Traitement des messages entrants
+
+1. Telegram appelle une route webhook HTTPS propre au bot.
+2. Vérifier le secret du webhook.
+3. Valider le minimum nécessaire et enregistrer l'update brut.
+4. Garantir l'unicité par bot et update_id.
+5. Mettre le traitement dans la file Redis.
+6. Répondre rapidement au webhook.
+7. Le worker normalise l'update et met à jour les participants, chats, conversations et messages dans une transaction adaptée.
+8. Publier l'événement temps réel après validation de la transaction.
+9. Marquer l'update comme traité ou en erreur.
+
+Un échec de traitement ne doit pas faire disparaître l'update. Prévoir un nombre de tentatives limité et conserver l'erreur.
+
+Les updates de canaux (`channel_post`, `edited_channel_post`) sont enregistrés puis marqués `ignored` sans autre traitement (Q11). Une nouvelle conversation est rattachée à l'équipe par défaut du bot (R26) ; une conversation fermée qui reçoit un message entrant se rouvre (R25).
+
+**En développement (Q07) :** la commande `telegram:poll` récupère les updates avec `getUpdates` et les fait passer à l'étape 3 ci-dessus, exactement comme le webhook. Elle refuse de s'exécuter lorsque `APP_ENV=production`. Les tests automatisés n'appellent jamais Telegram : ils utilisent des exemples d'updates en JSON (`tests/Fixtures/telegram/`) et un faux client HTTP.
+
+## 5. Traitement des messages sortants
+
+1. Le contrôleur vérifie les droits de l'utilisateur.
+2. Enregistrer le message avec le statut pending.
+3. Ajouter un job dans la file Telegram.
+4. Le worker appelle la méthode Telegram adaptée.
+5. En cas de succès, enregistrer l'identifiant du message Telegram et le statut sent.
+6. En cas d'échec, enregistrer failed et l'erreur.
+7. Informer l'interface du résultat.
+
+Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai retry_after en cas de limitation.
+
+## 6. Temps réel
+
+Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, réponses envoyées, changements d'affectation et notifications internes.
+
+Les canaux contenant des données privées doivent être protégés par une autorisation serveur. Un agent ne doit jamais pouvoir s'abonner à une conversation hors de son périmètre.
+
+Le fonctionnement principal doit rester utilisable même si la connexion WebSocket est momentanément indisponible. Prévoir une actualisation de secours simple.
+
+## 7. Déploiement Docker Compose
+
+Services à prévoir :
+- nginx : entrée HTTPS et fichiers statiques ;
+- app : Laravel/PHP-FPM ;
+- queue-default : worker des tâches générales ;
+- queue-telegram : worker d'envoi et de traitement Telegram ;
+- scheduler : tâches planifiées Laravel ;
+- reverb : serveur WebSocket ;
+- postgres : base de données ;
+- redis : files d'attente et cache.
+
+Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ.
+
+## 8. Environnement VPS
+
+Base recommandée :
+- Ubuntu 24.04 LTS.
+- 2 vCPU.
+- 4 Go RAM.
+- 60 Go SSD/NVMe.
+- Nom de domaine et certificat HTTPS.
+
+Prévoir une montée en capacité vers 4 vCPU et 8 Go RAM si l'usage réel le nécessite.
+
+## 9. Variables de configuration
+
+Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
+- APP_ENV, APP_KEY, APP_URL.
+- paramètres PostgreSQL.
+- paramètres Redis.
+- paramètres de queue.
+- paramètres Reverb.
+- URL et secret webhook Telegram.
+- fuseau horaire de l'application : `APP_TIMEZONE=UTC` pour le stockage et `APP_DISPLAY_TIMEZONE=Indian/Antananarivo` pour l'affichage (R20, Q16).
+- chemin de stockage privé des pièces jointes.
+- taille maximale des pièces jointes : `ATTACHMENT_MAX_SIZE_MB=20` (R29).
+- préfixe des numéros de ticket : `TICKET_NUMBER_PREFIX=SAV` (R28).
+
+Ne jamais versionner le fichier `.env` de production.
+
+## 10. Sécurité
+
+- HTTPS obligatoire.
+- Accès PostgreSQL et Redis limité au réseau interne Docker.
+- Tokens de bots chiffrés en base.
+- Secret webhook vérifié.
+- Sessions protégées.
+- Validation serveur de toutes les entrées.
+- Contrôle des droits sur chaque lecture et écriture.
+- Protection contre les tentatives répétées de connexion : 5 essais par minute (Q05).
+- Fermeture immédiate des sessions et des canaux temps réel d'un compte désactivé (R30).
+- Pièces jointes hors dossier public.
+- Vérification du type et de la taille des fichiers.
+- Logs sans tokens ni secrets.
+- Sauvegardes hors du VPS.
+
+## 11. Sauvegardes et exploitation
+
+- Sauvegarde quotidienne PostgreSQL.
+- Sauvegarde des fichiers privés.
+- Copie des sauvegardes vers un stockage externe.
+- Politique de rétention documentée.
+- Test de restauration régulier.
+- Logs applicatifs avec rotation.
+- Vérification de l'état des workers, du scheduler, de Reverb, PostgreSQL et Redis.
+
+## 12. Déploiement d'une version
+
+1. Récupérer la version validée du code.
+2. Construire les assets Vue.
+3. Installer les dépendances de production.
+4. Exécuter les migrations après sauvegarde.
+5. Vider et reconstruire les caches Laravel.
+6. Redémarrer les workers et Reverb.
+7. Vérifier la connexion, les webhooks et l'envoi Telegram.
+8. Garder une procédure de retour à la version précédente.
+
+## 13. Dépôt et intégration continue (Q08)
+
+- Dépôt distant : `https://github.com/tojoeugene/lantiban-sav`.
+- Une branche par story, fusionnée dans `main` par pull request.
+- GitHub Actions exécute à chaque push et pull request : tests Pest (avec PostgreSQL et Redis), Pint, Larastan, ESLint, `vue-tsc` et la compilation Vite.
+- Une story n'est terminée que si cette vérification passe.
+- Validation de la fusion dans `main` : les agents IA de l'équipe peuvent fusionner eux-mêmes, **uniquement si la vérification automatique passe** (Q08). Aucune fusion avec une vérification en échec ou en cours.
+
+## 14. Limites de conception
+
+- Pas de microservices.
+- Pas de Kubernetes.
+- Pas de GraphQL.
+- Pas de moteur de recherche externe.
+- Pas de Kafka ou RabbitMQ.
+- Pas de second backend JavaScript.
+- Pas de stockage public des pièces jointes.

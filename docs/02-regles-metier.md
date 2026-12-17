@@ -1,0 +1,139 @@
+# 02 — Règles métier
+
+Ces règles sont obligatoires. Elles précisent le comportement attendu sans ajouter de fonctionnalités.
+
+## R01 — Une seule entreprise
+Une installation correspond à une seule entreprise. Il n'y a pas de séparation entre plusieurs entreprises clientes.
+
+## R02 — Comptes des agents
+Chaque agent utilise son compte dans l'application web. Aucun compte Telegram personnel n'est requis pour travailler.
+
+## R03 — Identité publique des réponses
+Les réponses envoyées avec la Bot API apparaissent sur Telegram comme provenant du bot. Le nom de l'agent reste enregistré dans l'application. Ne pas présenter l'agent comme expéditeur Telegram.
+
+Une signature textuelle peut être saisie dans le contenu par l'agent, mais aucune signature automatique n'est imposée par défaut.
+
+## R04 — Accès aux messages de groupe
+Le bot doit être membre du groupe. Pour recevoir les messages ordinaires, sa confidentialité doit être désactivée dans BotFather ou il doit être administrateur du groupe. La réception dépend toujours des événements et limites réellement exposés par Telegram.
+
+Ne jamais promettre que le bot reçoit absolument tous les événements ou messages possibles.
+
+## R05 — Limites des messages privés
+Un bot ne peut pas démarrer de lui-même une conversation privée avec un utilisateur qui ne l'a jamais démarré. L'utilisateur doit d'abord ouvrir la conversation avec le bot ou interagir avec lui selon les règles Telegram.
+
+## R06 — Pas d'historique ancien automatique
+L'application ne récupère pas automatiquement l'intégralité des anciens messages Telegram. Elle traite les mises à jour reçues à partir de sa mise en service.
+
+## R07 — Une conversation par discussion Telegram
+Une conversation représente une discussion privée ou un groupe. Pour un groupe avec sujets/topics, chaque sujet doit être distingué par son identifiant de sujet. Ne pas créer un ticket à chaque nouveau message.
+
+Les canaux Telegram (`channel`) sont hors V1 : les updates `channel_post` et `edited_channel_post` sont enregistrés bruts (R22) avec le statut `ignored`, et aucune conversation n'est créée (Q11).
+
+## R08 — Identité des participants
+L'identifiant numérique Telegram est la référence stable d'un participant. Le nom et le nom d'utilisateur peuvent changer et doivent être actualisables.
+
+Un participant Telegram et un client sont deux notions distinctes. Un client peut être relié à plusieurs identités Telegram. Un participant peut intervenir dans plusieurs groupes.
+
+## R09 — Différence entre message public et note interne
+Un message entrant vient de Telegram. Une réponse sortante est destinée à Telegram. Une note interne reste dans l'application. Ces trois types doivent être clairement différenciés en base et dans l'interface.
+
+Une note interne ne doit jamais être placée dans la file d'envoi Telegram.
+
+## R10 — Confirmation d'envoi
+Un message sortant est d'abord en attente. Il devient envoyé uniquement après une réponse positive de Telegram. En cas d'erreur, il reste identifié comme échoué et son erreur est conservée.
+
+## R11 — Pas de doublons
+Chaque mise à jour Telegram est traitée de manière idempotente : le même identifiant de mise à jour pour un même bot ne doit pas créer plusieurs fois le même traitement.
+
+## R12 — Erreurs et limites Telegram
+Les erreurs temporaires et les limites de débit Telegram doivent être traitées sans perdre le message. Respecter le délai `retry_after` fourni par Telegram lorsqu'il est présent. Éviter les répétitions infinies.
+
+## R13 — Messages modifiés
+Lorsqu'une mise à jour Telegram signale une modification prise en charge, mettre à jour le message concerné et conserver la date de modification. Ne pas créer un nouveau message à la place.
+
+## R14 — Réponse à un message
+Lorsqu'un message répond à un autre message, conserver le lien vers le message d'origine si celui-ci est connu.
+
+## R15 — Statuts des tickets
+Les seuls statuts de ticket de la V1 sont : nouveau, ouvert, en attente, résolu et fermé.
+
+Les seules priorités de ticket de la V1 sont : basse, normale, haute et urgente.
+
+Ne pas inventer d'autres statuts ou priorités.
+
+## R16 — Affectation
+Une conversation et un ticket peuvent être affectés à une équipe et à un agent. L'agent affecté doit appartenir à l'équipe choisie. Si cette règle ne peut pas être respectée, l'enregistrement est refusé avec une explication.
+
+## R17 — Droits d'accès
+Les droits sont contrôlés côté serveur pour chaque lecture et chaque modification. Masquer un bouton dans Vue ne constitue pas une protection.
+
+Les limites de visibilité par rôle et par équipe doivent être appliquées de façon cohérente aux conversations, tickets, pièces jointes et notifications.
+
+**Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
+
+**Périmètre (Q03) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur.
+
+**Matrice des droits (Q03) :**
+
+| Action | Admin | Superviseur | Agent | Observateur |
+|---|---|---|---|---|
+| Voir conversations, tickets, notes, pièces jointes, historique | Tout | Son périmètre | Son périmètre | Son périmètre (lecture seule) |
+| Voir clients et participants Telegram | Tout | Tout | Tout | Tout (lecture seule) |
+| Répondre sur Telegram | Oui | Périmètre | Périmètre | Non |
+| Ajouter une note interne | Oui | Périmètre | Périmètre | Non |
+| Créer ou modifier un ticket | Oui | Périmètre | Périmètre | Non |
+| Changer le statut ou la priorité d'une conversation | Oui | Périmètre | Périmètre | Non |
+| S'affecter une conversation ou un ticket non affecté | Oui | Périmètre | Périmètre | Non |
+| Réaffecter un élément déjà affecté | Oui | Dans ses équipes | Non | Non |
+| Appliquer des tags | Oui | Périmètre | Périmètre | Non |
+| Gérer les tags et réponses prédéfinies | Oui | Oui | Non (utilise) | Non |
+| Créer un client ou lier une identité Telegram | Oui | Oui | Oui | Non |
+| Gérer utilisateurs, équipes, rôles, bots | Oui | Non | Non | Non |
+
+**Mise en œuvre :** les droits sont décrits par une liste unique de permissions et une seule table de correspondance rôle → permissions, centralisée dans le code. Les policies vérifient des permissions, jamais un nom de rôle. Ajouter un rôle ou changer un droit ne doit demander la modification que de cette table. Chaque ligne de la matrice est couverte par des tests.
+
+## R18 — Mentions
+Les mentions internes identifient un compte de l'application. Les mentions Telegram identifient un utilisateur Telegram. Ne pas confondre les deux.
+
+Pour une mention Telegram, utiliser les entités et les positions de texte conformes au format Telegram. Ne pas construire les offsets à partir d'une simple estimation visuelle.
+
+## R19 — Pièces jointes privées
+Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchargement doit passer par une vérification des droits de l'utilisateur.
+
+## R20 — Dates
+Les dates sont enregistrées en UTC et affichées dans le fuseau horaire configuré pour l'application. La date Telegram d'origine est conservée.
+
+Le fuseau d'affichage est réglé par `APP_DISPLAY_TIMEZONE`. Valeur retenue : `Indian/Antananarivo` (Q16). L'interface est en français uniquement.
+
+## R21 — Historique
+Les actions importantes conservent l'utilisateur responsable et la date. L'historique ne doit pas être modifiable par un agent ordinaire.
+
+## R22 — Conservation des données Telegram brutes
+Conserver le contenu brut des mises à jour reçues afin de pouvoir diagnostiquer un problème de traitement. Ces données ne doivent pas être affichées sans nécessité dans l'interface agent et ne doivent jamais exposer les secrets du bot.
+
+## R23 — Plusieurs bots
+Le système peut enregistrer plusieurs bots. Chaque conversation et chaque mise à jour doit être rattachée au bot concerné. Les messages ne doivent pas être mélangés entre bots.
+
+## R24 — Suppression de messages
+La Bot API ne fournit pas un flux général permettant de détecter toutes les suppressions de messages. Ne pas promettre ni simuler une synchronisation complète des suppressions.
+
+## R25 — Statut et priorité des conversations
+Les seuls statuts de conversation de la V1 sont : ouverte et fermée. Les seules priorités sont : basse, normale, haute et urgente. Une nouvelle conversation est ouverte, de priorité normale.
+
+Une conversation fermée se rouvre automatiquement à la réception d'un nouveau message entrant. Tout utilisateur qui peut répondre dans la conversation peut la fermer, la rouvrir ou changer sa priorité (Q01).
+
+## R26 — Équipe par défaut d'un bot
+Chaque bot a une équipe par défaut. Une nouvelle conversation reçue par ce bot est rattachée à cette équipe, sans agent affecté. Elle est alors comptée comme « non affectée » (Q02).
+
+## R27 — Compteur de messages non lus
+Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12).
+
+## R28 — Numéro de ticket
+Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13).
+
+## R29 — Pièces jointes : tailles et types
+- Fichiers reçus : téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
+- Fichiers envoyés par les agents : 20 Mo maximum. Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants (Q10).
+
+## R30 — Désactivation d'un compte
+La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).

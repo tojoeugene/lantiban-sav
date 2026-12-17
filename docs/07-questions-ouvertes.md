@@ -1,0 +1,257 @@
+# 07 — Questions ouvertes à trancher
+
+> Version : 1.1 — 17 décembre 2026 (réponses reçues et reportées)
+> Destinataire : responsable du projet.
+> Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
+
+## Comment répondre
+
+Pour chaque question, remplir la ligne **Décision** : reprendre la recommandation (« OK reco »), choisir une autre option ou écrire sa propre réponse. Une fois les réponses données, elles seront reportées dans les documents 01 à 06. Ce fichier deviendra alors l'historique des décisions.
+
+Les recommandations sont des **propositions**, pas des règles validées.
+
+## État au 17 décembre 2026
+
+Toutes les questions ont reçu une réponse. Les décisions sont reportées dans les documents 01 à 06, chacune avec un renvoi `(Qxx)`.
+
+**Interprétations retenues pour les réponses qui n'étaient pas un simple « OK reco » :**
+
+- **Q03 (« être smart et adaptable au futur ») :** les droits sont décrits par une **liste unique de permissions** (par exemple `conversations.reply`) et **une seule table de correspondance rôle → permissions**, centralisée dans le code. Les policies vérifient des permissions, jamais un nom de rôle. Ajouter un rôle ou changer un droit revient à modifier un seul fichier. Il n'y a pas d'écran de modification des droits en V1.
+- **Q04 (option B) :** R17 est modifiée. Les clients et participants Telegram sont visibles par tout utilisateur connecté.
+- **Q05 (« génération dans la gestion des users ») :** dans la gestion des utilisateurs, l'administrateur génère un nouveau mot de passe aléatoire. Il est affiché **une seule fois**, pour être transmis à l'utilisateur.
+- **Q09 (« le plus facile à faire évoluer, modulaire ») :** option B. Une table `conversation_assignments` symétrique de `ticket_assignments`, avec de vraies clés étrangères, et un seul service d'affectation partagé dans `app/Domain/Assignments`. `activity_logs` continue d'enregistrer l'action (F18).
+- **Q13 (« paramétrable ») :** préfixe défini par la variable `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Pas d'écran de paramétrage en V1.
+- **Q16 :** fuseau d'affichage `Indian/Antananarivo` (UTC+3), confirmé, réglable par la variable `APP_DISPLAY_TIMEZONE`. Le stockage reste en UTC (R20).
+- **Q08 :** dépôt `https://github.com/tojoeugene/lantiban-sav`. Les agents IA de l'équipe ont le feu vert pour fusionner dans `main`, à condition que la vérification automatique passe.
+- **F17, conséquence de Q01 :** « conversations urgentes » = conversations **ouvertes** de priorité urgente ; « tickets ouverts » = tickets aux statuts nouveau, ouvert ou en attente.
+
+**Encore ouvert :** rien.
+
+## Synthèse
+
+| # | Question | Bloque | Priorité |
+|---|---|---|---|
+| Q01 | Statuts et priorités des conversations | Lots 3 et 5 (F06, F17) | Bloquante |
+| Q02 | Qui voit une nouvelle conversation non affectée | Lots 2 et 3 (F06, R17) | Bloquante |
+| Q03 | Matrice des droits par rôle | Lot 1 et suivants (R17) | Bloquante |
+| Q04 | Visibilité des clients et participants | Lot 4 (F12, R17) | Bloquante |
+| Q05 | Identifiant de connexion et mot de passe oublié | Lot 1 (F01) | Bloquante |
+| Q06 | Kit de démarrage Laravel | Lot 1 | Bloquante |
+| Q07 | Réception Telegram en développement et validation des lots | Lot 2 | Bloquante |
+| Q08 | Hébergement du code et intégration continue | Avant le Lot 1 | Bloquante |
+| Q09 | Historique des affectations de conversation | Lot 5 (F11) | Importante |
+| Q10 | Pièces jointes : tailles et types | Lot 3 (F19) | Importante |
+| Q11 | Canaux Telegram (`channel`) | Lot 2 | Importante |
+| Q12 | Sens du compteur « non lus » | Lot 3 | Secondaire |
+| Q13 | Format du numéro de ticket | Lot 4 | Secondaire |
+| Q14 | Réponses prédéfinies : partagées ou personnelles | Lot 5 (F16) | Secondaire |
+| Q15 | Tags : qui les crée | Lot 5 (F13) | Secondaire |
+| Q16 | Langue de l'interface et fuseau horaire | Lot 1 (R20) | Secondaire |
+| Q17 | Compte désactivé avec une session ouverte | Lot 1 (F01) | Secondaire |
+
+---
+
+## Questions bloquantes
+
+### Q01 — Statuts et priorités des conversations
+
+**Constat :** la table `conversations` contient `status` et `priority` (doc 04), et le tableau de bord doit compter les conversations « ouvertes » et « urgentes » (F17). Aucune valeur n'est définie : R15 ne concerne que les tickets. Le doc 03 §3.1 dit « si ces champs sont utilisés ».
+
+**Options :**
+- A. Statuts `ouverte` / `fermée`. Priorités identiques aux tickets : basse, normale, haute, urgente.
+- B. Reprendre les cinq statuts des tickets.
+- C. Pas de statut ni de priorité sur les conversations. F17 compte alors uniquement à partir des tickets.
+
+**Recommandation :** A. Priorité par défaut : `normale`. Une conversation fermée **se rouvre automatiquement** à la réception d'un nouveau message entrant.
+
+**Sous-question :** qui peut fermer une conversation ? Proposition : tout utilisateur qui peut y répondre.
+
+**Décision :**
+OK reco
+
+### Q02 — Qui voit une nouvelle conversation non affectée
+
+**Constat :** un nouveau message crée une conversation sans équipe ni agent (`team_id` nul). Un agent voit « les conversations auxquelles son équipe ou son compte lui donne accès » (01 §2.3). Personne ne voit donc une conversation qui n'a pas encore d'équipe, sauf l'administrateur.
+
+**Options :**
+- A. Chaque bot a une **équipe par défaut**. Une nouvelle conversation est rattachée à cette équipe, puis reste « non affectée » à un agent. Il faut ajouter la colonne `default_team_id` à `telegram_bots`.
+- B. Les conversations sans équipe forment une file commune visible par tous les agents.
+- C. Les conversations sans équipe ne sont visibles que par les administrateurs et superviseurs, qui les répartissent.
+
+**Recommandation :** A. Elle reste cohérente avec R17 et le comptage « non affectées » de F17 a un sens clair : conversation sans agent.
+
+**Décision :**
+OK reco
+
+### Q03 — Matrice des droits par rôle
+
+**Constat :** les rôles sont décrits en phrases (01 §2), mais plusieurs cas restent ouverts. Un agent voit-il toutes les conversations de son équipe ou seulement les siennes ? Un agent peut-il s'affecter une conversation ? Un observateur voit-il les notes internes ? Les tests de droits ont besoin d'un tableau exact.
+
+**Définition proposée du périmètre :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur.
+
+**Proposition de matrice :**
+
+| Action | Admin | Superviseur | Agent | Observateur |
+|---|---|---|---|---|
+| Voir conversations, tickets, notes, pièces jointes, historique | Tout | Son périmètre | Son périmètre | Son périmètre (lecture seule) |
+| Répondre sur Telegram | Oui | Périmètre | Périmètre | Non |
+| Ajouter une note interne | Oui | Périmètre | Périmètre | Non |
+| Créer ou modifier un ticket | Oui | Périmètre | Périmètre | Non |
+| S'affecter une conversation ou un ticket non affecté | Oui | Périmètre | Périmètre | Non |
+| Réaffecter un élément déjà affecté | Oui | Dans ses équipes | Non | Non |
+| Appliquer des tags | Oui | Périmètre | Périmètre | Non |
+| Gérer les tags et réponses prédéfinies | Oui | Oui | Non (utilise) | Non |
+| Créer un client ou lier une identité Telegram | Oui | Oui | Oui | Non |
+| Gérer utilisateurs, équipes, rôles, bots | Oui | Non | Non | Non |
+
+**Recommandation :** valider ou corriger cette matrice. Elle deviendra la référence des tests de droits.
+
+**Décision :**
+Ok reco, faut etre smart et pouvoir adpater au futur si besoin
+
+### Q04 — Visibilité des clients et participants
+
+**Constat :** R17 demande d'appliquer les limites de visibilité aux clients, mais la table `customers` n'a ni équipe ni responsable.
+
+**Options :**
+- A. Un utilisateur voit un client ou un participant s'il est lié à au moins une conversation ou un ticket de son périmètre. L'administrateur voit tout.
+- B. Les fiches clients sont communes à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets restent, eux, filtrés.
+
+**Recommandation :** B est plus simple et évite les doublons de fiches entre équipes, mais elle **modifie R17**. Si R17 doit rester stricte, choisir A.
+
+**Décision :**
+Ok reco B
+
+### Q05 — Identifiant de connexion et mot de passe oublié
+
+**Constat :** le doc 03 §1 laisse le choix entre identifiant et e-mail. Le doc 04 prévoit `email`. Rien n'est dit sur le mot de passe oublié.
+
+**Recommandation :**
+- Connexion par **e-mail**.
+- **Pas de « mot de passe oublié » en libre-service** dans la V1 : l'administrateur définit un nouveau mot de passe. Aucun serveur d'envoi d'e-mails n'est donc nécessaire.
+- Protection contre les tentatives répétées (doc 05 §10) : 5 essais par minute.
+
+**Décision :**
+Ok reco. Génération dans la gestion des users
+
+### Q06 — Kit de démarrage Laravel
+
+**Constat :** le kit officiel Laravel Vue (Inertia, Vue 3, TypeScript, Tailwind, shadcn-vue) correspond exactement à la stack retenue. Il inclut aussi l'inscription publique, la vérification d'e-mail et la réinitialisation du mot de passe, qui sont exclues de la V1 (doc 03 §1, Q05).
+
+**Recommandation :** partir du kit officiel Vue et **supprimer** l'inscription, la vérification d'e-mail et la réinitialisation par e-mail dès le Lot 1.
+
+**Décision :**
+Ok reco
+
+### Q07 — Réception Telegram en développement et validation des lots
+
+**Constat :** Telegram n'appelle un webhook que sur une URL HTTPS publique, ce qu'un poste de développement n'a pas. Les validations des Lots 2 et 3 supposent un bot et un groupe de test réels.
+
+**Recommandation :**
+1. Les tests automatisés utilisent des **exemples d'updates Telegram en JSON** (privé, groupe, sujet, message édité, pièce jointe, doublon, bot retiré, update mal formé) et un **faux client HTTP Telegram**. Aucun appel réel n'est fait.
+2. Une commande réservée au développement (`telegram:poll`, basée sur `getUpdates`) fait passer les messages dans **le même traitement** que le webhook. Elle est désactivée en production.
+3. Le responsable fournit **un bot de test et un groupe de test avec sujets**, utilisés uniquement pour la recette manuelle en fin de lot.
+
+**Questions :** la commande de développement est-elle acceptée ? Qui fournit le bot et le groupe de test ?
+
+**Décision :**
+OK reco, je fournis le bot de test et le groupe de test
+
+### Q08 — Hébergement du code et intégration continue
+
+**Constat :** le dépôt n'a pas de dépôt distant. Un développement en boucle par agents IA suppose que chaque modification soit vérifiée automatiquement.
+
+**Recommandation :** dépôt GitHub (ou GitLab) avec une intégration continue qui lance à chaque push : tests Pest, Pint (style PHP), Larastan (analyse statique), ESLint et `vue-tsc`. Une story n'est terminée que si cette vérification passe.
+
+**Questions :** quel hébergeur ? Qui valide la fusion des branches ?
+
+**Décision :**
+Voici le repo distant: https://github.com/tojoeugene/lantiban-sav
+
+---
+
+## Questions importantes
+
+### Q09 — Historique des affectations de conversation
+
+**Constat :** F11 exige l'historique des affectations pour les conversations **et** les tickets. Seule une table `ticket_assignments` existe (doc 04). F18 demande déjà d'enregistrer les affectations dans `activity_logs`.
+
+**Options :**
+- A. Utiliser `activity_logs` pour les conversations : action `conversation.assigned`, avec l'ancien et le nouveau responsable dans `details`.
+- B. Ajouter une table `conversation_assignments` sur le modèle de `ticket_assignments`.
+
+**Recommandation :** A, sans nouvelle table.
+
+**Décision :**
+Il faut choisir la maniere la plus facile de scale ou modulaire
+
+### Q10 — Pièces jointes : tailles et types
+
+**Constat :** F19 renvoie aux « types pris en charge par Telegram » sans fixer de limite. La Bot API standard limite le téléchargement d'un fichier par le bot à 20 Mo, et l'envoi d'un fichier par le bot à 50 Mo.
+
+**Recommandation :**
+- Fichiers reçus : téléchargés en arrière-plan à la réception, jusqu'à 20 Mo, puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré ».
+- Fichiers envoyés : 20 Mo maximum (limite interne). Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants.
+
+**Décision :**
+Ok reco
+
+### Q11 — Canaux Telegram (`channel`)
+
+**Constat :** la table `telegram_chats` prévoit le type `channel`, mais R07 ne parle que de discussions privées et de groupes.
+
+**Recommandation :** les canaux sont hors V1. Les updates `channel_post` sont enregistrés bruts (R22) avec le statut « ignoré », et aucune conversation n'est créée.
+
+**Décision :**
+Ok reco
+---
+
+## Questions secondaires
+
+### Q12 — Sens du compteur « non lus »
+
+**Constat :** `unread_count` est porté par la conversation, pas par l'utilisateur.
+
+**Recommandation :** le compteur augmente à chaque message entrant. Il revient à zéro quand un utilisateur autorisé ouvre la conversation ou y répond. Il est commun à tous les utilisateurs, sans suivi par personne.
+
+**Décision :**
+OK reco
+
+### Q13 — Format du numéro de ticket
+
+**Recommandation :** numéro séquentiel avec préfixe, par exemple `SAV-000123`, sans remise à zéro annuelle.
+
+**Décision :**
+Ok reco. Paramétrable avec par défaut le préfixe
+
+### Q14 — Réponses prédéfinies : partagées ou personnelles
+
+**Recommandation :** réponses partagées par toute l'entreprise, gérées par les administrateurs et superviseurs, et utilisées par les agents (voir Q03).
+
+**Décision :**
+Ok reco
+
+### Q15 — Tags : qui les crée
+
+**Recommandation :** les administrateurs et superviseurs créent, renomment et suppriment les tags. Les agents appliquent les tags existants (voir Q03).
+
+**Décision :**
+Ok reco
+
+### Q16 — Langue de l'interface et fuseau horaire
+
+**Recommandation :** interface en français uniquement, sans système multilingue. Fuseau horaire d'affichage à fixer dans la configuration (R20).
+
+**Question :** quel fuseau horaire ?
+
+**Décision :**
+ok reco mais à priori Madagascar mais à voir.
+
+### Q17 — Compte désactivé avec une session ouverte
+
+**Constat :** F01 dit qu'un compte désactivé ne peut plus *ouvrir* de session. Rien n'est dit pour une session déjà ouverte.
+
+**Recommandation :** la désactivation ferme immédiatement les sessions ouvertes et coupe l'accès au temps réel.
+
+**Décision :**
+Ok reco

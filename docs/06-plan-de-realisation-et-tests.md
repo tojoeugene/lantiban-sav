@@ -1,0 +1,207 @@
+# 06 — Plan de réalisation et tests
+
+## 1. Ordre de réalisation
+
+Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque ses tests passent.
+
+### Lot 0 — Dépôt et outillage (Q08)
+- Relier le dépôt local à `https://github.com/tojoeugene/lantiban-sav`.
+- Mettre en place GitHub Actions (05 §13).
+- Rédiger le fichier d'instructions des agents IA (`AGENTS.md`).
+
+**Validation :** une pull request de test déclenche la vérification automatique, qui passe.
+
+### Lot 1 — Projet et accès
+- Créer le projet Laravel à partir du kit de démarrage officiel Vue, puis retirer l'inscription, la vérification d'e-mail et la réinitialisation par e-mail (Q06).
+- Vérifier Vue, TypeScript, Inertia et Tailwind.
+- Installer les outils attendus par la vérification automatique : Pest, Pint, Larastan, ESLint et `vue-tsc`. Configurer les tests sur PostgreSQL, comme en CI (`.github/workflows/ci.yml`).
+- Préparer Docker Compose pour le développement.
+- Configurer PostgreSQL et Redis.
+- Créer la connexion utilisateur.
+- Créer rôles, équipes et membres.
+- Créer la liste des permissions et la table de correspondance rôle → permissions (R17).
+- Appliquer les permissions côté serveur.
+- Générer un nouveau mot de passe depuis la gestion des utilisateurs (Q05).
+- Fermer les sessions d'un compte désactivé (R30).
+- Configurer le fuseau d'affichage (R20).
+
+**Validation :** connexion, déconnexion, création d'un utilisateur, génération de mot de passe et contrôle des accès.
+
+### Lot 2 — Connexion Telegram
+- Créer les exemples d'updates Telegram en JSON et le faux client HTTP (Q07).
+- Créer la commande de développement `telegram:poll` (Q07).
+- Enregistrer un ou plusieurs bots, avec leur équipe par défaut (R26).
+- Protéger les tokens.
+- Créer les routes webhook.
+- Vérifier le secret webhook.
+- Enregistrer les updates et empêcher les doublons.
+- Traiter les messages privés.
+- Traiter les messages de groupe accessibles.
+- Enregistrer les chats et participants.
+
+**Validation :** recevoir un message privé et un message de groupe de test ; renvoyer le même update ne crée pas de doublon. Les tests automatisés passent avec les exemples JSON ; la recette manuelle se fait avec le bot et le groupe de test fournis par le responsable (Q07).
+
+### Lot 3 — Conversations et messages
+- Construire la liste des conversations.
+- Construire le détail d'une conversation.
+- Afficher les messages dans l'ordre.
+- Envoyer une réponse.
+- Gérer les statuts d'envoi.
+- Gérer les notes internes.
+- Gérer les réponses à un message.
+- Gérer le statut, la priorité et la réouverture des conversations (R25).
+- Gérer le compteur de non lus (R27).
+- Gérer les pièces jointes prises en charge, avec les limites de R29.
+
+**Validation :** un agent autorisé peut lire, répondre et ajouter une note ; la note n'est jamais envoyée à Telegram.
+
+### Lot 4 — Tickets et clients
+- Créer les clients et identités Telegram.
+- Créer les tickets, avec leur numéro (R28).
+- Associer plusieurs messages à un ticket.
+- Gérer statuts et priorités.
+- Construire les listes et détails de tickets.
+- Conserver l'historique.
+
+**Validation :** créer un ticket depuis plusieurs messages et vérifier les liens après rechargement.
+
+### Lot 5 — Équipes et organisation
+- Affecter les conversations et tickets avec le service d'affectation partagé et l'historique des deux côtés (Q09).
+- Gérer les tags.
+- Gérer les mentions internes et Telegram.
+- Ajouter les notifications internes.
+- Ajouter les réponses prédéfinies.
+- Construire le tableau de bord.
+
+**Validation :** vérifier les droits, les notifications, les affectations et la persistance des tags.
+
+### Lot 6 — Production
+- Configurer Nginx et HTTPS.
+- Déployer les conteneurs.
+- Configurer les workers et le scheduler.
+- Configurer Reverb.
+- Configurer les sauvegardes.
+- Tester la restauration.
+- Tester les erreurs Telegram.
+- Vérifier les journaux et la reprise après redémarrage.
+
+**Validation :** l'application est accessible en HTTPS, les workers redémarrent automatiquement et les parcours principaux fonctionnent en production.
+
+## 2. Tests fonctionnels obligatoires
+
+### Comptes et droits
+- Un utilisateur non connecté ne peut accéder aux pages privées.
+- Un agent ne peut pas modifier les rôles.
+- Un observateur ne peut pas envoyer de réponse.
+- Un agent ne peut pas lire un élément hors de son périmètre.
+- Un utilisateur désactivé ne peut plus se connecter.
+- La désactivation ferme une session déjà ouverte.
+- Chaque ligne de la matrice des droits (R17) est vérifiée pour chaque rôle.
+- Après génération d'un nouveau mot de passe, l'ancien est refusé.
+- Les pages d'inscription et de réinitialisation du mot de passe n'existent pas.
+- Au-delà de 5 tentatives de connexion par minute, les essais sont bloqués.
+
+### Telegram entrant
+- Message privé texte.
+- Message de groupe texte.
+- Message dans un sujet/topic.
+- Message édité.
+- Message avec pièce jointe prise en charge.
+- Update reçue deux fois.
+- Bot retiré d'un groupe.
+- Token invalide.
+- Update mal formée.
+- Publication de canal enregistrée avec le statut `ignored`, sans conversation créée.
+- Nouvelle conversation rattachée à l'équipe par défaut du bot.
+- Message entrant dans une conversation fermée : la conversation se rouvre.
+- La commande `telegram:poll` refuse de s'exécuter en production.
+
+### Telegram sortant
+- Envoi réussi.
+- Erreur Telegram.
+- Limitation 429 avec retry_after.
+- Redémarrage d'un worker pendant un envoi.
+- Vérifier qu'une note interne ne déclenche aucun appel Telegram.
+
+### Conversations
+- Affichage chronologique.
+- Réponse à un message.
+- Affectation à une équipe.
+- Affectation à un agent de l'équipe.
+- Refus d'une affectation incohérente.
+- Historique d'affectation d'une conversation.
+- Fermeture, réouverture et changement de priorité.
+- Compteur de non lus : augmente à la réception, revient à zéro à l'ouverture ou à la réponse.
+- Consultation par un utilisateur non autorisé.
+
+### Tickets
+- Création depuis un message.
+- Création depuis plusieurs messages.
+- Numéro de ticket au bon format, sans doublon lors de créations simultanées.
+- Changement de statut.
+- Changement de priorité.
+- Réaffectation.
+- Historique de création et de modification.
+- Refus d'accès direct à un ticket non autorisé.
+
+### Clients et participants
+- Un participant dans plusieurs groupes.
+- Changement de username.
+- Association d'un participant à un client.
+- Plusieurs identités Telegram associées à un client.
+- Fiche client visible par tous ; conversations et tickets liés filtrés selon le périmètre (Q04).
+
+### Fichiers
+- Téléchargement par un utilisateur autorisé.
+- Refus pour un utilisateur non autorisé.
+- Fichier reçu de plus de 20 Mo : mention affichée, conversation non bloquée.
+- Fichier envoyé de plus de 20 Mo : refusé avec un message clair.
+- Type de fichier non pris en charge.
+
+## 3. Tests techniques obligatoires
+
+- Toutes les migrations passent sur une base vide.
+- Les contraintes d'unicité empêchent les doublons.
+- Les traitements d'updates sont idempotents.
+- Les opérations qui modifient plusieurs données utilisent des transactions adaptées.
+- Les permissions sont testées côté serveur.
+- Les jobs en échec sont visibles et diagnostiquables.
+- Les tests automatisés passent avant chaque livraison.
+- Les événements temps réel ne sont diffusés qu'aux utilisateurs autorisés.
+
+## 4. Consignes pour les agents IA
+
+Avant de coder :
+1. Lire [README](README.md).
+2. Lire [01 — Besoins](01-besoins-et-acceptation.md).
+3. Lire [02 — Règles métier](02-regles-metier.md).
+4. Lire [05 — Architecture](05-architecture-et-deploiement.md).
+5. Lire [07 — Questions ouvertes](07-questions-ouvertes.md) pour les décisions et leurs interprétations.
+6. Lire le document correspondant au lot à réaliser.
+
+Pendant le développement :
+- Travailler sur un lot à la fois.
+- Ne pas modifier le périmètre.
+- Ne pas remplacer les choix techniques.
+- Ajouter les tests avec le code.
+- Ne pas dupliquer les règles métier.
+- Signaler toute contradiction ou décision manquante avant d'inventer une solution.
+
+À la fin de chaque lot, fournir :
+- fichiers créés ou modifiés ;
+- migrations ajoutées ;
+- tests exécutés et résultats ;
+- commandes nécessaires ;
+- points restant à traiter ;
+- confirmation explicite des critères d'acceptation vérifiés.
+
+## 5. Conditions de livraison V1
+
+La V1 est livrable lorsque :
+- les fonctionnalités F01 à F19 sont réalisées ;
+- les tests fonctionnels et techniques passent ;
+- les droits sont contrôlés côté serveur ;
+- les messages et notes internes ne sont jamais confondus ;
+- les envois Telegram sont confirmés ou signalés en échec ;
+- les sauvegardes sont opérationnelles et une restauration a été testée ;
+- le déploiement et la procédure de mise à jour sont documentés.

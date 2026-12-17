@@ -1,0 +1,126 @@
+name: Vérification
+
+# Lancée à chaque push et pull request. Une story n'est terminée, et une
+# branche n'est fusionnée dans main, que si ce workflow passe (docs/05 §13).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verification:
+    name: Tests et qualité
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: sav_test
+          POSTGRES_USER: sav
+          POSTGRES_PASSWORD: sav
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sav -d sav_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: sav_test
+      DB_USERNAME: sav
+      DB_PASSWORD: sav
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tant que l'application Laravel n'existe pas (avant le Lot 1),
+      # seules les vérifications de structure s'exécutent.
+      - name: Détecter l'application
+        id: app
+        run: |
+          if [ -f composer.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Vérifier le dossier de spécifications
+        run: |
+          for f in README 01-besoins-et-acceptation 02-regles-metier 03-ecrans-et-parcours \
+                   04-donnees-et-relations 05-architecture-et-deploiement \
+                   06-plan-de-realisation-et-tests 07-questions-ouvertes; do
+            test -f "docs/$f.md" || { echo "::error::docs/$f.md manquant"; exit 1; }
+          done
+
+      - name: Vérifier qu'aucun fichier .env n'est versionné
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "::error::Un fichier .env est versionné"; exit 1
+          fi
+
+      - name: PHP
+        if: steps.app.outputs.present == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, redis, intl, bcmath
+          coverage: none
+
+      - name: Node
+        if: steps.app.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Dépendances PHP
+        if: steps.app.outputs.present == 'true'
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Dépendances JavaScript
+        if: steps.app.outputs.present == 'true'
+        run: npm ci
+
+      - name: Préparer l'environnement
+        if: steps.app.outputs.present == 'true'
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Style PHP (Pint)
+        if: steps.app.outputs.present == 'true'
+        run: vendor/bin/pint --test
+
+      - name: Analyse statique (Larastan)
+        if: steps.app.outputs.present == 'true'
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: ESLint
+        if: steps.app.outputs.present == 'true'
+        run: npx eslint .
+
+      - name: Types TypeScript (vue-tsc)
+        if: steps.app.outputs.present == 'true'
+        run: npx vue-tsc --noEmit
+
+      - name: Compilation Vite
+        if: steps.app.outputs.present == 'true'
+        run: npm run build
+
+      - name: Tests (Pest)
+        if: steps.app.outputs.present == 'true'
+        run: vendor/bin/pest

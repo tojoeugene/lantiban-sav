@@ -1,0 +1,185 @@
+# 01 — Cahier des besoins et critères d'acceptation
+
+## 1. Objectif
+
+Mettre à disposition d'une entreprise un tableau de bord web unique pour recevoir, lire, organiser et traiter les messages Telegram privés et les messages des groupes reliés à ses bots.
+
+Les agents doivent pouvoir répondre aux personnes, se répartir les conversations et créer des tickets SAV à partir d'un ou plusieurs messages.
+
+## 2. Utilisateurs
+
+### 2.1 Administrateur
+- Configure les bots Telegram.
+- Crée et gère les comptes utilisateurs et les équipes.
+- Attribue les rôles.
+- Peut consulter et gérer l'ensemble des conversations et tickets.
+
+### 2.2 Superviseur
+- Consulte les conversations et tickets de son périmètre d'équipe.
+- Attribue ou réattribue les conversations et tickets.
+- Suit le travail des agents de son équipe.
+
+### 2.3 Agent
+- Consulte les conversations auxquelles son équipe ou son compte lui donne accès.
+- Répond aux messages.
+- Ajoute des notes internes.
+- Crée et met à jour les tickets autorisés.
+- Utilise les tags et les réponses prédéfinies.
+
+### 2.4 Observateur
+- Consulte les éléments auxquels il a accès.
+- Ne peut pas envoyer de réponse ni modifier les éléments.
+
+Les autorisations doivent être vérifiées par le serveur, même si un bouton est masqué dans l'interface.
+
+Le détail des droits par rôle est fixé par la matrice de [R17](02-regles-metier.md#r17--droits-daccès) (Q03).
+
+## 3. Fonctionnalités indispensables
+
+Chaque numéro est une exigence à réaliser et à tester.
+
+### F01 — Connexion des utilisateurs
+Chaque membre de l'équipe dispose d'un compte personnel avec identifiant et mot de passe.
+
+La connexion se fait par **adresse e-mail** et mot de passe. Il n'y a ni inscription publique ni « mot de passe oublié » en libre-service : l'administrateur génère un nouveau mot de passe depuis la gestion des utilisateurs (F02). Les tentatives de connexion sont limitées à 5 par minute (Q05).
+
+**Critère d'acceptation :** un utilisateur autorisé peut se connecter et se déconnecter. Un utilisateur non connecté ne peut accéder à aucune page privée. Un compte désactivé ne peut plus ouvrir de session, et ses sessions déjà ouvertes ainsi que son accès au temps réel sont coupés immédiatement (Q17).
+
+### F02 — Gestion des utilisateurs, rôles et équipes
+L'administrateur peut créer, modifier et désactiver des utilisateurs, créer des équipes et affecter des utilisateurs à une ou plusieurs équipes. Il attribue un rôle : administrateur, superviseur, agent ou observateur.
+
+L'administrateur peut aussi générer un nouveau mot de passe aléatoire pour un utilisateur. Ce mot de passe est affiché une seule fois, pour être transmis à l'utilisateur (Q05).
+
+**Critère d'acceptation :** l'administrateur peut créer une équipe, y ajouter un agent et lui attribuer un rôle. Un utilisateur sans droit d'administration ne peut pas modifier les comptes ou les rôles. Après génération d'un nouveau mot de passe, l'ancien ne permet plus de se connecter.
+
+### F03 — Configuration des bots Telegram
+L'administrateur peut enregistrer un bot avec son nom, son identifiant et son token. Le token est conservé de manière protégée. L'application permet de vérifier si le bot est correctement configuré.
+
+L'administrateur choisit l'**équipe par défaut** du bot. Chaque nouvelle conversation reçue par ce bot est rattachée à cette équipe, sans agent affecté (Q02, [R26](02-regles-metier.md#r26--équipe-par-défaut-dun-bot)).
+
+**Critère d'acceptation :** un administrateur peut enregistrer un token valide et voir le bot comme opérationnel. Un token invalide produit un message d'erreur compréhensible. Le token n'est jamais affiché en clair après son enregistrement.
+
+### F04 — Réception des messages privés
+L'application reçoit les nouveaux messages privés envoyés aux bots configurés, dans les limites de la Bot API.
+
+**Critère d'acceptation :** lorsqu'un utilisateur envoie un message au bot, le message apparaît une seule fois dans la boîte de conversations avec son auteur et sa date.
+
+### F05 — Réception des messages de groupes
+L'application reçoit les messages accessibles au bot dans les groupes où il est présent. Elle conserve le groupe d'origine et l'auteur du message.
+
+**Critère d'acceptation :** dans un groupe de test correctement configuré, un message ordinaire autorisé par les paramètres Telegram apparaît dans la conversation du groupe, avec son auteur. Un même update reçu plusieurs fois ne crée pas plusieurs messages.
+
+### F06 — Boîte unifiée des conversations
+L'application présente dans une même interface les conversations privées et les conversations de groupes. L'utilisateur peut ouvrir une conversation et consulter les messages dans l'ordre chronologique.
+
+Chaque conversation a un statut (ouverte, fermée) et une priorité (basse, normale, haute, urgente), selon [R25](02-regles-metier.md#r25--statut-et-priorité-des-conversations) (Q01).
+
+**Critère d'acceptation :** un agent autorisé peut passer d'une conversation privée à une conversation de groupe, ouvrir chacune et voir ses messages classés du plus ancien au plus récent.
+
+### F07 — Réponse aux messages
+Un agent autorisé peut rédiger et envoyer une réponse depuis le tableau de bord. Il peut répondre à un message précis lorsque Telegram le permet.
+
+**Critère d'acceptation :** après confirmation de Telegram, la réponse apparaît dans la conversation avec le statut envoyé. Si Telegram refuse l'envoi, le message apparaît en échec avec une indication exploitable. L'auteur interne de la réponse est conservé.
+
+### F08 — Notes internes
+Un agent autorisé peut ajouter une note visible dans le tableau de bord mais jamais envoyée à Telegram.
+
+**Critère d'acceptation :** une note interne est visible par les utilisateurs autorisés de l'application et n'est jamais transmise à la Bot API. Elle est clairement différenciée d'un message Telegram.
+
+### F09 — Création et gestion des tickets
+Un agent autorisé peut créer un ticket à partir d'une conversation ou d'un ou plusieurs messages sélectionnés. Il peut définir un titre, une description, une priorité, un statut, une équipe et un agent responsable.
+
+Statuts : nouveau, ouvert, en attente, résolu, fermé.  
+Priorités : basse, normale, haute, urgente.  
+Numéro de ticket : voir [R28](02-regles-metier.md#r28--numéro-de-ticket) (Q13).
+
+**Critère d'acceptation :** un agent peut sélectionner plusieurs messages d'une conversation, créer un ticket et retrouver ces messages liés au ticket. Le ticket conserve son statut, sa priorité et son responsable après rechargement de la page.
+
+### F10 — Consultation des tickets
+Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ticket et consulter son historique et les messages qui lui sont associés.
+
+**Critère d'acceptation :** un agent voit les tickets de son périmètre et peut ouvrir un ticket autorisé. Un utilisateur non autorisé ne peut pas accéder au ticket en saisissant directement son URL.
+
+### F11 — Affectation et transfert
+Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à une équipe et, si nécessaire, à un agent. Un superviseur ou administrateur peut réattribuer un élément.
+
+**Critère d'acceptation :** après affectation, l'équipe et l'agent responsables sont affichés. L'historique conserve l'ancien responsable, le nouveau responsable, l'auteur du changement et la date.
+
+### F12 — Fiche client et participants Telegram
+L'application distingue la fiche client de l'identité Telegram d'une personne. Elle conserve les identifiants Telegram numériques, le nom et le nom d'utilisateur disponibles. Une fiche client peut être associée à une ou plusieurs identités Telegram.
+
+**Critère d'acceptation :** le même participant Telegram peut apparaître dans plusieurs groupes sans être créé comme une nouvelle personne à chaque fois. Une modification de nom d'utilisateur ne crée pas une nouvelle identité Telegram.
+
+### F13 — Tags internes
+Les utilisateurs autorisés peuvent créer et appliquer des tags internes aux clients, participants, conversations et tickets. Les administrateurs et superviseurs créent, renomment et suppriment les tags ; les agents appliquent les tags existants (Q15).
+
+**Critère d'acceptation :** un tag ajouté à une conversation ou un ticket reste visible après rechargement. Les tags internes ne sont jamais envoyés à Telegram.
+
+### F14 — Mentions
+Dans les notes internes, un utilisateur peut mentionner un collègue afin de lui signaler un élément. Dans un message Telegram public, un agent peut mentionner un participant lorsque l'identité Telegram et les informations nécessaires sont disponibles.
+
+**Critère d'acceptation :** une mention interne identifie le collègue dans l'application et crée une notification interne. Une mention Telegram utilise les informations d'entité fournies par Telegram et ne fabrique pas un nom d'utilisateur.
+
+### F15 — Notifications internes
+L'application signale aux utilisateurs les événements utiles liés à leur travail, notamment une nouvelle conversation qui leur est affectée, une mention interne ou une réaffectation.
+
+**Critère d'acceptation :** l'utilisateur concerné voit une notification dans l'application et peut ouvrir l'élément correspondant. Un utilisateur non concerné ne reçoit pas cette notification.
+
+### F16 — Réponses prédéfinies
+Les utilisateurs autorisés peuvent enregistrer et utiliser des textes de réponse réutilisables. Les réponses prédéfinies sont partagées par toute l'entreprise : les administrateurs et superviseurs les gèrent, les agents les utilisent (Q14).
+
+**Critère d'acceptation :** un agent peut choisir une réponse prédéfinie, l'insérer dans le champ de réponse, la modifier puis l'envoyer. Le texte n'est pas envoyé automatiquement au simple fait de le sélectionner.
+
+### F17 — Tableau de bord
+Le tableau de bord affiche au minimum les volumes de conversations ouvertes, non affectées et urgentes, ainsi que les tickets ouverts.
+
+Définitions (Q01) :
+- conversations ouvertes : statut ouverte ;
+- conversations non affectées : ouvertes et sans agent affecté ;
+- conversations urgentes : ouvertes et de priorité urgente ;
+- tickets ouverts : tickets aux statuts nouveau, ouvert ou en attente.
+
+**Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes.
+
+### F18 — Historique des actions
+L'application conserve les actions importantes : création et modification d'un ticket, changement de statut, affectation, ajout de note et envoi de réponse.
+
+**Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
+
+### F19 — Pièces jointes
+L'application affiche les pièces jointes reçues via Telegram lorsque leur type est pris en charge par la Bot API. Les fichiers sont stockés de manière privée. Les agents peuvent envoyer les types de fichiers pris en charge par Telegram. Les limites de taille et les types autorisés sont fixés par [R29](02-regles-metier.md#r29--pièces-jointes--tailles-et-types) (Q10).
+
+**Critère d'acceptation :** un agent autorisé peut consulter une pièce jointe reçue. Un utilisateur sans accès à la conversation ne peut pas télécharger le fichier. Un fichier non pris en charge produit un message d'information et ne bloque pas la conversation.
+
+## 4. Règles métier
+
+Les règles détaillées et obligatoires figurent dans [02 — Règles métier](02-regles-metier.md). Elles s'appliquent à toutes les fonctionnalités ci-dessus.
+
+## 5. Hors périmètre de la première version
+
+Ne pas développer dans cette version :
+- Telegram Business et l'envoi au nom d'un compte Telegram personnel.
+- Connexion des agents avec leur propre compte Telegram.
+- WhatsApp, e-mail, Facebook Messenger ou autre canal.
+- Application mobile native.
+- Portail client externe.
+- Plusieurs entreprises dans une même installation.
+- Import complet de l'historique Telegram antérieur à l'installation du bot.
+- Récupération générale des messages supprimés sur Telegram.
+- Réponses automatiques par intelligence artificielle.
+- Génération automatique de tickets par intelligence artificielle.
+- Facturation, paiement ou gestion commerciale.
+- SLA, rapports avancés et règles d'automatisation configurables.
+- Canaux Telegram (`channel`) : les publications de canal sont ignorées (Q11).
+- Inscription publique, vérification d'e-mail et « mot de passe oublié » en libre-service (Q05, Q06).
+- Interface multilingue : l'interface est en français uniquement (Q16).
+- Écran de modification des droits par rôle : la matrice est centralisée dans le code (Q03).
+- Écran de paramétrage du numéro de ticket : le préfixe se règle par configuration (Q13).
+- Fonctionnalités non listées dans la section 3.
+
+## 6. Références
+
+- Écrans : [03 — Écrans et parcours](03-ecrans-et-parcours.md)
+- Données : [04 — Données et relations](04-donnees-et-relations.md)
+- Architecture : [05 — Architecture et déploiement](05-architecture-et-deploiement.md)
+- Vérification : [06 — Plan de réalisation et tests](06-plan-de-realisation-et-tests.md)
