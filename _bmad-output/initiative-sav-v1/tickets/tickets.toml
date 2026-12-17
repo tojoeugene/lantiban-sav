@@ -1,0 +1,49 @@
+# Epics of initiative-sav-v1, in build order (one per lot of docs/06).
+# No status here: the plan beside each story carries it.
+
+[[epic]]
+id = 1
+slug = "epic-acces-et-comptes"
+title = "Accès et comptes"
+description = "Chaque membre de l'équipe se connecte avec son e-mail et ne voit et ne fait que ce que son rôle permet (R17)."
+covers = ["CAP-1"]
+
+[[epic]]
+id = 2
+slug = "epic-reception-telegram"
+title = "Réception Telegram"
+description = "Les messages privés et de groupe reçus par les bots configurés arrivent une seule fois dans l'application, avec leur auteur et leur date."
+covers = ["CAP-2"]
+after = [{ epic = 1, needs = "comptes, équipes et table de permissions R17" }]
+
+[[epic]]
+id = 3
+slug = "epic-conversations"
+title = "Conversations"
+description = "Les agents lisent les conversations, répondent avec un envoi confirmé, ajoutent des notes internes et voient les nouveautés en direct."
+covers = ["CAP-3"]
+after = [{ epic = 2, needs = "conversations et messages reçus en base" }]
+
+[[epic]]
+id = 4
+slug = "epic-tickets-et-clients"
+title = "Tickets et clients"
+description = "Les agents créent des tickets depuis des messages choisis ou sans conversation, les listent et relient les participants à des fiches clients."
+covers = ["CAP-4"]
+after = [{ epic = 3, needs = "le détail de conversation et la sélection de messages" }]
+
+[[epic]]
+id = 5
+slug = "epic-organisation-du-travail"
+title = "Organisation du travail"
+description = "Superviseurs et agents répartissent conversations et tickets, utilisent tags et réponses prédéfinies, reçoivent les notifications et suivent la charge de l'équipe."
+covers = ["CAP-5"]
+after = [{ epic = 4, needs = "les tickets et leurs listes" }]
+
+[[epic]]
+id = 6
+slug = "epic-exploitation-production"
+title = "Exploitation en production"
+description = "L'application tourne en HTTPS en production, ses workers redémarrent seuls et une restauration de sauvegarde a été testée."
+covers = ["CAP-6"]
+after = [{ epic = 5, needs = "l'application V1 complète" }]

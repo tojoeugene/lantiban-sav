@@ -270,7 +270,7 @@ Ok reco
 
 ## Questions issues de la maquette UX
 
-Relevées le 17 décembre 2026 pendant la conception de la maquette (`_bmad-output/ux-system-sav/`). Constat commun : dans un groupe client actif, les demandes arrivent en continu et deviennent des tâches confiées à des personnes qui ne font pas toutes de la relation client.
+Relevées le 17 décembre 2026 pendant la conception de la maquette (`_bmad-output/initiative-sav-v1/ux-system-sav/`). Constat commun : dans un groupe client actif, les demandes arrivent en continu et deviennent des tâches confiées à des personnes qui ne font pas toutes de la relation client.
 
 ### Q18 — Ajouter des messages à un ticket existant
 

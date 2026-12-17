@@ -2,10 +2,10 @@
 name: Lantiban SAV
 status: final
 sources:
-  - ../../docs/01-besoins-et-acceptation.md
-  - ../../docs/02-regles-metier.md
-  - ../../docs/03-ecrans-et-parcours.md
-  - ../../docs/07-questions-ouvertes.md
+  - ../../../docs/01-besoins-et-acceptation.md
+  - ../../../docs/02-regles-metier.md
+  - ../../../docs/03-ecrans-et-parcours.md
+  - ../../../docs/07-questions-ouvertes.md
 updated: 2026-12-17
 ---
 
@@ -13,7 +13,7 @@ updated: 2026-12-17
 
 Application web interne, bureau d'abord, Vue 3 + Inertia + shadcn-vue. Interface **en français uniquement**. Visuel : [DESIGN.md](DESIGN.md). Maquette cliquable : [mockups/prototype/index.html](mockups/prototype/index.html). Ce fichier et `DESIGN.md` font foi en cas d'écart avec la maquette.
 
-Les éléments marqués **(Q18)** à **(Q25)** viennent des décisions confirmées le 17 décembre 2026 dans [docs/07](../../docs/07-questions-ouvertes.md), reportées dans les documents 01 à 06.
+Les éléments marqués **(Q18)** à **(Q25)** viennent des décisions confirmées le 17 décembre 2026 dans [docs/07](../../../docs/07-questions-ouvertes.md), reportées dans les documents 01 à 06.
 
 ## Foundation
 

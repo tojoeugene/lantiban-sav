@@ -1,0 +1,33 @@
+# Stories of epic-acces-et-comptes (Lot 1), in build order. One code lane: S2 after S1.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Un administrateur se connecte à une application vérifiée de bout en bout"
+description = "Le projet Laravel Vue est créé sans inscription ni réinitialisation, tourne sous Docker Compose avec PostgreSQL et Redis, passe la vérification automatique, et un administrateur se connecte puis se déconnecte par e-mail."
+verify = "Sur une installation neuve, l'exploitant crée l'administrateur par la commande prévue, se connecte par e-mail, voit le tableau de bord avec l'heure de Madagascar, puis se déconnecte ; /register et /forgot-password répondent 404."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11"]
+invariants = ["INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#voice-and-tone", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/login)"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "L'administrateur gère comptes, rôles et équipes, et chaque rôle ne voit que ce que R17 permet"
+description = "La table rôle → permissions de R17 est en place et testée ; l'administrateur crée et désactive des comptes, gère les équipes et génère un mot de passe affiché une seule fois."
+verify = "L'administrateur crée l'équipe Support, y ajoute un agent relation client, génère son mot de passe ; l'agent se connecte, ne voit pas l'administration et reçoit « accès refusé » par l'URL ; après désactivation, sa session ouverte est fermée."
+covers = ["E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21"]
+invariants = ["INV-1", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#information-architecture", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/admin/utilisateurs)"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true

@@ -55,7 +55,7 @@ La connexion se fait par **adresse e-mail** et mot de passe. Il n'y a ni inscrip
 **Critère d'acceptation :** un utilisateur autorisé peut se connecter et se déconnecter. Un utilisateur non connecté ne peut accéder à aucune page privée. Un compte désactivé ne peut plus ouvrir de session, et ses sessions déjà ouvertes ainsi que son accès au temps réel sont coupés immédiatement (Q17).
 
 ### F02 — Gestion des utilisateurs, rôles et équipes
-L'administrateur peut créer, modifier et désactiver des utilisateurs, créer des équipes et affecter des utilisateurs à une ou plusieurs équipes. Il attribue un rôle : administrateur, superviseur, agent ou observateur.
+L'administrateur peut créer, modifier et désactiver des utilisateurs, créer des équipes et affecter des utilisateurs à une ou plusieurs équipes. Il attribue un rôle : administrateur, superviseur, agent relation client, intervenant (Q21) ou observateur.
 
 L'administrateur peut aussi générer un nouveau mot de passe aléatoire pour un utilisateur. Ce mot de passe est affiché une seule fois, pour être transmis à l'utilisateur (Q05).
 
