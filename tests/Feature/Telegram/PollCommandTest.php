@@ -3,6 +3,7 @@
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramUpdate;
+use App\Domain\Telegram\TelegramClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
@@ -34,7 +35,8 @@ it('resumes after the last stored update and stores only the new one', function 
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/getUpdates')
         && $request['offset'] === 900000002
-        && $request['timeout'] === 0);
+        && $request['timeout'] === 0
+        && $request['allowed_updates'] === TelegramClient::ALLOWED_UPDATES);
     expect(TelegramUpdate::query()->where('telegram_bot_id', $bot->id)->count())->toBe(2)
         ->and(TelegramUpdate::query()->where('update_id', 900000002)->exists())->toBeTrue();
 });

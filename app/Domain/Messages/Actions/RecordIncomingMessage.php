@@ -2,9 +2,8 @@
 
 namespace App\Domain\Messages\Actions;
 
-use App\Domain\Conversations\Enums\ConversationPriority;
+use App\Domain\Conversations\Actions\FindOrCreateConversation;
 use App\Domain\Conversations\Enums\ConversationStatus;
-use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Models\Message;
@@ -20,23 +19,18 @@ use Carbon\CarbonImmutable;
  */
 class RecordIncomingMessage
 {
+    public function __construct(private readonly FindOrCreateConversation $conversations) {}
+
     /**
      * @param  array<string, mixed>  $message  objet `message` de Telegram, déjà validé
      * @param  string|null  $rawJson  le même objet en JSON, tel que reçu (objets vides `{}` conservés)
+     * @param  int|null  $threadId  sujet du message dans un groupe à sujets (Q39 §1) ; nul pour une
+     *                              discussion privée (une seule conversation, E02-REQ-20) ou hors sujet
      * @return Message|null null si le message était déjà enregistré (aucun effet)
      */
-    public function handle(TelegramBot $bot, TelegramChat $chat, TelegramParticipant $sender, array $message, ?string $rawJson = null): ?Message
+    public function handle(TelegramBot $bot, TelegramChat $chat, TelegramParticipant $sender, array $message, ?string $rawJson = null, ?int $threadId = null): ?Message
     {
-        // Une discussion privée n'a qu'une conversation, sans sujet (E02-REQ-20).
-        $conversation = Conversation::query()->lockForUpdate()->firstOrCreate(
-            ['telegram_chat_id' => $chat->id, 'telegram_message_thread_id' => null],
-            [
-                'team_id' => $bot->default_team_id,
-                'status' => ConversationStatus::Open,
-                'priority' => ConversationPriority::Normal,
-                'unread_count' => 0,
-            ],
-        );
+        $conversation = $this->conversations->handle($bot, $chat, $threadId);
 
         $telegramMessageId = (int) $message['message_id'];
         $date = CarbonImmutable::createFromTimestampUTC((int) $message['date']);

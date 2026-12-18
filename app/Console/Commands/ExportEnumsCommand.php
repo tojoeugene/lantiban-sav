@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Telegram\Enums\BotStatus;
+use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Enums\UpdateStatus;
 use BackedEnum;
@@ -41,6 +42,7 @@ class ExportEnumsCommand extends Command
         BotStatus::class,
         UpdateStatus::class,
         ChatType::class,
+        ChatMemberStatus::class,
         ConversationStatus::class,
         ConversationPriority::class,
         MessageDirection::class,

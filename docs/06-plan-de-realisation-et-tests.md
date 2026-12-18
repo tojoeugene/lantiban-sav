@@ -110,11 +110,12 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 ### Telegram entrant
 - Message privé texte.
 - Message de groupe texte.
-- Message dans un sujet/topic.
+- Message dans un sujet/topic : une conversation par sujet, une pour le groupe hors sujet ; nom du sujet enregistré à sa création puis à son renommage (Q36, Q39).
 - Message édité.
 - Message avec pièce jointe prise en charge.
 - Update reçue deux fois.
-- Bot retiré d'un groupe.
+- Bot retiré d'un groupe puis ré-ajouté : statut et date de départ du bot enregistrés puis effacés ; conversation, statut et messages inchangés (Q34).
+- Messages de service d'arrivée et de départ : membres mis à jour, aucun message, non-lus et statut inchangés (Q34, Q39).
 - Token invalide.
 - Update mal formée.
 - Publication de canal enregistrée avec le statut `ignored`, sans conversation créée.

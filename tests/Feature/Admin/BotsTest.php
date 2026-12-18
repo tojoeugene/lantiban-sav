@@ -4,6 +4,7 @@ use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Models\TelegramBot;
+use App\Domain\Telegram\TelegramClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Collection;
@@ -211,6 +212,7 @@ it('declares the bot webhook with a new random secret at every add and replace',
     $secrets = $calls->map(fn (Request $request) => $request['secret_token']);
 
     expect($calls)->toHaveCount(2)
+        ->and($calls->every(fn (Request $request) => $request['allowed_updates'] === TelegramClient::ALLOWED_UPDATES))->toBeTrue()
         ->and($calls->map(fn (Request $request) => $request['url'])->unique()->all())
         ->toBe([BOT_BASE_URL.'/webhooks/telegram/'.$bot->id])
         ->and($secrets->every(fn (string $secret) => strlen($secret) === 64 && preg_match('/^[A-Za-z0-9_-]+$/', $secret) === 1))->toBeTrue()

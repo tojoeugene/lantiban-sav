@@ -80,6 +80,8 @@ L'application reçoit les nouveaux messages privés envoyés aux bots configuré
 ### F05 — Réception des messages de groupes
 L'application reçoit les messages accessibles au bot dans les groupes où il est présent. Elle conserve le groupe d'origine et l'auteur du message.
 
+Dans un groupe à sujets, chaque sujet a sa propre conversation, avec le nom du sujet quand Telegram le fournit (Q36, Q39). Les membres du chat et la présence du bot sont tenus à jour ; les messages de service (arrivées, départs, titre, sujets) ne créent pas de message (Q34, Q39).
+
 **Critère d'acceptation :** dans un groupe de test correctement configuré, un message ordinaire autorisé par les paramètres Telegram apparaît dans la conversation du groupe, avec son auteur. Un même update reçu plusieurs fois ne crée pas plusieurs messages.
 
 ### F06 — Boîte unifiée des conversations
