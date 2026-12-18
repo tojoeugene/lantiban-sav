@@ -227,3 +227,17 @@ export const AttachmentStatusLabels: Record<AttachmentStatus, string> = {
     'unsupported': 'Non pris en charge',
     'failed': 'Échec',
 };
+
+export const SendStatus = {
+    Pending: 'pending',
+    Sent: 'sent',
+    Failed: 'failed',
+} as const;
+
+export type SendStatus = (typeof SendStatus)[keyof typeof SendStatus];
+
+export const SendStatusLabels: Record<SendStatus, string> = {
+    'pending': 'Envoi en cours…',
+    'sent': 'Envoyé',
+    'failed': 'Échec de l\'envoi',
+};

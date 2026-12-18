@@ -33,3 +33,6 @@ npm-debug.log
 /resources/js/actions
 /resources/js/routes
 /resources/js/wayfinder
+
+# Local test bot credentials (never commit)
+/docs/telegran-bot.txt

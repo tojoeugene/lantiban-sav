@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Messages\Models\Message;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +31,19 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+        $this->configureMorphMap();
+    }
+
+    /**
+     * Les lignes de l'historique nomment leur sujet par un alias stable
+     * (`activity_logs.subject_type`), jamais par un nom de classe.
+     */
+    protected function configureMorphMap(): void
+    {
+        Relation::enforceMorphMap([
+            'conversation' => Conversation::class,
+            'message' => Message::class,
+        ]);
     }
 
     /**

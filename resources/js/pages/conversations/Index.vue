@@ -19,6 +19,8 @@ import type {
     ConversationThreadData,
 } from '@/types';
 
+const threadView = ref<InstanceType<typeof ConversationThread> | null>(null);
+
 const props = defineProps<{
     conversations: {
         data: ConversationRow[];
@@ -162,6 +164,12 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (event.key === ']') {
         event.preventDefault();
         toggleContext();
+    } else if (
+        (event.key === 'r' || event.key === 'R') &&
+        props.conversation?.can.reply
+    ) {
+        event.preventDefault();
+        threadView.value?.focusComposer();
     }
 }
 
@@ -253,6 +261,7 @@ watch(
 
         <template v-if="conversation && thread">
             <ConversationThread
+                ref="threadView"
                 :conversation="conversation"
                 :thread="thread"
                 :context-open="contextOpen"

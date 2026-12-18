@@ -3,7 +3,7 @@ title: "L'agent retrouve ses conversations privées et de groupe et lit chaque f
 type: feature
 ticket: '1'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 1a2a73e21de81daeb556aa6097867d66af0c587f
 route: full
 route_source: auto

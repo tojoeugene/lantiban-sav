@@ -151,6 +151,8 @@ Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai r
 
 **Relance et citation (Q41) :** « Réessayer » remet le même message en `pending`, efface `send_attempted_at` et l'erreur, puis relance le job du chat. Une réponse dans un sujet part dans ce sujet (`message_thread_id`). Une réponse à un message précis demande à Telegram de l'envoyer même si le message cité n'existe plus (`allow_sending_without_reply`).
 
+**Erreurs et limitation (Q45) :** le job d'envoi tourne sous un verrou Redis par chat et envoie une réponse à la fois, la plus ancienne en attente. Une erreur temporaire (5xx, ou connexion à Telegram impossible à établir) efface `send_attempted_at` et repousse le chat de 5 s, 30 s puis 120 s ; à la quatrième erreur, la réponse passe `failed` (`send_failure = unreachable`). Une erreur sans réponse de Telegram (délai de réponse dépassé, connexion coupée) passe `failed` « Envoi incertain » (`uncertain`), sans nouvel appel. Un 429 efface `send_attempted_at`, ne compte pas comme une tentative et retient tous les envois du bot pendant `retry_after`. Un refus 4xx passe `failed` avec `bot_blocked` (403), `chat_not_found` ou `refused`, et la description de Telegram. Le service `queue-telegram` lit déjà `telegram-outbound` avant `telegram-inbound` (§7).
+
 ## 6. Temps réel
 
 Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, réponses envoyées, changements d'affectation et notifications internes.

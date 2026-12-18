@@ -176,3 +176,76 @@ it('reports a 409 from getUpdates without the token', function () {
             ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN);
     }
 });
+
+it('sends a text and returns the id and the date of the sent message', function () {
+    fakeTelegram(['sendMessage' => 'sendMessage.ok']);
+
+    $sent = app(TelegramClient::class)->sendMessage(CLIENT_TEST_TOKEN, 5550001, 'Bonjour', null, null);
+
+    expect($sent)->toBe(['message_id' => 555, 'date' => 1797600000]);
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/sendMessage'
+        && $request->data() === ['chat_id' => 5550001, 'text' => 'Bonjour']);
+});
+
+it('adds the topic and the quote to sendMessage only when given', function () {
+    fakeTelegram(['sendMessage' => 'sendMessage.ok']);
+
+    app(TelegramClient::class)->sendMessage(CLIENT_TEST_TOKEN, -1001234, 'Bonjour', 12, 42);
+    app(TelegramClient::class)->sendMessage(CLIENT_TEST_TOKEN, -1001234, 'Bonjour', 12, null);
+
+    expect(array_map(fn (array $pair): array => $pair[0]->data(), Http::recorded()->all()))->toBe([
+        [
+            'chat_id' => -1001234,
+            'text' => 'Bonjour',
+            'message_thread_id' => 12,
+            'reply_parameters' => ['message_id' => 42, 'allow_sending_without_reply' => true],
+        ],
+        ['chat_id' => -1001234, 'text' => 'Bonjour', 'message_thread_id' => 12],
+    ]);
+});
+
+it('reads retry_after from a 429 and classifies the refusals of sendMessage', function (string $fixture, ?int $code, ?int $retryAfter, array $flags) {
+    fakeTelegram(['sendMessage' => $fixture]);
+
+    try {
+        app(TelegramClient::class)->sendMessage(CLIENT_TEST_TOKEN, 5550001, 'Bonjour', null, null);
+        $this->fail('TelegramApiException expected.');
+    } catch (TelegramApiException $e) {
+        expect($e->errorCode)->toBe($code)
+            ->and($e->retryAfter)->toBe($retryAfter)
+            ->and([$e->isRateLimited(), $e->isTemporary(), $e->isUncertain()])->toBe($flags)
+            ->and($e->getPrevious())->toBeNull()
+            ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('Bonjour');
+    }
+})->with([
+    'too many requests' => ['sendMessage.too_many_requests', 429, 7, [true, false, false]],
+    'server error' => ['sendMessage.server_error', 500, null, [false, true, false]],
+    'blocked' => ['sendMessage.blocked', 403, null, [false, false, false]],
+    'bad request' => ['sendMessage.bad_request', 400, null, [false, false, false]],
+    'ok without a message' => ['sendMessage.ok_without_result', null, null, [false, false, true]],
+]);
+
+it('tells a connection that never opened from one that may have reached Telegram', function (string $message, bool $notSent) {
+    Http::fake(fn () => throw new ConnectionException($message.' for https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/sendMessage'));
+
+    try {
+        app(TelegramClient::class)->sendMessage(CLIENT_TEST_TOKEN, 5550001, 'Bonjour', null, null);
+        $this->fail('TelegramApiException expected.');
+    } catch (TelegramApiException $e) {
+        expect($e->errorCode)->toBeNull()
+            ->and($e->description)->toBe('connection failed')
+            ->and($e->notSent)->toBe($notSent)
+            ->and($e->isTemporary())->toBe($notSent)
+            ->and($e->isUncertain())->toBe(! $notSent)
+            ->and($e->getPrevious())->toBeNull()
+            ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org');
+    }
+})->with([
+    'host not resolved' => ['cURL error 6: Could not resolve host: api.telegram.org', true],
+    'connection refused' => ['cURL error 7: Failed to connect to api.telegram.org port 443', true],
+    'connect timeout' => ['cURL error 28: Connection timed out after 5001 milliseconds', true],
+    'resolve timeout' => ['cURL error 28: Resolving timed out after 5000 milliseconds', true],
+    'read timeout' => ['cURL error 28: Operation timed out after 10001 milliseconds with 0 bytes received', false],
+    'reset' => ['cURL error 56: Recv failure: Connection reset by peer', false],
+    'ssl' => ['cURL error 35: SSL connect error', false],
+]);

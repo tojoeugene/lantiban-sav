@@ -7,6 +7,8 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
+use App\Domain\Messages\Enums\SendFailure;
+use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use Carbon\CarbonImmutable;
@@ -38,9 +40,10 @@ use Illuminate\Support\Str;
  * @property int|null $reply_to_message_id
  * @property CarbonImmutable|null $telegram_date
  * @property CarbonImmutable|null $edited_at
- * @property string|null $send_status
+ * @property SendStatus|null $send_status
  * @property CarbonImmutable|null $send_attempted_at
  * @property string|null $error_message
+ * @property SendFailure|null $send_failure
  * @property array<string, mixed>|null $raw_payload
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -69,6 +72,8 @@ class Message extends Model
         return [
             'direction' => MessageDirection::class,
             'message_type' => MessageType::class,
+            'send_status' => SendStatus::class,
+            'send_failure' => SendFailure::class,
             'raw_payload' => 'array',
             'telegram_date' => 'immutable_datetime',
             'edited_at' => 'immutable_datetime',

@@ -157,7 +157,8 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - edited_at nullable : date Telegram de la dernière modification (R13) ; une modification ne remplace que `content` et `edited_at` (Q35, Q40)
 - send_status nullable : pending, sent, failed
 - send_attempted_at nullable : date du premier appel à Telegram ; un envoi repris avec cette date renseignée n'est pas renvoyé (Q27)
-- error_message nullable : pour un envoi refusé, la description d'origine de Telegram ; l'interface affiche un texte français (Q41)
+- error_message nullable : pour un envoi refusé, la description d'origine de Telegram ; l'interface affiche un texte français (Q41) ; vide pour un envoi incertain (Q45)
+- send_failure nullable : motif d'un envoi en échec, qui choisit le texte français : `bot_blocked`, `chat_not_found`, `refused`, `uncertain`, `unreachable` (Q45)
 - raw_payload JSONB nullable : l'objet message tel que reçu à l'enregistrement, inchangé par une modification (Q40)
 - timestamps
 - contrainte unique telegram_chat_id + telegram_message_id (Q38) ; les valeurs nulles restent distinctes : notes internes et réponses en attente
@@ -165,6 +166,8 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram. Les réponses rédigées par les agents ont sender_user_id renseigné.
 
 Ordre d'une conversation : `telegram_date`, sinon `created_at` (note interne, réponse en attente), puis `id` ; un index sur (`conversation_id`, cette date, `id`) sert le fil et le dernier message de la liste (Q44).
+
+Une réponse confirmée par Telegram reçoit `telegram_message_id` et `telegram_date` de la réponse de Telegram. Un index partiel sur (`telegram_chat_id`, `id`) des réponses `outgoing` en attente sert la file d'envoi par chat (Q45).
 
 **attachments**
 - id
@@ -277,6 +280,8 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - subject_id
 - details JSONB nullable
 - created_at
+
+Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45).
 
 **canned_responses**
 - id

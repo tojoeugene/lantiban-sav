@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.13 — 18 décembre 2026 (Q44 issue du plan de la story 3.1, à confirmer)
+> Version : 1.14 — 18 décembre 2026 (Q45 issue du plan de la story 3.2, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -81,6 +81,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q42 | Pièces jointes : aperçu, échec de récupération et envoi | Lot 3 (F19, R19, R29) | Secondaire |
 | Q43 | Liste et détail des conversations : tri, pagination, compteurs, nom affiché | Lot 3 (F06, R27) | Secondaire |
 | Q44 | Boîte de conversations : ordre du fil, conversation sans message, aperçu, panneau de contexte, filtres | Lot 3 (F06) | Secondaire |
+| Q45 | Réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur | Lot 3 (F07, R10, R12) | Importante |
 
 ---
 
@@ -688,3 +689,34 @@ Relevées le 18 décembre 2026 pendant le plan de la story « L'agent retrouve s
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q44), dans docs/03 §3.1 et §3.2 et docs/04 (`messages`), et suivie par la story 3.1. Elle reste à confirmer.
+
+## Questions issues de la story 3.2
+
+Relevées le 18 décembre 2026 pendant le plan de la story « La réponse de l'agent part par Telegram et son statut dit si elle est arrivée » (`_bmad-output/initiative-sav-v1/tickets/epic-conversations/`). En attendant la décision, la story suit la recommandation.
+
+### Q45 — Réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur
+
+**Constat :** R10, R12, Q27 et Q41 fixent les statuts d'une réponse, l'envoi incertain et les refus de Telegram, mais pas ce qu'est une « erreur temporaire » (docs/05 §5). Une coupure réseau sans réponse de Telegram peut avoir laissé partir le message : la réessayer pourrait l'envoyer deux fois, ce que R10 interdit. Aucune règle ne donne non plus l'indication affichée quand les 3 nouvelles tentatives échouent, ni comment l'application retient le motif d'échec qui choisit l'indication française de Q41 §2. Les textes du composeur (erreurs sous le champ, citation, relance refusée, bannière de plusieurs échecs) ne sont fixés nulle part.
+
+**Recommandation :**
+1. Une erreur temporaire est réessayée 3 fois au plus (5 s, 30 s, 120 s) : Telegram répond par une erreur 5xx, ou la connexion à Telegram n'a pas pu s'établir (adresse introuvable, connexion refusée, délai de connexion dépassé). Dans ces cas, Telegram n'a rien accepté : la date de tentative est effacée avant la nouvelle tentative.
+2. Toute autre erreur sans réponse exploitable de Telegram (délai de réponse dépassé, connexion coupée pendant l'échange, réponse illisible) laisse l'issue inconnue. La réponse passe en échec « Envoi incertain : vérifiez dans Telegram avant de réessayer », sans nouvel appel (R10, Q27).
+3. Une limitation (429) ne compte pas comme une tentative. La réponse reste en attente, et aucun envoi du même bot ne part avant la fin du délai `retry_after` (5 s si Telegram n'en donne pas).
+4. Si la troisième nouvelle tentative échoue, la réponse passe en échec avec « Telegram ne répond pas. Réessayez plus tard. » ; `error_message` garde la dernière description reçue.
+5. Le motif d'échec est enregistré dans `messages.send_failure` : `bot_blocked` (erreur 403), `chat_not_found` (erreur 400 « chat not found »), `refused` (toute autre erreur 4xx sauf 429), `uncertain` (point 2) et `unreachable` (point 4). Il choisit l'indication française de Q41 §2 ou de ce fichier. `error_message` garde la description d'origine de Telegram ; elle est vide pour un envoi incertain.
+6. Textes de l'interface :
+   - réponse vide : « Saisissez une réponse. » ;
+   - réponse trop longue : « La réponse ne doit pas dépasser 4 096 caractères. » ;
+   - citation refusée : « Ce message ne peut pas être cité. » ;
+   - relance d'une réponse qui n'est plus en échec : « Cette réponse n'est plus en échec. » ;
+   - relance qui échoue sans motif lisible : « La relance a échoué. » ;
+   - à partir de deux réponses en échec parmi les messages affichés, bannière en haut du fil : « {n} réponses n'ont pas été envoyées. Réessayez sous chaque réponse en échec. » ;
+   - composeur : « Écrire une réponse à {nom}… », « Ctrl + Entrée pour envoyer », « Répondre à ce message », « Annuler la citation ».
+7. Historique (F18) : `message.sent` à l'enregistrement de la réponse, `message.retried` à sa relance, avec l'auteur et la conversation, jamais le texte. Le résultat de Telegram se lit sur le message, pas dans l'historique.
+8. Une réponse ne reste jamais « en attente » sans envoi à venir. Si le traitement d'envoi s'arrête définitivement (trop d'erreurs internes), les réponses en attente de la conversation passent en échec : « Envoi incertain » si une tentative avait commencé, « Telegram ne répond pas » sinon. Si l'envoi ne peut pas être mis en file après l'enregistrement de la réponse (Redis indisponible), la réponse passe en échec « Telegram ne répond pas » : l'agent la relance avec « Réessayer » au lieu de la saisir une seconde fois. Une réponse relancée après « Telegram ne répond pas » repart avec 3 nouvelles tentatives.
+9. Point à confirmer : la limite de 4 096 caractères compte des caractères (points de code). Si Telegram compte autrement (unités UTF-16), un texte plein d'émojis peut passer le contrôle puis être refusé (« message is too long ») ; la réponse passe alors en échec « refusé » et l'agent raccourcit le texte.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q45), dans docs/01 (F07), docs/02 (R10), docs/03 §3.2, docs/04 (`messages`, `activity_logs`), docs/05 §5 et docs/06 §2, et suivie par la story 3.2. Elle reste à confirmer.

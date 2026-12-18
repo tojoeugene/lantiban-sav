@@ -52,6 +52,8 @@ Un message n'est jamais envoyé deux fois automatiquement. Si l'application ne s
 
 « Réessayer » remet le même message en attente, sans changer son texte ni son auteur ; tout utilisateur qui peut répondre dans la conversation peut relancer. Un refus de Telegram s'affiche en français (« Le bot ne peut plus écrire dans cette discussion. », « Discussion introuvable sur Telegram. », sinon « Telegram a refusé l'envoi : » et la description de Telegram), la description d'origine restant conservée. Une réponse vide ou de plus de 4 096 caractères est refusée avant enregistrement (Q41).
 
+Une erreur temporaire (erreur 5xx de Telegram, ou connexion à Telegram impossible à établir) est réessayée 3 fois au plus ; ensuite la réponse passe en échec avec « Telegram ne répond pas. Réessayez plus tard. ». Toute autre erreur sans réponse de Telegram (délai de réponse dépassé, connexion coupée) rend l'issue inconnue : « Envoi incertain », sans nouvel appel. Une limitation (429) ne compte pas comme une tentative et retient tous les envois du bot pendant `retry_after` (Q45).
+
 ## R11 — Pas de doublons
 Chaque mise à jour Telegram est traitée de manière idempotente : le même identifiant de mise à jour pour un même bot ne doit pas créer plusieurs fois le même traitement.
 
