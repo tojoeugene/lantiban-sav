@@ -27,6 +27,7 @@ after:
   - epic-acces-et-comptes
 refined: true
 risk: medium
+status: done
 ---
 
 # Les messages Telegram reçus par les bots arrivent une seule fois dans l'application

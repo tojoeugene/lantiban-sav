@@ -3,7 +3,7 @@ title: "Les messages modifiés et les fichiers reçus restent rattachés au bon 
 type: feature
 ticket: '4'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 5cdc5ddf3f274b0cd65a003ccf7bb5284b357b61
 route: full
 route_source: auto
