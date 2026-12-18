@@ -26,3 +26,20 @@ it('seeds the five roles of docs/04', function () {
     expect(DB::table('roles')->orderBy('id')->pluck('name')->all())
         ->toBe(array_map(fn (RoleName $role) => $role->value, RoleName::cases()));
 });
+
+it('takes the Telegram webhook base address from its own variable, else from APP_URL', function () {
+    $read = fn (): ?string => (require base_path('config/sav.php'))['telegram']['webhook_base_url'];
+    $saved = $_SERVER;
+
+    try {
+        $_SERVER['APP_URL'] = 'https://app.example.test';
+
+        $_SERVER['TELEGRAM_WEBHOOK_BASE_URL'] = 'https://sav.example.test';
+        expect($read())->toBe('https://sav.example.test');
+
+        $_SERVER['TELEGRAM_WEBHOOK_BASE_URL'] = '';
+        expect($read())->toBe('https://app.example.test');
+    } finally {
+        $_SERVER = $saved;
+    }
+});

@@ -1,4 +1,4 @@
-import type { RoleName } from '@/types/enums.generated';
+import type { BotStatus, RoleName } from '@/types/enums.generated';
 
 export type RoleOption = {
     value: RoleName;
@@ -29,3 +29,22 @@ export type AdminTeam = {
 };
 
 export type AdminTab = 'users' | 'teams';
+
+export type TeamOption = {
+    id: number;
+    name: string;
+};
+
+// Un bot Telegram vu par l'écran d'administration. Ni token ni secret (INV-4) ;
+// les dates sont en ISO 8601 UTC.
+export type AdminBot = {
+    id: number;
+    name: string;
+    username: string | null;
+    telegramBotId: number;
+    defaultTeamId: number;
+    status: BotStatus;
+    webhookLastErrorAt: string | null;
+    statusCheckedAt: string | null;
+    tokenRegisteredAt: string | null;
+};

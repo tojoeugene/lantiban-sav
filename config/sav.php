@@ -10,4 +10,13 @@ return [
 
     'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Indian/Antananarivo'),
 
+    /*
+     * Adresse publique de base des webhooks Telegram (Q37) : le webhook de
+     * chaque bot est `{base}/webhooks/telegram/{id du bot}`. Vide : APP_URL.
+     * Le secret du webhook est propre à chaque bot, en base, jamais ici.
+     */
+    'telegram' => [
+        'webhook_base_url' => env('TELEGRAM_WEBHOOK_BASE_URL') ?: env('APP_URL'),
+    ],
+
 ];

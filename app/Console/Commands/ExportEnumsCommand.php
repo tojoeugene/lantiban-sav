@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Telegram\Enums\BotStatus;
 use BackedEnum;
 use Illuminate\Console\Command;
 use ReflectionEnum;
@@ -32,6 +33,7 @@ class ExportEnumsCommand extends Command
     public const ENUMS = [
         Permission::class,
         RoleName::class,
+        BotStatus::class,
     ];
 
     public static function path(): string

@@ -190,7 +190,7 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 - paramètres Redis.
 - paramètres de queue.
 - paramètres Reverb.
-- URL et secret webhook Telegram.
+- adresse publique de base des webhooks Telegram : `TELEGRAM_WEBHOOK_BASE_URL` (vide : `APP_URL`). Le webhook de chaque bot est `{base}/webhooks/telegram/{id du bot}` ; le secret webhook est propre à chaque bot, chiffré en base (`telegram_bots.webhook_secret`), jamais en configuration (Q37).
 - fuseau horaire de l'application : `APP_TIMEZONE=UTC` pour le stockage et `APP_DISPLAY_TIMEZONE=Indian/Antananarivo` pour l'affichage (R20, Q16).
 - chemin de stockage privé des pièces jointes.
 - taille maximale des pièces jointes : `ATTACHMENT_MAX_SIZE_MB=20` (R29).

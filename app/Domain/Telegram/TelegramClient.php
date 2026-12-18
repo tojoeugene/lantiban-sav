@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Domain\Telegram;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Seul point d'appel de la Bot API (AD-6). L'adresse d'appel contient le
+ * token : chaque erreur est convertie en `TelegramApiException` sans adresse,
+ * sans token et sans exception précédente (INV-4).
+ */
+class TelegramClient
+{
+    private const BASE_URL = 'https://api.telegram.org';
+
+    /**
+     * @return array{id: int, is_bot?: bool, first_name?: string, username?: string}
+     *
+     * @throws TelegramApiException
+     */
+    public function getMe(#[\SensitiveParameter] string $token): array
+    {
+        /** @var array{id: int, is_bot?: bool, first_name?: string, username?: string} */
+        return $this->call($token, 'getMe');
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws TelegramApiException
+     */
+    public function setWebhook(#[\SensitiveParameter] string $token, string $url, #[\SensitiveParameter] string $secret): array
+    {
+        return $this->call($token, 'setWebhook', ['url' => $url, 'secret_token' => $secret]);
+    }
+
+    /**
+     * @return array{url?: string, last_error_date?: int, last_error_message?: string}
+     *
+     * @throws TelegramApiException
+     */
+    public function getWebhookInfo(#[\SensitiveParameter] string $token): array
+    {
+        /** @var array{url?: string, last_error_date?: int, last_error_message?: string} */
+        return $this->call($token, 'getWebhookInfo');
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     *
+     * @throws TelegramApiException
+     */
+    private function call(#[\SensitiveParameter] string $token, string $method, array $params = []): array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->timeout(10)
+                ->connectTimeout(5)
+                ->post(self::BASE_URL.'/bot'.$token.'/'.$method, $params);
+        } catch (ConnectionException|RequestException) {
+            throw new TelegramApiException($method, null, 'connection failed');
+        }
+
+        $json = $response->json();
+        $json = is_array($json) ? $json : [];
+
+        if (! $response->successful() || ($json['ok'] ?? null) !== true) {
+            $code = $json['error_code'] ?? $response->status();
+            $description = $json['description'] ?? 'invalid response';
+
+            throw new TelegramApiException(
+                $method,
+                is_int($code) ? $code : $response->status(),
+                is_string($description) ? $description : 'invalid response',
+            );
+        }
+
+        $result = $json['result'] ?? [];
+
+        return is_array($result) ? $result : [];
+    }
+}

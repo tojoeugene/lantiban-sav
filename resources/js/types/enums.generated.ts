@@ -49,3 +49,19 @@ export const RoleNameLabels: Record<RoleName, string> = {
     'intervenant': 'Intervenant',
     'observer': 'Observateur',
 };
+
+export const BotStatus = {
+    Connected: 'connected',
+    WebhookError: 'webhook_error',
+    TokenRejected: 'token_rejected',
+    WebhookNotConfigured: 'webhook_not_configured',
+} as const;
+
+export type BotStatus = (typeof BotStatus)[keyof typeof BotStatus];
+
+export const BotStatusLabels: Record<BotStatus, string> = {
+    'connected': 'Connecté · webhook actif',
+    'webhook_error': 'Webhook non joignable depuis Telegram',
+    'token_rejected': 'Token refusé par Telegram',
+    'webhook_not_configured': 'Webhook non configuré',
+};

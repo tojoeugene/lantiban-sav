@@ -190,6 +190,8 @@ return [
         'password' => 'mot de passe',
         'role' => 'rôle',
         'description' => 'description',
+        'token' => 'token',
+        'default_team_id' => 'équipe par défaut',
         'team_ids' => 'équipes',
         'team_ids.*' => 'équipe',
         'password_confirmation' => 'confirmation du mot de passe',
