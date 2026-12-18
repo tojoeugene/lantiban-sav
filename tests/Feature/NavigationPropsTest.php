@@ -1,0 +1,34 @@
+<?php
+
+use App\Domain\Identity\Enums\Permission;
+use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Identity\RolePermissions;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('shares no permission with a guest', function () {
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.permissions', []));
+});
+
+it('shares the permission values of the signed-in user', function (RoleName $role) {
+    actingAsRole($role);
+
+    $expected = array_map(fn (Permission $permission) => $permission->value, RolePermissions::for($role));
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => collect($permissions)->sort()->values()->all()
+                === collect($expected)->sort()->values()->all()));
+})->with(RoleName::cases());
+
+it('lets only users.manage see the administration entry', function () {
+    actingAsRole(RoleName::Agent);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => ! in_array(Permission::UsersManage->value, $permissions->all())));
+
+    actingAsRole(RoleName::Admin);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => in_array(Permission::UsersManage->value, $permissions->all())));
+});

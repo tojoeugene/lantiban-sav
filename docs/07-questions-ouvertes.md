@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.4 — 17 décembre 2026 (Q26 à Q29 issues du socle d'architecture, confirmées et reportées)
+> Version : 1.6 — 18 décembre 2026 (Q30 à Q33 issues des stories 1.1 et 1.2, confirmées et reportées)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -10,9 +10,9 @@ Pour chaque question, remplir la ligne **Décision** : reprendre la recommandati
 
 Les recommandations sont des **propositions**, pas des règles validées.
 
-## État au 17 décembre 2026
+## État au 18 décembre 2026
 
-Les questions Q01 à Q29 ont reçu une réponse. Les décisions sont reportées dans les documents 01 à 06, chacune avec un renvoi `(Qxx)`.
+Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées dans les documents 01 à 06, chacune avec un renvoi `(Qxx)`.
 
 **Interprétations retenues pour les réponses qui n'étaient pas un simple « OK reco » :**
 
@@ -29,7 +29,9 @@ Les questions Q01 à Q29 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q26 à Q29 (socle d'architecture) :** les recommandations du [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md) sont confirmées (« ok pour tous les reco », 17 décembre 2026) et reportées dans les documents 02, 04, 05 et 06 : outils de vérification (Q26), envoi incertain (Q27), décisions techniques transverses (Q28), « en retard » au jour du fuseau d'affichage (Q29).
 
-**Encore ouvert :** Q30 (formats courts des dates), Q31 (politique de mot de passe) et Q32 (création du premier administrateur), relevées à la story 1.1, attendent la décision du responsable du projet. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+- **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
+
+**Encore ouvert :** aucune question. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -67,6 +69,7 @@ Les questions Q01 à Q29 ont reçu une réponse. Les décisions sont reportées 
 | Q30 | Formats courts des dates | Lot 1 | Secondaire |
 | Q31 | Politique de mot de passe | Lot 1 | Secondaire |
 | Q32 | Création du premier administrateur | Lot 1 | Secondaire |
+| Q33 | Désactivation de son propre compte et dernier administrateur | Lot 1 | Secondaire |
 
 ---
 
@@ -433,7 +436,7 @@ OK reco
 **Recommandation :** reprendre la lecture actuelle du code, jours comptés dans le fuseau d'affichage : le jour même, l'heure (« 13:00 ») ; la veille, « Hier » ; de 2 à 6 jours calendaires avant, le jour de la semaine abrégé (« Jeu. ») ; plus ancien, le jour et le mois abrégé (« 12 déc. »), sans l'année. La date complète s'affiche au survol.
 
 **Décision :**
-À confirmer par le responsable du projet.
+OK reco
 
 ### Q31 — Politique de mot de passe
 
@@ -442,7 +445,7 @@ OK reco
 **Recommandation :** en production, au moins 12 caractères avec majuscules et minuscules, lettres, chiffres et symboles, sans vérification en ligne des fuites ; en développement, 8 caractères minimum. La règle s'applique à `sav:create-admin` et, plus tard, aux mots de passe générés par un administrateur (Q05).
 
 **Décision :**
-À confirmer par le responsable du projet.
+OK reco
 
 ### Q32 — Création du premier administrateur
 
@@ -451,4 +454,24 @@ OK reco
 **Recommandation :** la commande interactive `php artisan sav:create-admin` demande le nom, l'adresse e-mail et le mot de passe (saisi deux fois, masqué), puis crée un administrateur actif. Aucun compte par défaut n'existe dans le code, les seeders ou les journaux (INV-4).
 
 **Décision :**
-À confirmer par le responsable du projet.
+OK reco
+
+## Questions issues de la story 1.2
+
+### Q33 — Désactivation de son propre compte et dernier administrateur
+
+**Constat :** F02 et R30 décrivent la désactivation d'un compte, mais aucun document ne dit si un administrateur peut désactiver son propre compte, se retirer le rôle administrateur, ou désactiver ou rétrograder le dernier administrateur actif. Sans règle, l'application pourrait se retrouver sans aucun compte capable de gérer les utilisateurs, et seule la commande `sav:create-admin` permettrait d'en recréer un. Le code de la story 1.2 a dû choisir.
+
+**Recommandation :** l'application garde toujours au moins un administrateur actif (compte actif dont le rôle porte la permission de gérer les utilisateurs), et un administrateur ne coupe pas lui-même son accès :
+
+| Action | Résultat | Message sous le champ |
+|---|---|---|
+| Un administrateur désactive son propre compte | Refusé, rien ne change | « Vous ne pouvez pas désactiver votre propre compte. » |
+| Un administrateur se retire son propre rôle d'administrateur | Refusé, rien ne change | « Vous ne pouvez pas retirer votre propre rôle d'administrateur. » |
+| Désactiver ou rétrograder le dernier administrateur actif | Refusé, rien ne change | « Impossible : l'application doit garder au moins un administrateur actif. » |
+| Désactiver ou rétrograder un administrateur alors qu'un autre reste actif | Accepté | — |
+
+Les administrateurs désactivés ne comptent pas. Les vérifications se font dans la transaction de l'action, avec un verrou sur les administrateurs actifs, pour qu'aucune action simultanée ne les contourne. Le bouton « Désactiver » n'est pas affiché sur sa propre ligne.
+
+**Décision :**
+OK reco

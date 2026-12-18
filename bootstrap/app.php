@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -7,6 +8,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            EnsureUserIsActive::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
@@ -27,4 +31,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Accès refusé (R17, F10) : une requête Inertia d'un utilisateur connecté
+        // reçoit la page « Vous n'avez pas accès à cette page. » dans la coque de
+        // l'application ; les autres requêtes gardent la vue Blade d'erreur.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            if ($response->getStatusCode() === 403 && $request->header('X-Inertia') !== null && $request->user() !== null) {
+                return Inertia::render('errors/Forbidden')->toResponse($request)->setStatusCode(403);
+            }
+
+            return $response;
+        });
     })->create();

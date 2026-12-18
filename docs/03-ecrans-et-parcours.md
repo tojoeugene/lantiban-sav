@@ -139,6 +139,11 @@ L'administrateur peut :
 - Attribuer un rôle : administrateur, superviseur, agent relation client, intervenant (Q21) ou observateur.
 - Générer un nouveau mot de passe pour un utilisateur. Le mot de passe généré est affiché une seule fois (Q05).
 
+Le bouton « Désactiver » n'apparaît pas sur la ligne de l'administrateur connecté. Une action qui laisserait l'application sans administrateur actif est refusée, avec un message sous le champ (Q33) :
+- « Vous ne pouvez pas désactiver votre propre compte. »
+- « Vous ne pouvez pas retirer votre propre rôle d'administrateur. »
+- « Impossible : l'application doit garder au moins un administrateur actif. »
+
 Le détail des permissions doit correspondre à la matrice de R17.
 
 ## 7. Configuration Telegram

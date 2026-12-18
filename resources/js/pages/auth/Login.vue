@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -8,6 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
+
+// Message de session : « Votre compte a été désactivé. » (R30), affiché une fois.
+const page = usePage();
 </script>
 
 <template>
@@ -23,6 +26,15 @@ import { store } from '@/routes/login';
         <div class="flex justify-center pb-[22px]">
             <AppLogo size="lg" />
         </div>
+
+        <p
+            v-if="page.flash?.status"
+            class="mb-3 rounded-lg border bg-warning-soft px-3 py-2 text-[12.5px] text-warning"
+            role="status"
+            data-test="login-status"
+        >
+            {{ page.flash.status }}
+        </p>
 
         <div class="mb-3 flex flex-col gap-[5px]">
             <Label for="email" class="text-[13px] font-semibold">
