@@ -196,4 +196,6 @@ Status: built
 
 **Verification.** Through Docker: Pest 381 passed (1573 assertions, PostgreSQL `sav_test`); Pint, Larastan, ESLint and vue-tsc clean; `npm run build` OK; `npm test` 9 passed; `enums:export` leaves no diff; `ci.yml` unchanged.
 
+**CI repair.** The first CI run failed in `composer install`: `config/session.php` defaulted `SESSION_ENCRYPT` to `true`, and `wayfinder:generate` then booted the application before `.env` and the key exist. The code default is back to `false`; `.env.example` keeps `SESSION_ENCRYPT=true` (what the CI and every install copy), `phpunit.xml` pins `true`, and a test checks `.env.example`.
+
 **Residual risks.** The Vue screens were never rendered in a browser (the plan's manual check was not run); with the database driver the deactivation message does not show (deferred above); a non-admin requesting a nonexistent user id gets 404 instead of 403 (route binding runs before `can:`).

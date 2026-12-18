@@ -47,7 +47,10 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', true),
+    // Le défaut reste false : « composer install » démarre l'application avant
+    // que .env et la clé existent. SESSION_ENCRYPT=true est fixé dans
+    // .env.example (INV-4) et vérifié par un test.
+    'encrypt' => env('SESSION_ENCRYPT', false),
 
     /*
     |--------------------------------------------------------------------------

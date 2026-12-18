@@ -109,7 +109,10 @@ it('creates an account with a password to hand over, flashed once', function () 
 });
 
 it('encrypts the session so the flashed password is not readable in storage', function () {
-    expect(config('session.encrypt'))->toBeTrue();
+    // Le défaut du code est false (composer install démarre sans .env) :
+    // c'est .env.example, copié à l'installation, qui impose le chiffrement.
+    expect(file_get_contents(base_path('.env.example')))->toMatch('/^SESSION_ENCRYPT=true\r?$/m')
+        ->and(config('session.encrypt'))->toBeTruthy();
 });
 
 it('always generates a password with an uppercase and a lowercase letter', function () {
