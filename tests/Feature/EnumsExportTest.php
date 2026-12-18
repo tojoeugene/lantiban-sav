@@ -1,9 +1,14 @@
 <?php
 
 use App\Console\Commands\ExportEnumsCommand;
+use App\Domain\Conversations\Enums\ConversationPriority;
+use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Telegram\Enums\BotStatus;
+use App\Domain\Telegram\Enums\ChatType;
+use App\Domain\Telegram\Enums\UpdateStatus;
 
 it('keeps the committed TypeScript enums in sync with the PHP enums', function () {
     $generated = (new ExportEnumsCommand)->render();
@@ -47,4 +52,27 @@ it('writes the file with the artisan command', function () {
         // Laisse le fichier suivi exactement comme trouvé.
         file_put_contents($path, $before);
     }
+});
+
+it('exports the inbound enums with their French labels', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    $expected = [
+        UpdateStatus::class => ['Reçu', 'Traité', 'En échec', 'Ignoré'],
+        ChatType::class => ['Privé', 'Groupe', 'Supergroupe', 'Canal'],
+        ConversationStatus::class => ['Ouverte', 'Fermée'],
+        ConversationPriority::class => ['Basse', 'Normale', 'Haute', 'Urgente'],
+        MessageDirection::class => ['Entrant', 'Sortant', 'Note interne'],
+    ];
+
+    foreach ($expected as $enum => $labels) {
+        expect($enum::cases())->toHaveCount(count($labels))
+            ->and(array_map(fn ($case) => $case->label(), $enum::cases()))->toBe($labels)
+            ->and(in_array($enum, ExportEnumsCommand::ENUMS, true))->toBeTrue();
+
+        foreach ($enum::cases() as $case) {
+            expect($generated)->toContain("'{$case->value}': '{$case->label()}'");
+        }
+    }
+    expect($generated)->toContain('export const MessageDirection', 'export const ConversationPriority');
 });

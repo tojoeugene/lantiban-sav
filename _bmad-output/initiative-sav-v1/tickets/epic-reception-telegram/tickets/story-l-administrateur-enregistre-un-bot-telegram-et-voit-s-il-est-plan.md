@@ -3,7 +3,7 @@ title: "L'administrateur enregistre un bot Telegram et voit s'il est opérationn
 type: feature
 ticket: '1'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'f6a983b3a6c4d38e3e7ad47b05a54f954b4183f6'
 route: full
 route_source: auto

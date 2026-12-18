@@ -142,3 +142,35 @@ it('turns a RequestException into a sanitized exception', function () {
             ->and(json_encode($log->context))->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org');
     }
 });
+
+it('asks for the updates after the offset with a long-polling timeout', function () {
+    fakeTelegram(['getUpdates' => 'getUpdates.two_updates']);
+
+    $updates = app(TelegramClient::class)->getUpdates(CLIENT_TEST_TOKEN, 900000001, 25);
+
+    expect($updates)->toHaveCount(2)
+        ->and($updates[0]['update_id'])->toBe(900000001);
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/getUpdates'
+        && $request['offset'] === 900000001
+        && $request['timeout'] === 25);
+});
+
+it('omits the offset of getUpdates when there is none', function () {
+    fakeTelegram(['getUpdates' => 'getUpdates.empty']);
+
+    expect(app(TelegramClient::class)->getUpdates(CLIENT_TEST_TOKEN, null, 0))->toBe([]);
+    Http::assertSent(fn (Request $request) => ! isset($request->data()['offset']) && $request['timeout'] === 0);
+});
+
+it('reports a 409 from getUpdates without the token', function () {
+    fakeTelegram(['getUpdates' => 'getUpdates.conflict']);
+
+    try {
+        app(TelegramClient::class)->getUpdates(CLIENT_TEST_TOKEN, null, 0);
+        $this->fail('TelegramApiException expected.');
+    } catch (TelegramApiException $e) {
+        expect($e->errorCode)->toBe(409)
+            ->and($e->isTokenRejected())->toBeFalse()
+            ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN);
+    }
+});

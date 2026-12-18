@@ -54,6 +54,17 @@ services:
       app:
         condition: service_healthy
 
+  # Worker des files Telegram : `telegram-outbound` d'abord, puis
+  # `telegram-inbound` (AD-7). Un processus suffit (docs/05 §7). Après une
+  # modification PHP : `docker compose restart queue-telegram`.
+  queue-telegram:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--queue=telegram-outbound,telegram-inbound", "--sleep=1"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+
   postgres:
     image: postgres:18
     environment:

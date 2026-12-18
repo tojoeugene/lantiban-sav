@@ -2,9 +2,11 @@
 
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
+use App\Domain\Telegram\Models\TelegramBot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -91,4 +93,53 @@ function fakeTelegram(array $methodToFixture, ?string $webhookUrl = null): void
 
         return Http::response($json, $ok ? 200 : ($json['error_code'] ?? 500));
     });
+}
+
+/**
+ * Update enregistré dans `tests/Fixtures/telegram/updates/{name}.json`.
+ *
+ * @return array<string, mixed>
+ */
+function telegramUpdate(string $name): array
+{
+    $json = (string) file_get_contents(base_path("tests/Fixtures/telegram/updates/{$name}.json"));
+
+    return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+}
+
+/**
+ * Poste un update sur le webhook du bot, comme Telegram : corps JSON brut,
+ * sans session ni jeton CSRF, avec l'en-tête secret seulement s'il est donné.
+ *
+ * @param  array<mixed>|string  $body  tableau (encodé en JSON) ou corps brut
+ */
+function postTelegramUpdate(TelegramBot $bot, array|string $body, ?string $secret, bool $acceptJson = true): TestResponse
+{
+    $server = ['CONTENT_TYPE' => 'application/json'];
+
+    if ($acceptJson) {
+        $server['HTTP_ACCEPT'] = 'application/json';
+    }
+
+    if ($secret !== null) {
+        $server['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] = $secret;
+    }
+
+    return test()->call(
+        'POST',
+        "/webhooks/telegram/{$bot->id}",
+        [],
+        [],
+        [],
+        $server,
+        is_string($body) ? $body : json_encode($body, JSON_THROW_ON_ERROR),
+    );
+}
+
+/**
+ * Bot de test avec un secret webhook déclaré.
+ */
+function telegramBotWithSecret(string $secret = 'test-webhook-secret-0123456789'): TelegramBot
+{
+    return TelegramBot::factory()->create(['webhook_secret' => $secret]);
 }

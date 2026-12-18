@@ -26,6 +26,7 @@ Helpdesk Telegram interne : les agents de l'entreprise traitent depuis un tablea
 - Tout passe par Docker Compose ; rien n'est installé sur le poste. Premier démarrage : `docker compose up -d --build` (installe Composer et npm, crée `.env` et la clé, migre). Application sur `http://localhost:8080`, Vite sur 5173 ; PostgreSQL et Redis ne sont pas publiés sur l'hôte.
 - Tests : `docker compose exec app vendor/bin/pest` (base `sav_test`). Tests JS : `docker compose exec app npm test` (non lancés par la CI).
 - Qualité, dans l'ordre de `.github/workflows/ci.yml` : `docker compose exec app vendor/bin/pint --test`, `… vendor/bin/phpstan analyse --no-progress`, `… npx eslint .`, `… npx vue-tsc --noEmit`, `… npm run build`.
+- Réception Telegram en développement : `docker compose exec app php artisan telegram:poll {id du bot}` (refusé en production ; échoue tant qu'un webhook est actif). Le worker `queue-telegram` traite les updates ; après une modification PHP : `docker compose restart queue-telegram`.
 - Premier administrateur : `docker compose exec app php artisan sav:create-admin` (aucun compte par défaut).
 - Composer et npm s'exécutent dans le conteneur (`docker compose exec app composer …`) pour que les fichiers de verrou restent installables en PHP 8.3 et Node 22.
 - Lancer les tests sur PostgreSQL, comme la CI, jamais sur SQLite : unicité, JSONB et séquence des numéros de ticket en dépendent.

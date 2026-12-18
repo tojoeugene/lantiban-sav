@@ -48,16 +48,38 @@ class TelegramClient
     }
 
     /**
+     * Updates en attente (développement seulement : `telegram:poll`). Telegram
+     * refuse l'appel en 409 tant qu'un webhook est actif.
+     *
+     * @param  int|null  $offset  `update_id` du dernier update reçu + 1
+     * @param  int  $timeout  secondes d'attente côté Telegram (long polling)
+     * @return list<array<string, mixed>>
+     *
+     * @throws TelegramApiException
+     */
+    public function getUpdates(#[\SensitiveParameter] string $token, ?int $offset, int $timeout): array
+    {
+        $params = ['timeout' => $timeout];
+        if ($offset !== null) {
+            $params['offset'] = $offset;
+        }
+
+        /** @var list<array<string, mixed>> */
+        return $this->call($token, 'getUpdates', $params, $timeout + 10);
+    }
+
+    /**
      * @param  array<string, mixed>  $params
+     * @param  int  $httpTimeout  secondes avant abandon de la requête HTTP
      * @return array<string, mixed>
      *
      * @throws TelegramApiException
      */
-    private function call(#[\SensitiveParameter] string $token, string $method, array $params = []): array
+    private function call(#[\SensitiveParameter] string $token, string $method, array $params = [], int $httpTimeout = 10): array
     {
         try {
             $response = Http::acceptJson()
-                ->timeout(10)
+                ->timeout($httpTimeout)
                 ->connectTimeout(5)
                 ->post(self::BASE_URL.'/bot'.$token.'/'.$method, $params);
         } catch (ConnectionException|RequestException) {

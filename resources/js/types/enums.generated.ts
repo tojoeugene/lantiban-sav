@@ -65,3 +65,77 @@ export const BotStatusLabels: Record<BotStatus, string> = {
     'token_rejected': 'Token refusé par Telegram',
     'webhook_not_configured': 'Webhook non configuré',
 };
+
+export const UpdateStatus = {
+    Received: 'received',
+    Processed: 'processed',
+    Failed: 'failed',
+    Ignored: 'ignored',
+} as const;
+
+export type UpdateStatus = (typeof UpdateStatus)[keyof typeof UpdateStatus];
+
+export const UpdateStatusLabels: Record<UpdateStatus, string> = {
+    'received': 'Reçu',
+    'processed': 'Traité',
+    'failed': 'En échec',
+    'ignored': 'Ignoré',
+};
+
+export const ChatType = {
+    Private: 'private',
+    Group: 'group',
+    Supergroup: 'supergroup',
+    Channel: 'channel',
+} as const;
+
+export type ChatType = (typeof ChatType)[keyof typeof ChatType];
+
+export const ChatTypeLabels: Record<ChatType, string> = {
+    'private': 'Privé',
+    'group': 'Groupe',
+    'supergroup': 'Supergroupe',
+    'channel': 'Canal',
+};
+
+export const ConversationStatus = {
+    Open: 'open',
+    Closed: 'closed',
+} as const;
+
+export type ConversationStatus = (typeof ConversationStatus)[keyof typeof ConversationStatus];
+
+export const ConversationStatusLabels: Record<ConversationStatus, string> = {
+    'open': 'Ouverte',
+    'closed': 'Fermée',
+};
+
+export const ConversationPriority = {
+    Low: 'low',
+    Normal: 'normal',
+    High: 'high',
+    Urgent: 'urgent',
+} as const;
+
+export type ConversationPriority = (typeof ConversationPriority)[keyof typeof ConversationPriority];
+
+export const ConversationPriorityLabels: Record<ConversationPriority, string> = {
+    'low': 'Basse',
+    'normal': 'Normale',
+    'high': 'Haute',
+    'urgent': 'Urgente',
+};
+
+export const MessageDirection = {
+    Incoming: 'incoming',
+    Outgoing: 'outgoing',
+    Internal: 'internal',
+} as const;
+
+export type MessageDirection = (typeof MessageDirection)[keyof typeof MessageDirection];
+
+export const MessageDirectionLabels: Record<MessageDirection, string> = {
+    'incoming': 'Entrant',
+    'outgoing': 'Sortant',
+    'internal': 'Note interne',
+};

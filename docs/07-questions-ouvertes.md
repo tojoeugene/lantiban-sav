@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.8 — 18 décembre 2026 (Q37 issue de la story 2.1, à confirmer)
+> Version : 1.9 — 18 décembre 2026 (Q38 issue de la story 2.2, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -74,6 +74,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q35 | Message modifié : effets et original inconnu | Lot 2 (R13) | Secondaire |
 | Q36 | Nom des sujets d'un groupe à sujets | Lots 2 et 3 (R07) | Secondaire |
 | Q37 | Bots : adresse du webhook, secret et état | Lot 2 (F03) | Secondaire |
+| Q38 | Messages privés entrants : clé de message, messages sans texte, fil | Lot 2 (F04) | Secondaire |
 
 ---
 
@@ -537,3 +538,22 @@ Relevées le 18 décembre 2026 pendant le plan de la story « L'administrateur e
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est déjà inscrite, avec le renvoi (Q37), dans docs/04 (`telegram_bots` : colonnes et états) et docs/05 §9 (configuration du webhook), et suivie par la story 2.1. Elle reste à confirmer.
+
+## Questions issues de la story 2.2
+
+Relevées le 18 décembre 2026 pendant le plan de la story « Un message privé envoyé au bot arrive une seule fois dans l'équipe par défaut » (`_bmad-output/initiative-sav-v1/tickets/epic-reception-telegram/`). En attendant la décision, la story suit la recommandation.
+
+### Q38 — Messages privés entrants : clé de message, messages sans texte, fil
+
+**Constat :** docs/04 demande « une contrainte d'unicité adaptée pour les messages Telegram d'un même chat » sans la définir ; avec des sujets, une clé (conversation, message) ne tiendrait pas par chat. Aucune règle ne dit non plus comment enregistrer un message privé sans texte (autocollant, photo) avant la story des fichiers, ni où va un message privé qui porte un `message_thread_id`. Enfin, le verrou par chat de l'AD-9 (`WithoutOverlapping`) relâche le job à chaque contention et consomme une des 3 tentatives.
+
+**Recommandation :**
+1. Un message porte `telegram_chat_id` (le chat de sa conversation) et est unique sur (`telegram_chat_id`, `telegram_message_id`) ; les valeurs nulles (notes internes, réponses en attente) restent distinctes.
+2. Un message privé sans texte est enregistré avec `message_type` = `unsupported` et un contenu nul, compté comme non lu, jusqu'à ce que la story 2.4 définisse les types de message.
+3. Un message privé qui porte un `message_thread_id` va dans l'unique conversation du chat (fil nul).
+4. Le verrou par chat est `Cache::lock("telegram:chat:{bot}:{chat}")->block()`, pas `WithoutOverlapping`.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est déjà inscrite, avec le renvoi (Q38), dans docs/04 (`messages`) et dans le socle d'architecture (AD-9), et suivie par la story 2.2. Elle reste à confirmer.

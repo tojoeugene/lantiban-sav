@@ -2,9 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Conversations\Enums\ConversationPriority;
+use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Telegram\Enums\BotStatus;
+use App\Domain\Telegram\Enums\ChatType;
+use App\Domain\Telegram\Enums\UpdateStatus;
 use BackedEnum;
 use Illuminate\Console\Command;
 use ReflectionEnum;
@@ -34,6 +39,11 @@ class ExportEnumsCommand extends Command
         Permission::class,
         RoleName::class,
         BotStatus::class,
+        UpdateStatus::class,
+        ChatType::class,
+        ConversationStatus::class,
+        ConversationPriority::class,
+        MessageDirection::class,
     ];
 
     public static function path(): string
