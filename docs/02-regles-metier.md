@@ -29,10 +29,16 @@ Une conversation représente une discussion privée ou un groupe. Pour un groupe
 
 Les canaux Telegram (`channel`) sont hors V1 : les updates `channel_post` et `edited_channel_post` sont enregistrés bruts (R22) avec le statut `ignored`, et aucune conversation n'est créée (Q11).
 
+Un message appartient à un sujet seulement si le groupe est à sujets et que Telegram le marque comme message de sujet ; sinon il va dans la conversation du groupe sans sujet, comme les messages du sujet « Général ». Le nom du sujet est conservé avec sa conversation quand Telegram le fournit (Q36, Q39).
+
+Les messages de service (arrivées et départs de membres, titre, épinglage, création ou renommage de sujet, migration, concours, paiements…, liste fermée tenue dans le code et complétée quand Telegram ajoute un champ) ne créent jamais de message dans la conversation et ne changent ni les non-lus ni son statut ; un message qui porte du texte reste un message. Un groupe migré en supergroupe donne un nouveau chat et une nouvelle conversation, sans rapprochement (Q34, Q39).
+
 ## R08 — Identité des participants
-L'identifiant numérique Telegram est la référence stable d'un participant. Le nom et le nom d'utilisateur peuvent changer et doivent être actualisables.
+L'identifiant numérique Telegram est la référence stable d'un participant. Le nom et le nom d'utilisateur peuvent changer et doivent être actualisables ; la langue est conservée quand Telegram ne la fournit pas (Q39).
 
 Un participant Telegram et un client sont deux notions distinctes. Un client peut être relié à plusieurs identités Telegram. Un participant peut intervenir dans plusieurs groupes.
+
+Un participant qui écrit dans un groupe est enregistré comme membre de ce chat. Les arrivées et départs signalés par Telegram, et la présence du bot (quitté, exclu, ré-ajouté), mettent à jour les membres du chat avec leur statut et leurs dates, sans toucher à la conversation (Q34, Q39).
 
 ## R09 — Différence entre message public et note interne
 Un message entrant vient de Telegram. Une réponse sortante est destinée à Telegram. Une note interne reste dans l'application. Ces trois types doivent être clairement différenciés en base et dans l'interface.

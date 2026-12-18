@@ -16,6 +16,15 @@ class TelegramClient
     private const BASE_URL = 'https://api.telegram.org';
 
     /**
+     * Types d'updates demandés au webhook et à `getUpdates`, définis une seule
+     * fois : sans cette liste, Telegram n'envoie pas `chat_member` (Q39). Il
+     * ne le livre que pour les chats où le bot est administrateur.
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_UPDATES = ['message', 'edited_message', 'my_chat_member', 'chat_member'];
+
+    /**
      * @return array{id: int, is_bot?: bool, first_name?: string, username?: string}
      *
      * @throws TelegramApiException
@@ -33,7 +42,7 @@ class TelegramClient
      */
     public function setWebhook(#[\SensitiveParameter] string $token, string $url, #[\SensitiveParameter] string $secret): array
     {
-        return $this->call($token, 'setWebhook', ['url' => $url, 'secret_token' => $secret]);
+        return $this->call($token, 'setWebhook', ['url' => $url, 'secret_token' => $secret, 'allowed_updates' => self::ALLOWED_UPDATES]);
     }
 
     /**
@@ -59,7 +68,7 @@ class TelegramClient
      */
     public function getUpdates(#[\SensitiveParameter] string $token, ?int $offset, int $timeout): array
     {
-        $params = ['timeout' => $timeout];
+        $params = ['timeout' => $timeout, 'allowed_updates' => self::ALLOWED_UPDATES];
         if ($offset !== null) {
             $params['offset'] = $offset;
         }

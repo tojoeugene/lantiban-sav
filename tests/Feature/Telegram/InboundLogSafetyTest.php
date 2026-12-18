@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Telegram\Enums\UpdateStatus;
 use App\Domain\Telegram\Models\TelegramBot;
+use App\Domain\Telegram\Models\TelegramUpdate;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -67,4 +69,54 @@ it('logs nothing sensitive when processing fails three times', function () {
     $text = loggedText($logs);
     expectNoSensitiveData($text, $bot);
     expect($text)->toContain('Telegram update failed');
+});
+
+it('logs no message text, topic name or member name for group, topic and member updates', function () {
+    $logs = new ArrayObject;
+    Event::listen(MessageLogged::class, fn (MessageLogged $event) => $logs->append($event));
+    $bot = telegramBotWithSecret(LOG_SECRET);
+
+    foreach ([
+        'group_text_revendeurs', 'group_new_title', 'forum_topic_created_livraisons', 'forum_topic_edited_livraisons',
+        'forum_text_factures', 'my_chat_member_kicked', 'chat_member_promoted', 'group_new_members', 'group_left_member',
+    ] as $fixture) {
+        postTelegramUpdate($bot, telegramUpdate($fixture), LOG_SECRET)->assertOk();
+    }
+
+    expect(TelegramUpdate::query()->where('status', UpdateStatus::Processed->value)->count())->toBe(9);
+    expect(loggedText($logs))
+        ->not->toContain('Bonjour, quand arrive')
+        ->not->toContain('Revendeurs Tana')
+        ->not->toContain('Livraisons')
+        ->not->toContain('Factures')
+        ->not->toContain('Lova')
+        ->not->toContain('Hery')
+        ->not->toContain(LOG_SECRET)
+        ->not->toContain($bot->token());
+});
+
+it('logs no group or member content when a group update fails three times', function () {
+    config(['queue.default' => 'database']);
+    $logs = new ArrayObject;
+    Event::listen(MessageLogged::class, fn (MessageLogged $event) => $logs->append($event));
+    $bot = telegramBotWithSecret(LOG_SECRET);
+    $broken = telegramUpdate('my_chat_member_kicked');
+    unset($broken['my_chat_member']['new_chat_member']['user']);
+    postTelegramUpdate($bot, $broken, LOG_SECRET)->assertOk();
+    Conversation::created(fn () => throw new RuntimeException('boom'));
+    postTelegramUpdate($bot, telegramUpdate('group_text_revendeurs'), LOG_SECRET)->assertOk();
+
+    for ($run = 0; $run < 6; $run++) {
+        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
+        $this->travel(1)->minutes();
+    }
+
+    $text = loggedText($logs);
+    expect($text)->toContain('Telegram update failed')
+        ->not->toContain('Bonjour, quand arrive')
+        ->not->toContain('Revendeurs Tana')
+        ->not->toContain('Lantiban SAV')
+        ->not->toContain('LantibanSAV_bot')
+        ->not->toContain(LOG_SECRET)
+        ->not->toContain($bot->token());
 });

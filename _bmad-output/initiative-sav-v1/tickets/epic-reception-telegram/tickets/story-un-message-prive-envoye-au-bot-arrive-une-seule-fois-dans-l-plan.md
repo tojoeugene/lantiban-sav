@@ -3,7 +3,7 @@ title: "Un message privé envoyé au bot arrive une seule fois dans l'équipe pa
 type: feature
 ticket: '2'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: b88ff79ea465ff6b33c460ce4603737aec72ab37
 route: full
 route_source: auto

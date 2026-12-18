@@ -4,6 +4,7 @@ namespace App\Domain\Telegram\Actions;
 
 use App\Domain\Telegram\Exceptions\MalformedUpdate;
 use App\Domain\Telegram\Models\TelegramParticipant;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Retrouve ou crée un participant par son identifiant numérique Telegram, et
@@ -30,7 +31,15 @@ class UpsertParticipant
             'language_code' => $this->text($user['language_code'] ?? null),
             'is_bot' => (bool) ($user['is_bot'] ?? false),
             'updated_from_telegram_at' => now(),
-        ]], ['telegram_user_id'], ['username', 'first_name', 'last_name', 'language_code', 'is_bot', 'updated_from_telegram_at']);
+        ]], ['telegram_user_id'], [
+            'username',
+            'first_name',
+            'last_name',
+            // Telegram ne fournit pas toujours la langue (Q39 §7) : l'absence ne l'efface pas.
+            'language_code' => DB::raw('COALESCE(excluded.language_code, telegram_participants.language_code)'),
+            'is_bot',
+            'updated_from_telegram_at',
+        ]);
 
         return TelegramParticipant::query()->where('telegram_user_id', $id)->firstOrFail();
     }

@@ -5,6 +5,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Telegram\Models\TelegramBot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -142,4 +143,31 @@ function postTelegramUpdate(TelegramBot $bot, array|string $body, ?string $secre
 function telegramBotWithSecret(string $secret = 'test-webhook-secret-0123456789'): TelegramBot
 {
     return TelegramBot::factory()->create(['webhook_secret' => $secret]);
+}
+
+/**
+ * Reçoit un update de `tests/Fixtures/telegram/updates/` sur le webhook du bot
+ * (file `sync` : traité avant le retour). `$tweak` modifie le tableau décodé
+ * avant l'envoi, pour varier une fixture sans en ajouter une presque
+ * identique.
+ *
+ * @param  (Closure(array<string, mixed>): array<string, mixed>)|null  $tweak
+ */
+function receiveTelegramUpdate(TelegramBot $bot, string $fixture, ?Closure $tweak = null, string $secret = 'test-webhook-secret-0123456789'): void
+{
+    $update = telegramUpdate($fixture);
+
+    postTelegramUpdate($bot, $tweak === null ? $update : $tweak($update), $secret)->assertOk();
+}
+
+/**
+ * Fait tourner le vrai worker 3 fois (file `database`), en avançant l'horloge
+ * au-delà du délai entre deux tentatives.
+ */
+function runWorkerThreeTimes(): void
+{
+    for ($run = 0; $run < 3; $run++) {
+        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
+        test()->travel(1)->minutes();
+    }
 }

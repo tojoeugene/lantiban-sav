@@ -222,8 +222,9 @@ flowchart TD
 - **Binds:** E02, E03
 - **Prevents:** un update perdu, traité deux fois ou traité différemment entre le webhook et `telegram:poll`.
 - **Rule:** Le webhook et `telegram:poll` appellent la même action `IngestUpdate`. Le contrôleur du webhook vérifie le secret (`X-Telegram-Bot-Api-Secret-Token`, comparaison `hash_equals`) avant de l'appeler ; `telegram:poll` ne passe pas par cette vérification, puisqu'il lit `getUpdates` directement. L'action insère dans `telegram_updates` avec `ON CONFLICT (telegram_bot_id, update_id) DO NOTHING`, puis lance `ProcessUpdate` seulement si la ligne est nouvelle. Le webhook répond 200 sans attendre le traitement.
-- **Rule:** `ProcessUpdate` (`app/Jobs/Telegram/`, point d'entrée comme les contrôleurs : il appelle les actions de Telegram et de Messages) tourne sous un verrou Redis par chat (`Cache::lock("telegram:chat:{bot}:{chat}")->block()`, et non `WithoutOverlapping`, qui relâche le job à chaque contention et consomme une des 3 tentatives, Q38) et écrit par upsert sur les clés uniques de docs/04. Le compteur de non lus s'incrémente en SQL (`unread_count + 1`).
+- **Rule:** `ProcessUpdate` (`app/Jobs/Telegram/`, point d'entrée comme les contrôleurs : il appelle les actions de Telegram, de Conversations (`RecordTopicName`) et de Messages) tourne sous un verrou Redis par chat (`Cache::lock("telegram:chat:{bot}:{chat}")->block()`, et non `WithoutOverlapping`, qui relâche le job à chaque contention et consomme une des 3 tentatives, Q38) et écrit par upsert sur les clés uniques de docs/04. Le compteur de non lus s'incrémente en SQL (`unread_count + 1`).
 - **Rule:** IF le traitement échoue 3 fois, THEN l'update passe en `failed` avec `error_message` et reste en base. Un type d'update hors V1 passe en `ignored`.
+- **Rule:** WHEN un update est un message de service, un `my_chat_member` ou un `chat_member`, `ProcessUpdate` met à jour seulement le chat, ses membres (`telegram_chat_members`) ou le nom du sujet (`conversations.topic_name`), sans créer de message ni changer les non-lus (Q34, Q36, Q39). La conversation d'un sujet est celle de (`telegram_chat_id`, `message_thread_id`) seulement si le chat est un forum et le message `is_topic_message` (Q39).
 - **Rule:** WHEN un message modifié arrive pour un message inconnu, `ProcessUpdate` enregistre le message avec sa date de modification. (Proposition : R13 ne couvre pas ce cas ; à trancher au plan d'E02, voir Open questions.)
 
 ### AD-10 — Identifiants : entiers en base et dans les URL
@@ -400,7 +401,7 @@ Contrats partagés entre epics. Aucun fichier n'existe encore : chaque contrat n
 | Colonnes exactes, index et migrations de chaque table | epic qui crée la table (`arch-epic` ou plan de story) | Au plan de la première story de l'epic |
 | Pagination des listes (curseur ou pages) | E03 | Liste des conversations |
 | Méthodes Telegram de chaque type de fichier envoyé | E03 | Story des pièces jointes |
-| Traitement des sujets (forum topics) au-delà de `message_thread_id` | E02 | Fixtures du groupe à sujets |
+| Traitement des sujets (forum topics) au-delà de `message_thread_id` | E02 | Tranché au plan de la story 2.3 : `is_topic_message`, `topic_name` (Q36, Q39) |
 | Stockage des notifications (table de Laravel ou modèle propre conforme à docs/04) | E05 | Story des notifications |
 | Analyse des mentions et entités Telegram (R18) | E05 | Story des mentions |
 | Fournisseur et rétention des sauvegardes externes | E06 | Avant la mise en production |

@@ -5,6 +5,7 @@ use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Enums\UpdateStatus;
 use App\Domain\Telegram\Models\TelegramChat;
+use App\Domain\Telegram\Models\TelegramChatMember;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Telegram\Models\TelegramUpdate;
 use App\Jobs\Telegram\ProcessUpdate;
@@ -14,22 +15,11 @@ use Illuminate\Support\Facades\Event;
 
 const PU_SECRET = 'process-update-secret-0123456789';
 
-/**
- * Pose un update puis fait tourner le vrai worker 3 fois (file `database`), en
- * avançant l'horloge au-delà du délai entre deux tentatives.
- */
-function runWorkerThreeTimes(): void
-{
-    for ($run = 0; $run < 3; $run++) {
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
-        test()->travel(1)->minutes();
-    }
-}
-
 function assertNothingStoredFromAnUpdate(): void
 {
     expect(TelegramParticipant::query()->count())->toBe(0)
         ->and(TelegramChat::query()->count())->toBe(0)
+        ->and(TelegramChatMember::query()->count())->toBe(0)
         ->and(Conversation::query()->count())->toBe(0)
         ->and(Message::query()->count())->toBe(0);
 }
@@ -43,7 +33,7 @@ it('marks a message from a channel as ignored without chat or conversation', fun
     expect($update->status)->toBe(UpdateStatus::Ignored)
         ->and($update->processed_at)->not->toBeNull();
     assertNothingStoredFromAnUpdate();
-})->with(['channel_post', 'edited_channel_post', 'callback_query', 'group_text', 'edited_message']);
+})->with(['channel_post', 'edited_channel_post', 'callback_query', 'my_chat_member_channel', 'edited_message']);
 
 it('stores the update type of each fixture', function (string $fixture, string $type) {
     $bot = telegramBotWithSecret(PU_SECRET);
@@ -57,6 +47,8 @@ it('stores the update type of each fixture', function (string $fixture, string $
     ['callback_query', 'callback_query'],
     ['edited_message', 'edited_message'],
     ['private_text', 'message'],
+    ['my_chat_member_channel', 'my_chat_member'],
+    ['chat_member_promoted', 'chat_member'],
 ]);
 
 it('marks an unknown update type as ignored', function () {
@@ -138,4 +130,31 @@ it('processes an update normally through the real worker', function () {
     expect(TelegramUpdate::query()->sole()->status)->toBe(UpdateStatus::Processed)
         ->and(Message::query()->count())->toBe(1)
         ->and(DB::table('failed_jobs')->count())->toBe(0);
+});
+
+it('processes the 2.2 group fixture as a group message instead of ignoring it', function () {
+    $bot = telegramBotWithSecret(PU_SECRET);
+
+    postTelegramUpdate($bot, telegramUpdate('group_text'), PU_SECRET)->assertOk();
+
+    $update = TelegramUpdate::query()->sole();
+    $conversation = Conversation::query()->sole();
+    expect($update->status)->toBe(UpdateStatus::Processed)
+        ->and($conversation->chat->telegram_chat_id)->toBe(-1001000000001)
+        ->and($conversation->messages()->count())->toBe(1);
+});
+
+it('fails a group update that lacks its author after 3 attempts and stores nothing', function () {
+    config(['queue.default' => 'database']);
+    $bot = telegramBotWithSecret(PU_SECRET);
+    $update = telegramUpdate('group_text_revendeurs');
+    unset($update['message']['from']);
+    postTelegramUpdate($bot, $update, PU_SECRET)->assertOk();
+
+    runWorkerThreeTimes();
+
+    $row = TelegramUpdate::query()->sole();
+    expect($row->status)->toBe(UpdateStatus::Failed)
+        ->and($row->error_message)->toBe('MalformedUpdate: message.from missing');
+    assertNothingStoredFromAnUpdate();
 });

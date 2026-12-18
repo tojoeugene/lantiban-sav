@@ -98,6 +98,26 @@ export const ChatTypeLabels: Record<ChatType, string> = {
     'channel': 'Canal',
 };
 
+export const ChatMemberStatus = {
+    Creator: 'creator',
+    Administrator: 'administrator',
+    Member: 'member',
+    Restricted: 'restricted',
+    Left: 'left',
+    Kicked: 'kicked',
+} as const;
+
+export type ChatMemberStatus = (typeof ChatMemberStatus)[keyof typeof ChatMemberStatus];
+
+export const ChatMemberStatusLabels: Record<ChatMemberStatus, string> = {
+    'creator': 'Propriétaire',
+    'administrator': 'Administrateur',
+    'member': 'Membre',
+    'restricted': 'Restreint',
+    'left': 'Parti',
+    'kicked': 'Exclu',
+};
+
 export const ConversationStatus = {
     Open: 'open',
     Closed: 'closed',

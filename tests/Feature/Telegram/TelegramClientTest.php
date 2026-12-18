@@ -45,7 +45,8 @@ it('sends the webhook address and the secret', function () {
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/setWebhook')
         && $request['url'] === 'https://sav.example.test/webhooks/telegram/1'
-        && $request['secret_token'] === 'secret-value');
+        && $request['secret_token'] === 'secret-value'
+        && $request['allowed_updates'] === ['message', 'edited_message', 'my_chat_member', 'chat_member']);
 });
 
 it('returns the webhook info', function () {
@@ -152,7 +153,8 @@ it('asks for the updates after the offset with a long-polling timeout', function
         ->and($updates[0]['update_id'])->toBe(900000001);
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/getUpdates'
         && $request['offset'] === 900000001
-        && $request['timeout'] === 25);
+        && $request['timeout'] === 25
+        && $request['allowed_updates'] === ['message', 'edited_message', 'my_chat_member', 'chat_member']);
 });
 
 it('omits the offset of getUpdates when there is none', function () {

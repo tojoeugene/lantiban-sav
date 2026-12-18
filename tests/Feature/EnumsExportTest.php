@@ -7,6 +7,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Telegram\Enums\BotStatus;
+use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Enums\UpdateStatus;
 
@@ -75,4 +76,17 @@ it('exports the inbound enums with their French labels', function () {
         }
     }
     expect($generated)->toContain('export const MessageDirection', 'export const ConversationPriority');
+});
+
+it('exports ChatMemberStatus with its six French labels', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    expect(array_map(fn ($case) => $case->label(), ChatMemberStatus::cases()))
+        ->toBe(['Propriétaire', 'Administrateur', 'Membre', 'Restreint', 'Parti', 'Exclu'])
+        ->and(in_array(ChatMemberStatus::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and($generated)->toContain('export const ChatMemberStatus');
+
+    foreach (ChatMemberStatus::cases() as $case) {
+        expect($generated)->toContain("'{$case->value}': '{$case->label()}'");
+    }
 });

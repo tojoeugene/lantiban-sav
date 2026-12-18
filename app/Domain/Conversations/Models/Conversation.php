@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property int $telegram_chat_id
  * @property int|null $telegram_message_thread_id
+ * @property string|null $topic_name
  * @property int|null $team_id
  * @property int|null $assigned_user_id
  * @property ConversationStatus $status

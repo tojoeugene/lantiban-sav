@@ -91,7 +91,7 @@ Les permissions de chaque rôle ne sont pas stockées en base en V1. Elles sont 
 - username nullable
 - first_name nullable
 - last_name nullable
-- language_code nullable
+- language_code nullable : conservé quand un update ne le fournit pas (Q39)
 - is_bot
 - updated_from_telegram_at nullable
 - timestamps
@@ -100,10 +100,12 @@ Les permissions de chaque rôle ne sont pas stockées en base en V1. Elles sont 
 - id
 - telegram_chat_id
 - telegram_participant_id
-- status nullable
-- joined_at nullable
-- left_at nullable
+- status nullable : statut Telegram, creator, administrator, member, restricted, left, kicked (Q34, Q39)
+- joined_at nullable : date Telegram de l'arrivée vue par l'application ; vide si le membre a été vu en écrivant (Q39)
+- left_at nullable : date Telegram du départ ou de l'exclusion ; vide tant que le membre est présent (Q34, Q39)
 - contrainte unique telegram_chat_id + telegram_participant_id
+
+Le bot est un participant (`is_bot`) : sa présence dans un chat est sa ligne de `telegram_chat_members`, tenue à jour par les updates `my_chat_member` ; les autres membres le sont par les messages qu'ils écrivent, les messages de service d'arrivée et de départ et les updates `chat_member`, que Telegram ne livre que pour les chats où le bot est administrateur. Un message de service d'arrivée donne `member`, un message de départ `left` ; leur auteur n'est pas enregistré comme membre ; un événement plus ancien que la date enregistrée ne change rien, et à date égale un message de service ne remplace pas un `my_chat_member` ou `chat_member` (Q34, Q39).
 
 ### Clients
 
@@ -129,7 +131,8 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 **conversations**
 - id
 - telegram_chat_id
-- telegram_message_thread_id nullable
+- telegram_message_thread_id nullable : sujet d'un groupe à sujets ; vide pour une discussion privée, un groupe sans sujets et le sujet « Général » (Q38, Q39)
+- topic_name nullable : nom du sujet, quand Telegram le fournit (Q36, Q39)
 - team_id nullable
 - assigned_user_id nullable
 - status : open, closed (R25)
