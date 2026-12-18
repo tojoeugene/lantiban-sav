@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // INV-5 : les dates sont lues et écrites en UTC, quel que soit le serveur.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [

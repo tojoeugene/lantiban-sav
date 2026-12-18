@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Webhooks Telegram : hors du groupe `web` (ni session, ni CSRF).
+            Route::middleware([])->group(base_path('routes/webhooks.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance']);
@@ -31,8 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Le token d'un bot ne doit jamais revenir dans l'ancienne saisie de la session (INV-4).
         $exceptions->dontFlash(['token']);
 
+        // Le webhook répond toujours en JSON : la page d'erreur HTML du mode debug
+        // afficherait les en-têtes (secret) et le corps de l'update (INV-4).
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request, Throwable $e) => $request->is('api/*', 'webhooks/*') || $request->expectsJson(),
         );
 
         // Accès refusé (R17, F10) : une requête Inertia d'un utilisateur connecté

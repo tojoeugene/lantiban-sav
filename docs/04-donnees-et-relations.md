@@ -142,11 +142,12 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 **messages**
 - id
 - conversation_id
+- telegram_chat_id : chat Telegram de la conversation, porte l'unicité du message dans son chat (Q38)
 - telegram_message_id nullable
 - sender_participant_id nullable
 - sender_user_id nullable
 - direction : incoming, outgoing, internal
-- message_type
+- message_type : `text` ; `unsupported` pour un message sans texte tant que les types ne sont pas définis (Q38)
 - content nullable
 - reply_to_message_id nullable
 - telegram_date nullable
@@ -156,7 +157,7 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - error_message nullable
 - raw_payload JSONB nullable
 - timestamps
-- contrainte d'unicité adaptée pour les messages Telegram d'un même chat
+- contrainte unique telegram_chat_id + telegram_message_id (Q38) ; les valeurs nulles restent distinctes : notes internes et réponses en attente
 
 Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram. Les réponses rédigées par les agents ont sender_user_id renseigné.
 

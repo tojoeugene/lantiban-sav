@@ -34,7 +34,7 @@ class TelegramBot extends Model
     /** @use HasFactory<TelegramBotFactory> */
     use HasFactory;
 
-    /** Chemin public du webhook (la route arrive avec la story 2.2). */
+    /** Chemin public du webhook (route `webhooks.telegram`). */
     public const WEBHOOK_PATH = 'webhooks/telegram';
 
     /**
