@@ -131,6 +131,8 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Redémarrage d'un worker pendant un envoi : le message passe en échec « Envoi incertain », sans second appel à Telegram (Q27).
 - Deux réponses enregistrées coup sur coup dans un même chat partent dans cet ordre (Q28).
 - Vérifier qu'une note interne ne déclenche aucun appel Telegram.
+- « Réessayer » sur une réponse en échec : le même message repart, sans doublon (Q41).
+- Réponse à un message que Telegram ne trouve plus : envoyée sans citation (Q41).
 
 ### Conversations
 - Affichage chronologique.
@@ -175,6 +177,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Fichier reçu de plus de 20 Mo : mention affichée, conversation non bloquée.
 - Fichier envoyé de plus de 20 Mo : refusé avec un message clair.
 - Type de fichier non pris en charge.
+- Aperçu d'une image servi en ligne seulement à un utilisateur autorisé ; récupération en échec affichée sans bloquer la conversation (Q42).
 
 ## 3. Tests techniques obligatoires
 

@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.11 — 18 décembre 2026 (Q40 issue de la story 2.4, à confirmer)
+> Version : 1.12 — 18 décembre 2026 (Q41 à Q43 issues du découpage du Lot 3, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -77,6 +77,9 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q38 | Messages privés entrants : clé de message, messages sans texte, fil | Lot 2 (F04) | Secondaire |
 | Q39 | Groupes : sujet d'un message, membres du chat, messages de service | Lot 2 (F05) | Secondaire |
 | Q40 | Types de message, fichiers reçus et modifications | Lot 2 (F04, R13) | Secondaire |
+| Q41 | Réponses : relance, refus de Telegram, message cité, conversation fermée | Lot 3 (F07, R10, R14, R25) | Secondaire |
+| Q42 | Pièces jointes : aperçu, échec de récupération et envoi | Lot 3 (F19, R19, R29) | Secondaire |
+| Q43 | Liste et détail des conversations : tri, pagination, compteurs, nom affiché | Lot 3 (F06, R27) | Secondaire |
 
 ---
 
@@ -607,3 +610,58 @@ Relevées le 18 décembre 2026 pendant le plan de la story « Les messages modif
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q40), dans docs/01 (F04, F19), docs/02 (R13, R29), docs/04 (`messages`, `attachments`), docs/05 §4 et docs/06 §2, et suivie par la story 2.4. Elle reste à confirmer.
+
+## Questions issues du découpage du Lot 3
+
+Relevées le 18 décembre 2026 pendant le découpage de l'epic « Conversations » en stories (`_bmad-output/initiative-sav-v1/tickets/epic-conversations/`). En attendant la décision, les stories suivent la recommandation.
+
+### Q41 — Réponses : relance, refus de Telegram, message cité, conversation fermée
+
+**Constat :** F07, R10 et Q27 fixent les statuts d'une réponse, mais pas ce que fait « Réessayer » (même message ou nouveau message, qui peut relancer), ni le texte de « l'indication exploitable » quand Telegram refuse l'envoi (Telegram répond en anglais). Telegram refuse aussi un texte de plus de 4 096 caractères, et une réponse à un message qu'il ne trouve plus. Enfin, R25 ne dit pas si une réponse ou une note rouvre une conversation fermée, ni docs/04 si une réponse change la date du dernier message.
+
+**Recommandation :**
+1. « Réessayer » remet le même message en `pending` : la date de tentative (`send_attempted_at`) et l'erreur sont effacées ; le texte, l'auteur et la date d'enregistrement ne changent pas. Le message repart par la file d'envoi du chat. Tout utilisateur qui peut répondre dans la conversation peut relancer ; la relance est inscrite à l'historique (F18).
+2. Un refus de Telegram s'affiche en français sous le message : bot bloqué par la personne ou retiré du groupe (erreur 403) : « Le bot ne peut plus écrire dans cette discussion. » ; discussion introuvable : « Discussion introuvable sur Telegram. » ; tout autre refus : « Telegram a refusé l'envoi : » suivi de la description donnée par Telegram. `error_message` garde la description d'origine.
+3. Une réponse vide ou de plus de 4 096 caractères est refusée avant tout enregistrement, avec un message sous le champ ; aucun découpage automatique.
+4. L'agent peut répondre à un message précis de la conversation s'il porte un identifiant Telegram (message entrant ou réponse envoyée). Si Telegram ne trouve plus ce message, la réponse part sans citation ; le lien reste enregistré dans l'application (R14).
+5. Une réponse ou une note dans une conversation fermée ne la rouvre pas : seul un message entrant la rouvre (R25) ; l'agent peut la rouvrir lui-même.
+6. Une réponse remet les non-lus à zéro (R27) et met la date du dernier message à sa date d'enregistrement. Une note ne change ni les non-lus, ni la date du dernier message, ni le statut.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q41), dans docs/01 (F07), docs/02 (R10, R14, R25, R27), docs/04 (`conversations.last_message_at`, `messages.error_message`), docs/05 §5 et docs/06 §2, et suivie par les stories 3.2 et 3.3. Elle reste à confirmer.
+
+### Q42 — Pièces jointes : aperçu, échec de récupération et envoi
+
+**Constat :** F19 et R29 fixent la limite de 20 Mo et les familles de types envoyables, sans liste exacte. La maquette montre un aperçu des images dans le fil, alors que le socle (AD-13) sert toujours le fichier en téléchargement. Aucune règle ne dit ce qui s'affiche quand la récupération d'un fichier échoue (statut `failed`), combien de fichiers porte une réponse, ce que devient le texte saisi avec un fichier, comment le fichier part (photo ou document), si une note interne peut porter un fichier, ni comment afficher un message sans texte ni fichier (position, contact, sondage, contenu non pris en charge).
+
+**Recommandation :**
+1. Les images JPEG, PNG, WebP et GIF, reçues ou envoyées, s'affichent en aperçu dans le fil, servies par la même route contrôlée que le téléchargement (affichage en ligne pour ces seuls types). Tout autre fichier s'affiche en carte (nom, type, taille) avec « Télécharger ». Aucune URL publique (R19).
+2. La récupération d'un fichier reçu est tentée 3 fois au plus ; ensuite la pièce jointe passe `failed` et la carte affiche « Le fichier n'a pas pu être récupéré. », sans bloquer la conversation et sans relance manuelle en V1. Un fichier annoncé à plus de 20 Mo passe `too_large` sans téléchargement (R29).
+3. Types envoyables, vérifiés sur le contenu du fichier et pas seulement sur son extension : images JPEG, PNG, WebP et GIF ; PDF ; documents Word, Excel, PowerPoint et OpenDocument, texte et CSV ; audio MP3, M4A et OGG ; vidéo MP4 et MOV. Tout autre type est refusé avant l'envoi avec « Ce type de fichier n'est pas accepté. » ; au-delà de 20 Mo, avec « Le fichier dépasse 20 Mo. »
+4. Une réponse porte au plus un fichier. Le texte saisi devient sa légende, limitée à 1 024 caractères (limite de Telegram). Les images JPEG, PNG et WebP de 10 Mo au plus partent comme photo ; tout autre fichier part comme document, avec son nom d'origine.
+5. Un fichier envoyé est stocké sur le disque privé comme un fichier reçu et reste téléchargeable sous les mêmes droits.
+6. Une note interne ne porte pas de fichier en V1.
+7. Un message sans texte ni fichier affiche son type en toutes lettres (« Position », « Lieu », « Contact », « Sondage », « Dé ») avec « À consulter dans Telegram » ; un message de type `unsupported` affiche « Contenu non pris en charge. À consulter dans Telegram. » L'application n'extrait pas en V1 le détail de ces contenus.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q42), dans docs/01 (F19), docs/02 (R19, R29), docs/03 §3.2, docs/04 (`attachments`), docs/05 §10, docs/06 §2 et le socle d'architecture (AD-13), et suivie par les stories 3.1, 3.4 et 3.5. Elle reste à confirmer.
+
+### Q43 — Liste et détail des conversations : tri, pagination, compteurs, nom affiché
+
+**Constat :** docs/03 §3 dit quoi afficher dans la liste et le détail, sans fixer ce qu'est le « dernier message » (une note compte-t-elle ?), ni la pagination de l'historique d'une longue conversation (EXPERIENCE.md interdit le défilement infini), ni le compteur de l'entrée « Conversations » de la navigation, ni le nom affiché d'un participant sans nom ou d'un groupe sans titre. Q36 renvoie à l'epic Conversations le nom de repli d'un sujet inconnu. Enfin, R27 remet les non-lus à zéro quand « un utilisateur autorisé » ouvre la conversation, sans dire si un observateur compte.
+
+**Recommandation :**
+1. Le dernier message d'une conversation est son dernier message entrant ou sa dernière réponse ; une note ne compte pas (Q41). La liste est triée par date du dernier message, la plus récente en tête ; à date égale, les conversations avec non-lus d'abord (EXPERIENCE.md). Elle affiche 50 lignes par page.
+2. Le détail affiche les 50 derniers messages, notes comprises ; « Afficher les messages précédents » charge les 50 d'avant.
+3. L'entrée « Conversations » de la navigation affiche le nombre de conversations ouvertes du périmètre de l'utilisateur, comme la maquette.
+4. Nom affiché d'une discussion privée : prénom et nom du participant, sinon son nom d'utilisateur (`@…`), sinon « Participant » suivi de son identifiant Telegram. Nom d'un groupe : titre du chat, sinon « Groupe » suivi de son identifiant Telegram. Un sujet dont le nom est inconnu s'affiche « Sujet n° » suivi de son identifiant de sujet (Q36).
+5. Tout utilisateur qui peut voir la conversation remet ses non-lus à zéro en l'ouvrant, observateur compris (lecture littérale de R27 et Q12).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q43), dans docs/01 (F06), docs/02 (R27), docs/03 §3.1 et §3.2 et docs/04 (`conversations`), et suivie par la story 3.1. Elle reste à confirmer.

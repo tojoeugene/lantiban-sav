@@ -48,6 +48,8 @@ Filtres indispensables :
 - Agent responsable.
 - Conversations non affectées.
 
+Le dernier message est le dernier message entrant ou la dernière réponse, jamais une note. La liste est triée par date du dernier message, la plus récente en tête, les conversations avec non-lus d'abord à date égale, et affiche 50 lignes par page. Nom affiché : prénom et nom du participant, sinon `@nom d'utilisateur`, sinon « Participant » et son identifiant Telegram ; titre du groupe, sinon « Groupe » et son identifiant Telegram. L'entrée « Conversations » de la navigation affiche le nombre de conversations ouvertes du périmètre (Q43).
+
 ### 3.2 Détail
 Afficher :
 - En-tête avec le nom du contact ou du groupe.
@@ -64,7 +66,9 @@ Afficher :
 - Panneau de contexte : participant ou membres du groupe, client lié, tickets de cette conversation, historique.
 - Tags internes.
 
-Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents.
+Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents. Un sujet dont le nom est inconnu s'affiche « Sujet n° » et son identifiant de sujet (Q36, Q43).
+
+Le fil affiche les 50 derniers messages ; « Afficher les messages précédents » charge les 50 d'avant (Q43). Les images s'affichent en aperçu, les autres fichiers en carte avec « Télécharger » ; un fichier non récupéré affiche « Le fichier n'a pas pu être récupéré. ». Un message sans texte ni fichier affiche son type (« Position », « Contact »…) avec « À consulter dans Telegram » (Q42).
 
 ## 4. Tickets
 

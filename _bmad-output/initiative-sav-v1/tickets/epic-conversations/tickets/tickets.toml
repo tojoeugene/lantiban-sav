@@ -1,0 +1,94 @@
+# Stories of epic-conversations (Lot 3), in build order. One code lane: S1 → S2 → S3 → S4 → S5 → S6.
+
+[[entry]]
+id = 1
+type = "story"
+title = "L'agent retrouve ses conversations privées et de groupe et lit chaque fil dans l'ordre"
+description = "L'agent voit dans une seule liste filtrable les conversations privées et de groupe de son périmètre, en ouvre une et lit ses messages du plus ancien au plus récent ; l'ouverture remet les non-lus à zéro. Les scopes de périmètre des conversations et des messages (AD-2) naissent ici."
+verify = "Avec des conversations de deux équipes, un agent de l'équipe Support voit seulement les siennes, filtre les groupes, ouvre un groupe à sujets et lit les messages dans l'ordre avec auteur et date ; les non-lus passent à zéro ; l'URL d'une conversation d'une autre équipe répond 404 et un intervenant reçoit 403."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11", "E03-REQ-12", "E03-REQ-13", "E03-REQ-14", "E03-REQ-15", "E03-REQ-16", "E03-REQ-17"]
+invariants = ["INV-1", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/conversations)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-10, AD-11)", "spec — docs/07-questions-ouvertes.md, Q36 et Q43"]
+after = ["2.4"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "La réponse de l'agent part par Telegram et son statut dit si elle est arrivée"
+description = "L'agent écrit une réponse, éventuellement à un message précis ; elle reste en attente jusqu'à la réponse de Telegram, puis passe à envoyée ou en échec avec une indication en français et un bouton « Réessayer ». La file d'envoi par chat (AD-8) et l'historique des actions (AD-12) naissent ici."
+verify = "Le test envoie deux réponses coup sur coup avec le faux Telegram : elles partent dans l'ordre et passent « Envoyé » ; un refus 403 affiche « Le bot ne peut plus écrire dans cette discussion. » puis « Réessayer » renvoie le même message ; un 429 attend `retry_after` ; un envoi déjà tenté passe « Envoi incertain » sans second appel ; un observateur reçoit 403."
+covers = ["E03-REQ-18", "E03-REQ-19", "E03-REQ-20", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23", "E03-REQ-24", "E03-REQ-25", "E03-REQ-26", "E03-REQ-27", "E03-REQ-28", "E03-REQ-29", "E03-REQ-30", "E03-REQ-31", "E03-REQ-32", "E03-REQ-33"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/05-architecture-et-deploiement.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#key-flows", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-4, AD-6, AD-7, AD-8, AD-12)", "spec — docs/05-architecture-et-deploiement.md, section 5 Traitement des messages sortants", "spec — docs/07-questions-ouvertes.md, Q27 et Q41"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "L'agent ajoute des notes internes jamais envoyées et ferme, rouvre ou priorise la conversation"
+description = "Dans le composeur, l'onglet « Note interne » ajoute une note visible seulement dans l'application, jamais transmise à Telegram ; l'en-tête du fil permet de fermer, rouvrir et changer la priorité de la conversation (R25)."
+verify = "Le test ajoute une note avec le faux Telegram en mode strict : la note apparaît « Note interne · jamais envoyée au client », aucun job ni appel Telegram, non-lus et statut inchangés ; l'agent ferme puis rouvre la conversation et met la priorité à « Urgente » ; un observateur reçoit 403 sur chaque action."
+covers = ["E03-REQ-34", "E03-REQ-35", "E03-REQ-36", "E03-REQ-37", "E03-REQ-38", "E03-REQ-39", "E03-REQ-40", "E03-REQ-41", "E03-REQ-42"]
+invariants = ["INV-1", "INV-2", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#voice-and-tone", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-4, AD-8, AD-11, AD-12)", "spec — docs/07-questions-ouvertes.md, Q01 et Q41"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Les fichiers reçus s'affichent dans le fil et se téléchargent seulement par les utilisateurs autorisés"
+description = "Chaque pièce jointe reçue en attente est récupérée en arrière-plan sur un disque privé, puis affichée dans le fil en aperçu ou en carte ; un fichier trop volumineux ou non récupéré l'indique sans bloquer la conversation, et le téléchargement vérifie les droits."
+verify = "Le test traite une photo et un document en attente avec le faux Telegram : fichiers stockés hors du dossier public, aperçu de la photo, carte du document ; un fichier de 25 Mo affiche « Fichier trop volumineux pour être récupéré (limite 20 Mo). » sans appel à `getFile` ; un agent d'une autre équipe reçoit 404 sur le téléchargement."
+covers = ["E03-REQ-43", "E03-REQ-44", "E03-REQ-45", "E03-REQ-46", "E03-REQ-47", "E03-REQ-48", "E03-REQ-49"]
+invariants = ["INV-1", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-6, AD-7, AD-13)", "spec — docs/02-regles-metier.md, sections R19 et R29", "spec — docs/07-questions-ouvertes.md, Q10 et Q42"]
+after = [3]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "L'agent joint un fichier à sa réponse, dans les limites de taille et de type"
+description = "Le bouton « Joindre » ajoute un fichier à la réponse, refusé sur-le-champ au-delà de 20 Mo ou hors des types autorisés ; le fichier part par la même file d'envoi, avec le texte comme légende, et reste conservé en privé."
+verify = "Le test joint un PDF et une image JPEG avec le faux Telegram : l'image part comme photo, le PDF comme document, chacun « Envoyé » et téléchargeable par un agent de l'équipe ; un fichier de 21 Mo affiche « Le fichier dépasse 20 Mo. » et un exécutable « Ce type de fichier n'est pas accepté. », sans rien enregistrer."
+covers = ["E03-REQ-50", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53", "E03-REQ-54", "E03-REQ-55", "E03-REQ-56"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-6, AD-8, AD-13)", "spec — docs/02-regles-metier.md, section R29", "spec — docs/07-questions-ouvertes.md, Q10 et Q42"]
+after = [4]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Les nouveaux messages et les statuts d'envoi apparaissent en direct, seulement chez les utilisateurs autorisés"
+description = "Reverb diffuse des événements minces sur des canaux privés autorisés par le périmètre : la liste et le fil ouverts se rechargent seuls à l'arrivée d'un message, d'une note, d'un statut d'envoi ou d'un fichier ; sans connexion, l'interface se recharge toutes les 30 secondes, et un compte désactivé est déconnecté."
+verify = "Deux navigateurs, un agent Support et un agent d'une autre équipe : un message envoyé au bot de test apparaît sans rechargement chez le premier seulement ; le test refuse l'abonnement de l'intervenant et de l'autre équipe, vérifie qu'aucun événement ne contient de texte, et qu'une désactivation diffuse `SessionTerminated`."
+covers = ["E03-REQ-57", "E03-REQ-58", "E03-REQ-59", "E03-REQ-60", "E03-REQ-61", "E03-REQ-62", "E03-REQ-63", "E03-REQ-64"]
+invariants = ["INV-1", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/05-architecture-et-deploiement.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#accessibility-floor", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-4, AD-5)", "spec — docs/05-architecture-et-deploiement.md, sections 6 Temps réel et 7 Déploiement Docker Compose", "spec — docs/07-questions-ouvertes.md, Q17 et Q28"]
+after = [5]
+hitl = false
+risk = "medium"
+refine = true
+plan_checkpoint = true

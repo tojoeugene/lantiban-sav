@@ -149,6 +149,8 @@ Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai r
 
 **Ordre et reprise (Q27, Q28) :** un seul job d'envoi par chat envoie les messages `pending` dans l'ordre de leur enregistrement. Il ne lit que les messages `outgoing`. Avant l'appel, il enregistre `send_attempted_at`. Un envoi repris avec cette date déjà renseignée passe en échec « Envoi incertain » au lieu d'être renvoyé (R10). Les erreurs temporaires sont réessayées 3 fois au plus (5 s, 30 s, 120 s).
 
+**Relance et citation (Q41) :** « Réessayer » remet le même message en `pending`, efface `send_attempted_at` et l'erreur, puis relance le job du chat. Une réponse dans un sujet part dans ce sujet (`message_thread_id`). Une réponse à un message précis demande à Telegram de l'envoyer même si le message cité n'existe plus (`allow_sending_without_reply`).
+
 ## 6. Temps réel
 
 Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, réponses envoyées, changements d'affectation et notifications internes.
@@ -216,7 +218,8 @@ Ne jamais versionner le fichier `.env` de production.
 - Aucun compte par défaut : le premier administrateur se crée avec `php artisan sav:create-admin` (Q32).
 - Fermeture immédiate des sessions et des canaux temps réel d'un compte désactivé (R30).
 - Pièces jointes hors dossier public.
-- Vérification du type et de la taille des fichiers.
+- Vérification du type et de la taille des fichiers, sur leur contenu.
+- Aperçu en ligne réservé aux images JPEG, PNG, WebP et GIF, par la route contrôlée du téléchargement ; tout autre fichier est servi en téléchargement (Q42).
 - Logs sans tokens ni secrets.
 - Sauvegardes hors du VPS.
 

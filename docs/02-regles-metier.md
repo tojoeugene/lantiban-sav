@@ -50,6 +50,8 @@ Un message sortant est d'abord en attente. Il devient envoyé uniquement après 
 
 Un message n'est jamais envoyé deux fois automatiquement. Si l'application ne sait pas si un envoi interrompu a atteint Telegram, le message passe en échec avec « Envoi incertain : vérifiez dans Telegram avant de réessayer », et l'agent décide de le relancer (Q27).
 
+« Réessayer » remet le même message en attente, sans changer son texte ni son auteur ; tout utilisateur qui peut répondre dans la conversation peut relancer. Un refus de Telegram s'affiche en français (« Le bot ne peut plus écrire dans cette discussion. », « Discussion introuvable sur Telegram. », sinon « Telegram a refusé l'envoi : » et la description de Telegram), la description d'origine restant conservée. Une réponse vide ou de plus de 4 096 caractères est refusée avant enregistrement (Q41).
+
 ## R11 — Pas de doublons
 Chaque mise à jour Telegram est traitée de manière idempotente : le même identifiant de mise à jour pour un même bot ne doit pas créer plusieurs fois le même traitement.
 
@@ -63,6 +65,8 @@ La modification remplace seulement le contenu (nouveau texte ou nouvelle légend
 
 ## R14 — Réponse à un message
 Lorsqu'un message répond à un autre message, conserver le lien vers le message d'origine si celui-ci est connu.
+
+Un agent peut répondre à un message de la conversation qui porte un identifiant Telegram (message entrant ou réponse envoyée). Si Telegram ne trouve plus ce message, la réponse part sans citation et le lien reste enregistré (Q41).
 
 ## R15 — Statuts des tickets
 Les seuls statuts de ticket de la V1 sont : nouveau, ouvert, en attente, résolu et fermé.
@@ -123,6 +127,8 @@ Pour une mention Telegram, utiliser les entités et les positions de texte confo
 ## R19 — Pièces jointes privées
 Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchargement doit passer par une vérification des droits de l'utilisateur.
 
+Les images JPEG, PNG, WebP et GIF s'affichent en aperçu dans le fil, servies par la même route contrôlée ; les autres fichiers s'affichent en carte avec « Télécharger » (Q42).
+
 ## R20 — Dates
 Les dates sont enregistrées en UTC et affichées dans le fuseau horaire configuré pour l'application. La date Telegram d'origine est conservée.
 
@@ -145,20 +151,21 @@ La Bot API ne fournit pas un flux général permettant de détecter toutes les s
 ## R25 — Statut et priorité des conversations
 Les seuls statuts de conversation de la V1 sont : ouverte et fermée. Les seules priorités sont : basse, normale, haute et urgente. Une nouvelle conversation est ouverte, de priorité normale.
 
-Une conversation fermée se rouvre automatiquement à la réception d'un nouveau message entrant. Tout utilisateur qui peut répondre dans la conversation peut la fermer, la rouvrir ou changer sa priorité (Q01).
+Une conversation fermée se rouvre automatiquement à la réception d'un nouveau message entrant. Tout utilisateur qui peut répondre dans la conversation peut la fermer, la rouvrir ou changer sa priorité (Q01). Une réponse ou une note dans une conversation fermée ne la rouvre pas (Q41).
 
 ## R26 — Équipe par défaut d'un bot
 Chaque bot a une équipe par défaut. Une nouvelle conversation reçue par ce bot est rattachée à cette équipe, sans agent affecté. Elle est alors comptée comme « non affectée » (Q02).
 
 ## R27 — Compteur de messages non lus
-Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12).
+Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12). Tout utilisateur qui peut voir la conversation compte, observateur compris ; une note ne change pas le compteur (Q41, Q43).
 
 ## R28 — Numéro de ticket
 Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13).
 
 ## R29 — Pièces jointes : tailles et types
 - Fichiers reçus : chaque message portant un fichier reçoit une pièce jointe au statut `pending` avec la référence Telegram du fichier (une photo : sa plus grande taille) (Q40) ; téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
-- Fichiers envoyés par les agents : 20 Mo maximum. Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants (Q10).
+- Fichiers envoyés par les agents : 20 Mo maximum. Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants (Q10) ; liste exacte, vérifiée sur le contenu du fichier : JPEG, PNG, WebP, GIF, PDF, Word, Excel, PowerPoint, OpenDocument, texte, CSV, MP3, M4A, OGG, MP4 et MOV. Une réponse porte au plus un fichier ; le texte saisi devient sa légende (1 024 caractères au plus) ; les images JPEG, PNG et WebP de 10 Mo au plus partent comme photo, les autres fichiers comme document. Le fichier envoyé est stocké en privé comme un fichier reçu. Une note interne ne porte pas de fichier (Q42).
+- Récupération d'un fichier reçu : 3 tentatives au plus, puis statut `failed` et la mention « Le fichier n'a pas pu être récupéré. », sans bloquer la conversation (Q42).
 
 ## R30 — Désactivation d'un compte
 La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).
