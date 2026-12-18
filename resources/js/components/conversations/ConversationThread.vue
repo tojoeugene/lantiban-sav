@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import { CircleAlert, PanelRight } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
+import ConversationActions from '@/components/conversations/ConversationActions.vue';
 import MessageBubble from '@/components/conversations/MessageBubble.vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import ReplyComposer from '@/components/conversations/ReplyComposer.vue';
@@ -11,6 +12,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
 import { failedReplyCount, failureBannerText, showFailureBanner } from '@/lib/sendStatus';
+import type { ComposerMode } from '@/lib/composer';
 import { groupByDay } from '@/lib/thread';
 import { retry } from '@/routes/conversations/replies';
 import type {
@@ -20,8 +22,8 @@ import type {
 } from '@/types';
 import { ConversationKindLabels } from '@/types/enums.generated';
 
-// Fil d'une conversation, du plus ancien au plus récent, avec le composeur de
-// réponse pour qui peut répondre (F07). Le statut d'envoi se met à jour au
+// Fil d'une conversation, du plus ancien au plus récent, avec le composeur
+// (réponse et note interne) pour qui peut répondre ou noter (F07, F08). Le statut d'envoi se met à jour au
 // rechargement : le temps réel arrive avec la story 3.6.
 const props = defineProps<{
     conversation: ConversationDetail;
@@ -68,7 +70,7 @@ watch(
 
 function quote(message: ThreadMessage): void {
     quoted.value = message;
-    void nextTick(() => composer.value?.focus());
+    void nextTick(() => composer.value?.focus('reply'));
 }
 
 // « Réessayer » remet la même réponse en attente ; une réponse qui n'est plus
@@ -93,7 +95,7 @@ function retryReply(message: ThreadMessage): void {
 }
 
 defineExpose({
-    focusComposer: () => composer.value?.focus(),
+    focusComposer: (mode?: ComposerMode) => composer.value?.focus(mode),
 });
 
 // « Afficher les messages précédents » : recharge le seul fil avec un bloc de
@@ -201,6 +203,11 @@ function initials(title: string): string {
                 <span v-else class="font-medium text-warning">
                     · Non affectée
                 </span>
+                <ConversationActions
+                    v-if="conversation.can.update"
+                    :key="conversation.id"
+                    :conversation="conversation"
+                />
             </div>
         </header>
 
@@ -266,10 +273,11 @@ function initials(title: string): string {
         </div>
 
         <ReplyComposer
-            v-if="conversation.can.reply"
+            v-if="conversation.can.reply || conversation.can.addNote"
             ref="composer"
             :key="conversation.id"
             :conversation="conversation"
+            :can="conversation.can"
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"

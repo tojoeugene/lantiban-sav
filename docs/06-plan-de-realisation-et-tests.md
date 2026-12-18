@@ -131,6 +131,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Redémarrage d'un worker pendant un envoi : le message passe en échec « Envoi incertain », sans second appel à Telegram (Q27).
 - Deux réponses enregistrées coup sur coup dans un même chat partent dans cet ordre (Q28).
 - Vérifier qu'une note interne ne déclenche aucun appel Telegram.
+- Chat où notes et réponses se mêlent : seules les réponses atteignent Telegram, les notes restent sans statut d'envoi (Q46).
 - « Réessayer » sur une réponse en échec : le même message repart, sans doublon (Q41).
 - Réponse à un message que Telegram ne trouve plus : envoyée sans citation (Q41).
 - Erreur 5xx quatre fois : 3 nouvelles tentatives (5 s, 30 s, 120 s), puis échec « Telegram ne répond pas. Réessayez plus tard. » ; délai de réponse dépassé : « Envoi incertain », sans second appel (Q45).
@@ -143,6 +144,8 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Refus d'une affectation incohérente.
 - Historique d'affectation d'une conversation.
 - Fermeture, réouverture et changement de priorité.
+- Note interne : enregistrée avec son auteur, non-lus, date du dernier message et statut inchangés ; note vide refusée (Q41, Q46).
+- Statut ou priorité déjà en place : rien ne change, aucune ligne d'historique ; valeur inconnue refusée (Q46).
 - Compteur de non lus : augmente à la réception, revient à zéro à l'ouverture ou à la réponse.
 - Consultation par un utilisateur non autorisé.
 

@@ -294,3 +294,54 @@ function storeReply(Conversation $conversation, array $data = ['content' => 'Bon
 {
     return test()->post(route('conversations.replies.store', $conversation), $data);
 }
+
+/**
+ * Comptes qui peuvent ajouter une note à S-open (302) et ceux qui ne le
+ * peuvent pas (403), selon R17. Séparé de `reply roles` : une ligne de la
+ * matrice peut changer seule.
+ */
+dataset('note roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Comptes qui peuvent changer le statut ou la priorité de S-open (302) et
+ * ceux qui ne le peuvent pas (403), selon R17.
+ */
+dataset('conversation update roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Poste une note interne sur une conversation, comme le composeur.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function storeNote(Conversation $conversation, array $data = ['content' => 'Client rappelé']): TestResponse
+{
+    return test()->post(route('conversations.notes.store', $conversation), $data);
+}
+
+/**
+ * Demande un statut explicite (`open` ou `closed`) pour une conversation.
+ */
+function putStatus(Conversation $conversation, mixed $value): TestResponse
+{
+    return test()->put(route('conversations.status.update', $conversation), ['status' => $value]);
+}
+
+/**
+ * Demande une priorité explicite pour une conversation.
+ */
+function putPriority(Conversation $conversation, mixed $value): TestResponse
+{
+    return test()->put(route('conversations.priority.update', $conversation), ['priority' => $value]);
+}

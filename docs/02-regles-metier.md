@@ -43,7 +43,7 @@ Un participant qui écrit dans un groupe est enregistré comme membre de ce chat
 ## R09 — Différence entre message public et note interne
 Un message entrant vient de Telegram. Une réponse sortante est destinée à Telegram. Une note interne reste dans l'application. Ces trois types doivent être clairement différenciés en base et dans l'interface.
 
-Une note interne ne doit jamais être placée dans la file d'envoi Telegram.
+Une note interne ne doit jamais être placée dans la file d'envoi Telegram. Elle n'a ni statut d'envoi ni identifiant de message Telegram. Dans le composeur, chaque onglet (réponse, note) garde son propre texte : passer d'un onglet à l'autre ne transporte jamais le texte saisi (Q46).
 
 ## R10 — Confirmation d'envoi
 Un message sortant est d'abord en attente. Il devient envoyé uniquement après une réponse positive de Telegram. En cas d'erreur, il reste identifié comme échoué et son erreur est conservée.
@@ -154,6 +154,8 @@ La Bot API ne fournit pas un flux général permettant de détecter toutes les s
 Les seuls statuts de conversation de la V1 sont : ouverte et fermée. Les seules priorités sont : basse, normale, haute et urgente. Une nouvelle conversation est ouverte, de priorité normale.
 
 Une conversation fermée se rouvre automatiquement à la réception d'un nouveau message entrant. Tout utilisateur qui peut répondre dans la conversation peut la fermer, la rouvrir ou changer sa priorité (Q01). Une réponse ou une note dans une conversation fermée ne la rouvre pas (Q41).
+
+Fermer, rouvrir ou changer la priorité demande une valeur précise ; une valeur déjà en place ne change rien et n'entre pas à l'historique. Deux demandes simultanées passent l'une après l'autre : la dernière l'emporte, chacune inscrite avec la valeur qu'elle remplace. Fermer ne touche ni les non-lus, ni l'affectation, ni les réponses en attente ou en échec. La réouverture automatique par un message entrant n'entre pas à l'historique en V1 (Q46).
 
 ## R26 — Équipe par défaut d'un bot
 Chaque bot a une équipe par défaut. Une nouvelle conversation reçue par ce bot est rattachée à cette équipe, sans agent affecté. Elle est alors comptée comme « non affectée » (Q02).

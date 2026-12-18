@@ -121,7 +121,7 @@ function isTyping(target: EventTarget | null): boolean {
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
         target.isContentEditable ||
         target.closest(
-            '[role="combobox"], [role="listbox"], [role="dialog"]',
+            '[role="combobox"], [role="listbox"], [role="dialog"], [role="menu"]',
         ) !== null
     );
 }
@@ -169,7 +169,13 @@ function onKeydown(event: KeyboardEvent): void {
         props.conversation?.can.reply
     ) {
         event.preventDefault();
-        threadView.value?.focusComposer();
+        threadView.value?.focusComposer('reply');
+    } else if (
+        (event.key === 'n' || event.key === 'N') &&
+        props.conversation?.can.addNote
+    ) {
+        event.preventDefault();
+        threadView.value?.focusComposer('note');
     }
 }
 

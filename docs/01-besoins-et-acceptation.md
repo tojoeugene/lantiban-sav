@@ -89,7 +89,7 @@ Dans un groupe à sujets, chaque sujet a sa propre conversation, avec le nom du 
 ### F06 — Boîte unifiée des conversations
 L'application présente dans une même interface les conversations privées et les conversations de groupes. L'utilisateur peut ouvrir une conversation et consulter les messages dans l'ordre chronologique.
 
-Chaque conversation a un statut (ouverte, fermée) et une priorité (basse, normale, haute, urgente), selon [R25](02-regles-metier.md#r25--statut-et-priorité-des-conversations) (Q01).
+Chaque conversation a un statut (ouverte, fermée) et une priorité (basse, normale, haute, urgente), selon [R25](02-regles-metier.md#r25--statut-et-priorité-des-conversations) (Q01). Fermer, rouvrir ou changer la priorité demande une valeur précise ; une valeur déjà en place ne change rien. Chaque changement est inscrit à l'historique avec l'ancienne et la nouvelle valeur (Q46).
 
 La liste est triée par date du dernier message (entrant ou réponse, jamais une note) et affiche 50 conversations par page ; le détail affiche les 50 derniers messages, puis les précédents à la demande (Q43).
 
@@ -104,6 +104,8 @@ Un agent autorisé peut rédiger et envoyer une réponse depuis le tableau de bo
 
 ### F08 — Notes internes
 Un agent autorisé peut ajouter une note visible dans le tableau de bord mais jamais envoyée à Telegram.
+
+Une note contient du texte seulement, 4 096 caractères au plus, sans citation ni fichier ; une note vide est refusée. Elle ne change ni les non-lus, ni la date du dernier message, ni le statut de la conversation (Q41, Q46).
 
 **Critère d'acceptation :** une note interne est visible par les utilisateurs autorisés de l'application et n'est jamais transmise à la Bot API. Elle est clairement différenciée d'un message Telegram.
 

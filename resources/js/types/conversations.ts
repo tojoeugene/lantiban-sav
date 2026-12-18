@@ -75,7 +75,7 @@ export type ConversationDetail = {
     participant: ConversationParticipant | null;
     members: ConversationMember[] | null;
     readOnly: boolean;
-    can: { reply: boolean; addNote: boolean };
+    can: { reply: boolean; addNote: boolean; update: boolean };
 };
 
 export type MessageAttachment = {

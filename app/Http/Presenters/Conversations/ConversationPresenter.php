@@ -79,6 +79,7 @@ class ConversationPresenter
         $can = [
             'reply' => $user->can('reply', $conversation),
             'addNote' => $user->can('addNote', $conversation),
+            'update' => $user->can('update', $conversation),
         ];
 
         return [

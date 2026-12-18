@@ -1,5 +1,10 @@
 <?php
 
+use App\Domain\Conversations\Events\ConversationClosed;
+use App\Domain\Conversations\Events\ConversationPriorityChanged;
+use App\Domain\Conversations\Events\ConversationReopened;
+use App\Domain\Messages\Events\NoteAdded;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Symfony\Component\Finder\Finder;
 
 // INV-2 : seul `SendPendingMessages` nomme la file `telegram-outbound`, et seuls
@@ -49,4 +54,26 @@ it('reads only outgoing replies in the send action', function () {
 
     expect($source)->toContain("where('direction', MessageDirection::Outgoing)")
         ->not->toContain('MessageDirection::Internal');
+});
+
+it('gives AddInternalNote no path to Telegram or the queue', function () {
+    $source = appSources()['app/Domain/Messages/Actions/AddInternalNote.php'];
+
+    expect($source)->toContain('MessageDirection::Internal')
+        ->not->toContain('SendPendingMessages')
+        ->not->toContain('TelegramClient')
+        ->not->toContain('Facades\\Http')
+        ->not->toContain('Facades\\Queue')
+        ->not->toContain('telegram-outbound');
+});
+
+it('dispatches the note, close, reopen and priority events after commit', function () {
+    foreach ([
+        NoteAdded::class,
+        ConversationClosed::class,
+        ConversationReopened::class,
+        ConversationPriorityChanged::class,
+    ] as $event) {
+        expect(class_implements($event))->toContain(ShouldDispatchAfterCommit::class);
+    }
 });

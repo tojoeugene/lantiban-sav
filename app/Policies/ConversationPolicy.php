@@ -27,6 +27,11 @@ class ConversationPolicy
         return $this->allows($user, Permission::NotesCreate, $conversation);
     }
 
+    public function update(User $user, Conversation $conversation): bool
+    {
+        return $this->allows($user, Permission::ConversationsUpdate, $conversation);
+    }
+
     private function allows(User $user, Permission $permission, Conversation $conversation): bool
     {
         return $user->hasPermission($permission)

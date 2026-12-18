@@ -9,4 +9,8 @@ enum ActivityAction: string
 {
     case MessageSent = 'message.sent';
     case MessageRetried = 'message.retried';
+    case NoteAdded = 'message.note_added';
+    case ConversationClosed = 'conversation.closed';
+    case ConversationReopened = 'conversation.reopened';
+    case ConversationPriorityChanged = 'conversation.priority_changed';
 }
