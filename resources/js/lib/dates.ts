@@ -1,0 +1,121 @@
+/**
+ * Seul utilitaire de formatage des dates du frontend (E01-REQ-10).
+ *
+ * Le serveur envoie des dates ISO 8601 en UTC ; elles s'affichent dans le
+ * fuseau partagé par Inertia (`app.displayTimezone`), selon EXPERIENCE.md
+ * « Foundation » : « 09:41 », « Hier », « Lun. », puis « 12 déc. », et la
+ * date complète au survol.
+ */
+
+const LOCALE = 'fr-FR';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function parse(iso: string | null | undefined): Date | null {
+    if (!iso) {
+        return null;
+    }
+
+    const date = new Date(iso);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isValidTimeZone(timeZone: string): boolean {
+    try {
+        new Intl.DateTimeFormat(LOCALE, { timeZone });
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Numéro de jour calendaire (jours depuis l'époque) dans le fuseau donné. */
+function calendarDay(date: Date, timeZone: string): number {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(date);
+
+    const value = (type: string): number =>
+        Number(parts.find((part) => part.type === type)?.value);
+
+    return Math.round(
+        Date.UTC(value('year'), value('month') - 1, value('day')) / DAY_MS,
+    );
+}
+
+function capitalize(text: string): string {
+    return text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
+}
+
+/**
+ * Date courte relative à `now` : l'heure le jour même, « Hier » la veille,
+ * le jour de la semaine abrégé dans les six derniers jours, sinon le jour
+ * et le mois abrégé. Renvoie une chaîne vide pour une date invalide.
+ */
+export function formatRelative(
+    iso: string | null | undefined,
+    timeZone: string,
+    now: Date | string = new Date(),
+): string {
+    const date = parse(iso);
+    const reference = typeof now === 'string' ? parse(now) : now;
+
+    if (!date || !reference || !isValidTimeZone(timeZone)) {
+        return '';
+    }
+
+    const daysAgo =
+        calendarDay(reference, timeZone) - calendarDay(date, timeZone);
+
+    if (daysAgo === 0) {
+        return new Intl.DateTimeFormat(LOCALE, {
+            timeZone,
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(date);
+    }
+
+    if (daysAgo === 1) {
+        return 'Hier';
+    }
+
+    if (daysAgo > 1 && daysAgo < 7) {
+        return capitalize(
+            new Intl.DateTimeFormat(LOCALE, {
+                timeZone,
+                weekday: 'short',
+            }).format(date),
+        );
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        timeZone,
+        day: 'numeric',
+        month: 'short',
+    }).format(date);
+}
+
+/**
+ * Date complète, pour l'infobulle : « jeudi 1 janvier 2026 à 13:00 ».
+ * Renvoie une chaîne vide pour une date invalide.
+ */
+export function formatFull(
+    iso: string | null | undefined,
+    timeZone: string,
+): string {
+    const date = parse(iso);
+
+    if (!date || !isValidTimeZone(timeZone)) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        timeZone,
+        dateStyle: 'full',
+        timeStyle: 'short',
+    }).format(date);
+}

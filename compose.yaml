@@ -1,0 +1,86 @@
+# Environnement de développement complet : aucun outil n'est installé sur
+# le poste. Toutes les commandes passent par `docker compose exec app …`.
+# PostgreSQL et Redis ne sont pas publiés sur l'hôte (réseau interne).
+name: lantiban-sav
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: lantiban-sav-app:dev
+  volumes:
+    - .:/var/www/html
+    - vendor:/var/www/html/vendor
+    - node_modules:/var/www/html/node_modules
+    # Vues Blade compilées hors du dossier monté : sous Windows, le montage
+    # refuse `touch()`, que Blade utilise sur chaque vue compilée.
+    - type: tmpfs
+      target: /var/www/html/storage/framework/views
+      tmpfs:
+        mode: 01777
+
+services:
+  app:
+    <<: *app
+    environment:
+      SAV_BOOTSTRAP: "1"
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      # Le premier démarrage installe Composer et npm : il peut être long.
+      start_period: 15m
+      start_interval: 5s
+
+  vite:
+    <<: *app
+    command: ["npm", "run", "dev"]
+    environment:
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: sav
+      POSTGRES_USER: sav
+      POSTGRES_PASSWORD: sav
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sav -d sav && psql -U sav -d sav_test -c 'select 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  vendor:
+  node_modules:
+  postgres:
+  redis:
