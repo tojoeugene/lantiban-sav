@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.6 — 18 décembre 2026 (Q30 à Q33 issues des stories 1.1 et 1.2, confirmées et reportées)
+> Version : 1.7 — 18 décembre 2026 (Q34 à Q36 issues du découpage du Lot 2, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** aucune question. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -70,6 +70,9 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q31 | Politique de mot de passe | Lot 1 | Secondaire |
 | Q32 | Création du premier administrateur | Lot 1 | Secondaire |
 | Q33 | Désactivation de son propre compte et dernier administrateur | Lot 1 | Secondaire |
+| Q34 | Bot retiré d'un chat et messages de service | Lot 2 (F05) | Secondaire |
+| Q35 | Message modifié : effets et original inconnu | Lot 2 (R13) | Secondaire |
+| Q36 | Nom des sujets d'un groupe à sujets | Lots 2 et 3 (R07) | Secondaire |
 
 ---
 
@@ -475,3 +478,40 @@ Les administrateurs désactivés ne comptent pas. Les vérifications se font dan
 
 **Décision :**
 OK reco
+
+## Questions issues du découpage du Lot 2
+
+Relevées le 18 décembre 2026 pendant le découpage de l'epic « Réception Telegram » en stories (`_bmad-output/initiative-sav-v1/tickets/epic-reception-telegram/`). En attendant la décision, les stories suivent la recommandation.
+
+### Q34 — Bot retiré d'un chat et messages de service
+
+**Constat :** docs/06 teste « Bot retiré d'un groupe » sans dire le résultat attendu. Telegram signale aussi, par des messages de service, les arrivées et départs de membres, le changement de titre, l'épinglage ou la migration d'un groupe en supergroupe (nouvel identifiant de chat). `telegram_chat_members` prévoit `status`, `joined_at` et `left_at`, mais aucune règle ne dit quand les remplir ni si ces événements apparaissent dans la conversation.
+
+**Recommandation :**
+- Quand le bot quitte un chat, en est exclu ou y revient (update `my_chat_member`), l'application enregistre son statut et sa date de départ dans les membres du chat. La conversation, son statut et ses messages ne changent pas ; l'envoi d'une réponse échouera alors avec l'erreur de Telegram (R10).
+- Les arrivées et départs de membres mettent à jour `telegram_chat_members` (statut, `joined_at`, `left_at`), sans créer de message, sans changer les non-lus ni rouvrir la conversation.
+- Les autres messages de service (changement de titre, épinglage, création ou renommage de sujet) ne créent pas de message ; ils actualisent seulement le titre du chat ou le nom du sujet (Q36).
+- Un groupe migré en supergroupe donne un nouveau chat et une nouvelle conversation, sans rapprochement avec l'ancienne en V1.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+### Q35 — Message modifié : effets et original inconnu
+
+**Constat :** R13 demande de mettre à jour un message modifié sans en créer un nouveau, mais ne dit pas si la modification compte comme un nouveau message (non-lus R27, réouverture R25). Elle ne couvre pas non plus un message modifié dont l'original est inconnu, par exemple antérieur à la mise en service (R06). Le socle d'architecture (AD-9, Open questions) renvoie ce point au Lot 2.
+
+**Recommandation :**
+- Une modification d'un message enregistré met à jour son contenu et sa date de modification ; elle ne change ni les non-lus ni le statut de la conversation.
+- Un message modifié dont l'original est inconnu est enregistré comme un message entrant, avec sa date Telegram d'origine et sa date de modification ; il compte comme un message entrant (non-lus, réouverture).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+### Q36 — Nom des sujets d'un groupe à sujets
+
+**Constat :** docs/03 §3.2 et EXPERIENCE.md demandent d'afficher le sujet concerné (« # Livraisons »). La table `conversations` ne garde que `telegram_message_thread_id` : aucune colonne ne porte le nom du sujet. Telegram ne fournit ce nom que dans certains updates (création ou renommage du sujet, message cité de création du sujet).
+
+**Recommandation :** ajouter à `conversations` une colonne nullable `topic_name`, remplie et actualisée quand un update fournit le nom du sujet. Si le nom n'est pas connu, l'affichage de repli (par exemple « Sujet n° 12 ») est fixé par l'epic Conversations.
+
+**Décision :**
+À confirmer par le responsable du projet.

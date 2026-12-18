@@ -1,0 +1,63 @@
+# Stories of epic-reception-telegram (Lot 2), in build order. One code lane: S1 → S2 → S3 → S4.
+
+[[entry]]
+id = 1
+type = "story"
+title = "L'administrateur enregistre un bot Telegram et voit s'il est opérationnel"
+description = "L'administrateur ajoute un bot avec son token et son équipe par défaut, le renomme, remplace son token et vérifie sa connexion ; le token est chiffré et jamais réaffiché. Le client Telegram, le faux client HTTP et les premières fixtures JSON naissent ici."
+verify = "Sur /admin/bots, l'administrateur ajoute un bot avec un token accepté par le faux Telegram et l'équipe Support : le bot apparaît opérationnel, le token n'est visible ni dans la page ni dans les journaux ; un token refusé affiche « Token refusé par Telegram » ; un agent reçoit 403."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-18"]
+invariants = ["INV-1", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#information-architecture", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/admin/bots)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-6, AD-10, AD-11)"]
+after = ["1.2"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un message privé envoyé au bot arrive une seule fois dans l'équipe par défaut"
+description = "Le webhook propre à chaque bot vérifie son secret, conserve chaque update brut une seule fois et le traite en file Redis : un message privé crée ou rouvre la conversation de la discussion, dans l'équipe par défaut du bot. La commande `telegram:poll` fait passer les updates par le même chemin en développement."
+verify = "Le test rejoue la fixture d'un message privé deux fois sur le webhook avec le bon secret : un seul update, une seule conversation dans l'équipe par défaut, un seul message avec auteur et date ; sans secret, 403 et rien en base ; `telegram:poll` refuse de tourner en production."
+covers = ["E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13", "E02-REQ-14", "E02-REQ-15", "E02-REQ-16", "E02-REQ-17", "E02-REQ-19", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22", "E02-REQ-23", "E02-REQ-24", "E02-REQ-25"]
+invariants = ["INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/04-donnees-et-relations.md", "docs/05-architecture-et-deploiement.md"]
+references = ["architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-4, AD-6, AD-7, AD-9, AD-11)", "spec — docs/05-architecture-et-deploiement.md, section 4 Traitement des messages entrants"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Les messages de groupe et de sujet arrivent dans la bonne conversation avec leur auteur"
+description = "Un message de groupe arrive dans la conversation du groupe, ou de son sujet, avec son auteur ; un même participant reste une seule identité d'un groupe à l'autre, et les membres du chat et la présence du bot sont tenus à jour."
+verify = "Le test rejoue les fixtures d'un groupe, d'un groupe à sujets et d'un même participant dans deux groupes : une conversation par groupe et par sujet, un seul participant actualisé après changement de nom d'utilisateur, et le retrait du bot ne touche pas la conversation."
+covers = ["E02-REQ-26", "E02-REQ-27", "E02-REQ-28", "E02-REQ-29", "E02-REQ-30", "E02-REQ-31", "E02-REQ-32", "E02-REQ-33"]
+invariants = ["INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/04-donnees-et-relations.md"]
+references = ["architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-9, AD-10)", "spec — docs/07-questions-ouvertes.md, Q34 et Q36"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Les messages modifiés et les fichiers reçus restent rattachés au bon message, sans doublon"
+description = "Une modification Telegram met à jour le message existant au lieu d'en créer un autre, et un message portant un fichier garde sa légende et la référence du fichier, en attente de récupération par le Lot 3."
+verify = "Le test rejoue un message puis sa modification : un seul message, contenu et date de modification à jour ; une photo avec légende crée un message et une pièce jointe en attente, sans aucun appel à Telegram."
+covers = ["E02-REQ-34", "E02-REQ-35", "E02-REQ-36", "E02-REQ-37"]
+invariants = ["INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/04-donnees-et-relations.md"]
+references = ["architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-9, AD-13)", "spec — docs/07-questions-ouvertes.md, Q35"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true

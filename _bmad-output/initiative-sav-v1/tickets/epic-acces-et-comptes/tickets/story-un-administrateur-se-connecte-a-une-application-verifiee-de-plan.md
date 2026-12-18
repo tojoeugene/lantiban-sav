@@ -3,7 +3,7 @@ title: 'Un administrateur se connecte à une application vérifiée de bout en b
 type: feature
 ticket: '1'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'bdcea61d16b444b67215b83e0f4c3d47041487b3'
 route: full
 route_source: auto
