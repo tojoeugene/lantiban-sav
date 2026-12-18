@@ -11,3 +11,25 @@
 .DS_Store
 Thumbs.db
 .idea/
+
+# Laravel et Node (repris du kit de démarrage)
+/.phpunit.cache
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+.phpactor.json
+.phpunit.result.cache
+npm-debug.log
+/auth.json
+/.vscode
+
+# Routes typées générées par Wayfinder (composer post-autoload-dump)
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder

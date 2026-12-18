@@ -1,0 +1,170 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Jetons de DESIGN.md posés sur les variables de shadcn-vue.
+ * Mode clair par défaut, mode sombre par la classe `dark` sur <html>.
+ */
+
+@theme inline {
+    /* Pile système : aucune police web (DESIGN.md « Typography »). */
+    --font-sans:
+        system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+    /* Rayons : sm 4 px, md 6 px, lg 8 px, xl 12 px. */
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    /* Largeurs nommées (DESIGN.md « spacing »). */
+    --spacing-nav: 232px;
+    --spacing-nav-collapsed: 60px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-soft: var(--destructive-soft);
+
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+
+    --color-signal: var(--signal);
+    --color-signal-foreground: var(--signal-foreground);
+
+    --color-bubble-in: var(--bubble-in);
+    --color-bubble-in-border: var(--bubble-in-border);
+    --color-bubble-out: var(--bubble-out);
+    --color-bubble-out-border: var(--bubble-out-border);
+
+    --color-note: var(--note);
+    --color-note-foreground: var(--note-foreground);
+    --color-note-border: var(--note-border);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
+
+:root {
+    --radius: 8px;
+
+    --background: #f5f5f2;
+    --foreground: #1a1d21;
+    --card: #ffffff;
+    --card-foreground: #1a1d21;
+    --popover: #ffffff;
+    --popover-foreground: #1a1d21;
+    --muted: #f0f0ec;
+    --muted-foreground: #5b6470;
+    --accent: #f0f0ec;
+    --accent-foreground: #1a1d21;
+    --secondary: #f0f0ec;
+    --secondary-foreground: #1a1d21;
+    --border: #e2e3df;
+    --input: #e2e3df;
+    --ring: #2f6ca3;
+    --primary: #2f6ca3;
+    --primary-foreground: #ffffff;
+    --primary-soft: #eef3f9;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
+    --destructive-soft: #fdecea;
+    --success: #1e7a46;
+    --success-soft: #e7f4ec;
+    --warning: #8a5a00;
+    --warning-soft: #fdf3dc;
+    --signal: #5ce0e6;
+    --signal-foreground: #062a2d;
+    --bubble-in: #ffffff;
+    --bubble-in-border: #e2e3df;
+    --bubble-out: #e8f1fa;
+    --bubble-out-border: #d3e3f3;
+    --note: #fff6db;
+    --note-foreground: #6b4e00;
+    --note-border: #f0d78a;
+}
+
+.dark {
+    --background: #16191d;
+    --foreground: #e6e8eb;
+    --card: #1e2227;
+    --card-foreground: #e6e8eb;
+    --popover: #23282e;
+    --popover-foreground: #e6e8eb;
+    --muted: #262c33;
+    --muted-foreground: #9aa3ae;
+    --accent: #262c33;
+    --accent-foreground: #e6e8eb;
+    --secondary: #262c33;
+    --secondary-foreground: #e6e8eb;
+    --border: #2e343b;
+    --input: #2e343b;
+    --ring: #7fb3e0;
+    --primary: #7fb3e0;
+    --primary-foreground: #0b1a28;
+    --primary-soft: #1d3247;
+    --destructive: #f2b8b5;
+    --destructive-foreground: #3b1e1c;
+    --destructive-soft: #3b1e1c;
+    --success: #8fd4a8;
+    --success-soft: #17301f;
+    --warning: #e9c46a;
+    --warning-soft: #33290f;
+    --signal: #5ce0e6;
+    --signal-foreground: #062a2d;
+    --bubble-in: #23282e;
+    --bubble-in-border: #2e343b;
+    --bubble-out: #1d3247;
+    --bubble-out-border: #28425c;
+    --note: #3a2f12;
+    --note-foreground: #f1d58a;
+    --note-border: #5a4716;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    /*
+     * Corps 14 px (DESIGN.md « body ») sans toucher à la taille racine :
+     * l'échelle d'espacement Tailwind reste celle de 4 px.
+     */
+    body {
+        @apply bg-background font-sans text-foreground;
+        font-size: 14px;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+    }
+}

@@ -12,7 +12,7 @@ Les recommandations sont des **propositions**, pas des règles validées.
 
 ## État au 17 décembre 2026
 
-Toutes les questions ont reçu une réponse. Les décisions sont reportées dans les documents 01 à 06, chacune avec un renvoi `(Qxx)`.
+Les questions Q01 à Q29 ont reçu une réponse. Les décisions sont reportées dans les documents 01 à 06, chacune avec un renvoi `(Qxx)`.
 
 **Interprétations retenues pour les réponses qui n'étaient pas un simple « OK reco » :**
 
@@ -29,7 +29,7 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 
 - **Q26 à Q29 (socle d'architecture) :** les recommandations du [socle d'architecture](../_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md) sont confirmées (« ok pour tous les reco », 17 décembre 2026) et reportées dans les documents 02, 04, 05 et 06 : outils de vérification (Q26), envoi incertain (Q27), décisions techniques transverses (Q28), « en retard » au jour du fuseau d'affichage (Q29).
 
-**Encore ouvert :** rien. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q30 (formats courts des dates), Q31 (politique de mot de passe) et Q32 (création du premier administrateur), relevées à la story 1.1, attendent la décision du responsable du projet. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -64,6 +64,9 @@ Toutes les questions ont reçu une réponse. Les décisions sont reportées dans
 | Q27 | Envoi incertain après l'arrêt d'un worker | Lot 3 (F07, R10) | Importante |
 | Q28 | Décisions techniques transverses (socle d'architecture) | Lots 1 à 6 | Importante |
 | Q29 | Moment où un ticket devient « en retard » | Lots 4 et 5 (Q23, F17) | Secondaire |
+| Q30 | Formats courts des dates | Lot 1 | Secondaire |
+| Q31 | Politique de mot de passe | Lot 1 | Secondaire |
+| Q32 | Création du premier administrateur | Lot 1 | Secondaire |
 
 ---
 
@@ -420,3 +423,32 @@ OK reco
 
 **Décision :**
 OK reco
+
+## Questions issues de la story 1.1
+
+### Q30 — Formats courts des dates
+
+**Constat :** EXPERIENCE.md donne les formats « 09:41 », « Hier », « Lun. », puis « 12 déc. », sans fixer où s'arrête chaque format ni le sort de l'année. Le code de la story 1.1 (`resources/js/lib/dates.ts`) a dû choisir.
+
+**Recommandation :** reprendre la lecture actuelle du code, jours comptés dans le fuseau d'affichage : le jour même, l'heure (« 13:00 ») ; la veille, « Hier » ; de 2 à 6 jours calendaires avant, le jour de la semaine abrégé (« Jeu. ») ; plus ancien, le jour et le mois abrégé (« 12 déc. »), sans l'année. La date complète s'affiche au survol.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+### Q31 — Politique de mot de passe
+
+**Constat :** aucun document ne fixe la longueur ni la composition des mots de passe. Le code de la story 1.1 applique la règle par défaut du kit, sans la vérification en ligne des fuites (appel à un service externe).
+
+**Recommandation :** en production, au moins 12 caractères avec majuscules et minuscules, lettres, chiffres et symboles, sans vérification en ligne des fuites ; en développement, 8 caractères minimum. La règle s'applique à `sav:create-admin` et, plus tard, aux mots de passe générés par un administrateur (Q05).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+### Q32 — Création du premier administrateur
+
+**Constat :** F01 et Q05 prévoient des comptes créés par un administrateur, mais rien ne dit comment naît le premier, et INV-4 interdit tout compte ou mot de passe par défaut.
+
+**Recommandation :** la commande interactive `php artisan sav:create-admin` demande le nom, l'adresse e-mail et le mot de passe (saisi deux fois, masqué), puis crée un administrateur actif. Aucun compte par défaut n'existe dans le code, les seeders ou les journaux (INV-4).
+
+**Décision :**
+À confirmer par le responsable du projet.
