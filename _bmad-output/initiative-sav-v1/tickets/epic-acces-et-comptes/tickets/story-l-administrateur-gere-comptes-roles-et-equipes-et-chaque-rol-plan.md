@@ -3,7 +3,7 @@ title: "L'administrateur gère comptes, rôles et équipes, et chaque rôle ne v
 type: feature
 ticket: '2'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: '6cbe04d520d7b6e6419529b3f3e7a29e9550f7e8'
 route: full
 route_source: auto

@@ -24,6 +24,7 @@ companions:
   - _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md
 refined: true
 risk: high
+status: done
 ---
 
 # Chaque membre de l'équipe se connecte et ne fait que ce que son rôle permet
