@@ -52,6 +52,8 @@ Chaque membre de l'équipe dispose d'un compte personnel avec identifiant et mot
 
 La connexion se fait par **adresse e-mail** et mot de passe. Il n'y a ni inscription publique ni « mot de passe oublié » en libre-service : l'administrateur génère un nouveau mot de passe depuis la gestion des utilisateurs (F02). Les tentatives de connexion sont limitées à 5 par minute (Q05).
 
+En production, un mot de passe compte au moins 12 caractères, avec majuscules et minuscules, chiffres et symboles, sans vérification en ligne des fuites ; en développement, 8 caractères suffisent (Q31). Il n'existe aucun compte par défaut : le premier administrateur est créé sur le serveur par la commande `php artisan sav:create-admin`, qui demande le nom, l'adresse e-mail et le mot de passe saisi deux fois (Q32).
+
 **Critère d'acceptation :** un utilisateur autorisé peut se connecter et se déconnecter. Un utilisateur non connecté ne peut accéder à aucune page privée. Un compte désactivé ne peut plus ouvrir de session, et ses sessions déjà ouvertes ainsi que son accès au temps réel sont coupés immédiatement (Q17).
 
 ### F02 — Gestion des utilisateurs, rôles et équipes
@@ -59,7 +61,9 @@ L'administrateur peut créer, modifier et désactiver des utilisateurs, créer d
 
 L'administrateur peut aussi générer un nouveau mot de passe aléatoire pour un utilisateur. Ce mot de passe est affiché une seule fois, pour être transmis à l'utilisateur (Q05).
 
-**Critère d'acceptation :** l'administrateur peut créer une équipe, y ajouter un agent et lui attribuer un rôle. Un utilisateur sans droit d'administration ne peut pas modifier les comptes ou les rôles. Après génération d'un nouveau mot de passe, l'ancien ne permet plus de se connecter.
+L'application garde toujours au moins un administrateur actif : un administrateur ne peut ni désactiver son propre compte ni se retirer le rôle administrateur, et personne ne peut désactiver ou rétrograder le dernier administrateur actif (Q33).
+
+**Critère d'acceptation :** l'administrateur peut créer une équipe, y ajouter un agent et lui attribuer un rôle. Un utilisateur sans droit d'administration ne peut pas modifier les comptes ou les rôles. Après génération d'un nouveau mot de passe, l'ancien ne permet plus de se connecter. La désactivation ou la rétrogradation du dernier administrateur actif est refusée (Q33).
 
 ### F03 — Configuration des bots Telegram
 L'administrateur peut enregistrer un bot avec son nom, son identifiant et son token. Le token est conservé de manière protégée. L'application permet de vérifier si le bot est correctement configuré.

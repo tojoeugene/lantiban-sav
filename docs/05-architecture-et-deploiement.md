@@ -208,6 +208,8 @@ Ne jamais versionner le fichier `.env` de production.
 - Validation serveur de toutes les entrées.
 - Contrôle des droits sur chaque lecture et écriture.
 - Protection contre les tentatives répétées de connexion : 5 essais par minute (Q05).
+- Mots de passe d'au moins 12 caractères en production, avec majuscules, minuscules, chiffres et symboles, sans appel à un service externe de vérification des fuites (Q31).
+- Aucun compte par défaut : le premier administrateur se crée avec `php artisan sav:create-admin` (Q32).
 - Fermeture immédiate des sessions et des canaux temps réel d'un compte désactivé (R30).
 - Pièces jointes hors dossier public.
 - Vérification du type et de la taille des fichiers.
@@ -234,6 +236,8 @@ Ne jamais versionner le fichier `.env` de production.
 6. Redémarrer les workers et Reverb.
 7. Vérifier la connexion, les webhooks et l'envoi Telegram.
 8. Garder une procédure de retour à la version précédente.
+
+À la première installation, créer le premier administrateur avec `php artisan sav:create-admin` (Q32).
 
 ## 13. Dépôt et intégration continue (Q08)
 

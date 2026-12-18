@@ -34,8 +34,13 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
+        return $this->withRole(RoleName::Admin);
+    }
+
+    public function withRole(RoleName $role): static
+    {
         return $this->state(fn (): array => [
-            'role_id' => Role::idFor(RoleName::Admin),
+            'role_id' => Role::idFor($role),
         ]);
     }
 

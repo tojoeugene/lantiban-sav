@@ -120,6 +120,8 @@ Les dates sont enregistrées en UTC et affichées dans le fuseau horaire configu
 
 Le fuseau d'affichage est réglé par `APP_DISPLAY_TIMEZONE`. Valeur retenue : `Indian/Antananarivo` (Q16). L'interface est en français uniquement.
 
+Formats courts, jours comptés dans le fuseau d'affichage : le jour même, l'heure (« 13:00 ») ; la veille, « Hier » ; de 2 à 6 jours calendaires avant, le jour de la semaine abrégé (« Jeu. ») ; plus ancien, le jour et le mois abrégé (« 12 déc. »), sans l'année. La date complète s'affiche au survol (Q30).
+
 ## R21 — Historique
 Les actions importantes conservent l'utilisateur responsable et la date. L'historique ne doit pas être modifiable par un agent ordinaire.
 
@@ -152,6 +154,8 @@ Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<pr�
 
 ## R30 — Désactivation d'un compte
 La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).
+
+L'application garde toujours au moins un administrateur actif. Un administrateur ne peut pas désactiver son propre compte ni se retirer le rôle administrateur ; la désactivation ou la rétrogradation du dernier administrateur actif est refusée. Les comptes désactivés ne comptent pas (Q33).
 
 ## R31 — Messages et tickets
 Un ticket peut être lié à des messages d'une seule conversation : celle d'où il a été créé. Des messages de cette conversation peuvent être ajoutés plus tard à un ticket existant (Q18). Un même message peut être lié à plusieurs tickets (Q19). Un ticket créé sans conversation n'est lié à aucun message (Q20). Ne jamais créer de ticket automatiquement à la réception d'un message.

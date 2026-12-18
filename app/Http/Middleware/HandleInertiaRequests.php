@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Identity\Enums\Permission;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -47,6 +48,10 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                 ],
+                'permissions' => $user === null ? [] : array_map(
+                    fn (Permission $permission): string => $permission->value,
+                    $user->permissions(),
+                ),
             ],
             'app' => [
                 'displayTimezone' => config('sav.display_timezone'),

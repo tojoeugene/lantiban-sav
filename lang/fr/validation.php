@@ -188,6 +188,10 @@ return [
         'name' => 'nom',
         'email' => 'adresse e-mail',
         'password' => 'mot de passe',
+        'role' => 'rôle',
+        'description' => 'description',
+        'team_ids' => 'équipes',
+        'team_ids.*' => 'équipe',
         'password_confirmation' => 'confirmation du mot de passe',
     ],
 

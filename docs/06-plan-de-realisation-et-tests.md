@@ -17,13 +17,13 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Installer les outils attendus par la vérification automatique : Pest, Pint, Larastan, ESLint et `vue-tsc`. Configurer les tests sur PostgreSQL, comme en CI (`.github/workflows/ci.yml`).
 - Préparer Docker Compose pour le développement.
 - Configurer PostgreSQL et Redis.
-- Créer la connexion utilisateur.
+- Créer la connexion utilisateur et la commande `sav:create-admin` pour le premier administrateur (Q32).
 - Créer rôles (dont intervenant, Q21), équipes et membres.
 - Créer la liste des permissions et la table de correspondance rôle → permissions (R17).
 - Appliquer les permissions côté serveur.
 - Générer un nouveau mot de passe depuis la gestion des utilisateurs (Q05).
-- Fermer les sessions d'un compte désactivé (R30).
-- Configurer le fuseau d'affichage (R20).
+- Fermer les sessions d'un compte désactivé et garder au moins un administrateur actif (R30, Q33).
+- Configurer le fuseau d'affichage et les formats courts des dates (R20, Q30).
 
 **Validation :** connexion, déconnexion, création d'un utilisateur, génération de mot de passe et contrôle des accès.
 

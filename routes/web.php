@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\TeamController;
+use App\Http\Controllers\Admin\TeamMemberController;
+use App\Http\Controllers\Admin\UserActivationController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -23,4 +28,25 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Administration des comptes et des équipes (F02, R17) : permission
+    // `users.manage`, jamais un nom de rôle (INV-1).
+    Route::middleware('can:users.manage')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/utilisateurs', [UserController::class, 'index'])->name('users.index');
+        Route::post('/utilisateurs', [UserController::class, 'store'])->name('users.store');
+        Route::put('/utilisateurs/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/utilisateurs/{user}/mot-de-passe', [UserPasswordController::class, 'store'])
+            ->name('users.password.store');
+        Route::post('/utilisateurs/{user}/activation', [UserActivationController::class, 'store'])
+            ->name('users.activation.store');
+        Route::delete('/utilisateurs/{user}/activation', [UserActivationController::class, 'destroy'])
+            ->name('users.activation.destroy');
+
+        Route::post('/equipes', [TeamController::class, 'store'])->name('teams.store');
+        Route::put('/equipes/{team}', [TeamController::class, 'update'])->name('teams.update');
+        Route::post('/equipes/{team}/membres/{user}', [TeamMemberController::class, 'store'])
+            ->name('teams.members.store');
+        Route::delete('/equipes/{team}/membres/{user}', [TeamMemberController::class, 'destroy'])
+            ->name('teams.members.destroy');
+    });
 });
