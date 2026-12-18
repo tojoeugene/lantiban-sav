@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\BotController;
+use App\Http\Controllers\Admin\BotTokenController;
+use App\Http\Controllers\Admin\BotVerificationController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserActivationController;
@@ -48,5 +51,15 @@ Route::middleware('auth')->group(function () {
             ->name('teams.members.store');
         Route::delete('/equipes/{team}/membres/{user}', [TeamMemberController::class, 'destroy'])
             ->name('teams.members.destroy');
+    });
+
+    // Bots Telegram (F03, R17) : permission `bots.manage`, jamais un nom de rôle.
+    Route::middleware('can:bots.manage')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/bots', [BotController::class, 'index'])->name('bots.index');
+        Route::post('/bots', [BotController::class, 'store'])->name('bots.store');
+        Route::put('/bots/{bot}', [BotController::class, 'update'])->name('bots.update');
+        Route::put('/bots/{bot}/token', [BotTokenController::class, 'update'])->name('bots.token.update');
+        Route::post('/bots/{bot}/verification', [BotVerificationController::class, 'store'])
+            ->name('bots.verification.store');
     });
 });

@@ -53,9 +53,12 @@ Les permissions de chaque rôle ne sont pas stockées en base en V1. Elles sont 
 - telegram_bot_id
 - username nullable
 - token_encrypted
-- webhook_secret
+- webhook_secret nullable : propre au bot, régénéré à chaque déclaration du webhook, nul tant qu'aucun webhook n'a été accepté (Q37)
 - default_team_id : équipe par défaut des nouvelles conversations (R26, Q02)
-- status
+- status : connected, webhook_error, token_rejected, webhook_not_configured (Q37)
+- token_registered_at nullable (Q37)
+- status_checked_at nullable (Q37)
+- webhook_last_error_at nullable (Q37)
 - timestamps
 
 **telegram_updates**

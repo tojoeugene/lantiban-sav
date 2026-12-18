@@ -29,7 +29,7 @@ Helpdesk Telegram interne : les agents de l'entreprise traitent depuis un tablea
 - Premier administrateur : `docker compose exec app php artisan sav:create-admin` (aucun compte par défaut).
 - Composer et npm s'exécutent dans le conteneur (`docker compose exec app composer …`) pour que les fichiers de verrou restent installables en PHP 8.3 et Node 22.
 - Lancer les tests sur PostgreSQL, comme la CI, jamais sur SQLite : unicité, JSONB et séquence des numéros de ticket en dépendent.
-- Ne jamais appeler l'API Telegram dans les tests : utiliser les updates JSON de `tests/Fixtures/telegram/` (TODO Lot 2) et le faux client HTTP.
+- Ne jamais appeler l'API Telegram dans les tests : utiliser les updates JSON de `tests/Fixtures/telegram/` et le faux client HTTP.
 
 ## Conventions qui diffèrent des défauts
 

@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Le token d'un bot ne doit jamais revenir dans l'ancienne saisie de la session (INV-4).
+        $exceptions->dontFlash(['token']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

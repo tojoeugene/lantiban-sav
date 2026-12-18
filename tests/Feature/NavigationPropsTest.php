@@ -32,3 +32,15 @@ it('lets only users.manage see the administration entry', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.permissions', fn ($permissions) => in_array(Permission::UsersManage->value, $permissions->all())));
 });
+
+it('lets only bots.manage see the Telegram bots entry', function () {
+    actingAsRole(RoleName::Agent);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => ! in_array(Permission::BotsManage->value, $permissions->all())));
+
+    actingAsRole(RoleName::Admin);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => in_array(Permission::BotsManage->value, $permissions->all())));
+});

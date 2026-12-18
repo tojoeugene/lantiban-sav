@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { LayoutDashboard, Users } from '@lucide/vue';
+import { Bot, LayoutDashboard, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
+import { index as adminBots } from '@/routes/admin/bots';
 import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 import { Permission } from '@/types/enums.generated';
@@ -26,6 +27,12 @@ const adminItems: NavItem[] = [
         href: adminUsers(),
         icon: Users,
         permission: Permission.UsersManage,
+    },
+    {
+        title: 'Bots Telegram',
+        href: adminBots(),
+        icon: Bot,
+        permission: Permission.BotsManage,
     },
 ];
 

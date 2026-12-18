@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.7 — 18 décembre 2026 (Q34 à Q36 issues du découpage du Lot 2, à confirmer)
+> Version : 1.8 — 18 décembre 2026 (Q37 issue de la story 2.1, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -73,6 +73,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q34 | Bot retiré d'un chat et messages de service | Lot 2 (F05) | Secondaire |
 | Q35 | Message modifié : effets et original inconnu | Lot 2 (R13) | Secondaire |
 | Q36 | Nom des sujets d'un groupe à sujets | Lots 2 et 3 (R07) | Secondaire |
+| Q37 | Bots : adresse du webhook, secret et état | Lot 2 (F03) | Secondaire |
 
 ---
 
@@ -515,3 +516,24 @@ Relevées le 18 décembre 2026 pendant le découpage de l'epic « Réception Tel
 
 **Décision :**
 À confirmer par le responsable du projet.
+
+## Questions issues de la story 2.1
+
+Relevées le 18 décembre 2026 pendant le plan de la story « L'administrateur enregistre un bot Telegram et voit s'il est opérationnel » (`_bmad-output/initiative-sav-v1/tickets/epic-reception-telegram/`). En attendant la décision, la story suit la recommandation.
+
+### Q37 — Bots : adresse du webhook, secret et état
+
+**Constat :** docs/05 §9 prévoit une URL et un secret webhook dans la configuration, alors que docs/04 donne un `webhook_secret` à chaque bot. Telegram refuse `setWebhook` quand l'adresse n'est pas en HTTPS, ce qui est le cas en développement. docs/04 ne prévoit ni date d'enregistrement du token ni colonne pour le résultat de « Vérifier la connexion ».
+
+**Recommandation :**
+1. La configuration ne porte que l'adresse publique de base, `TELEGRAM_WEBHOOK_BASE_URL` (vide : `APP_URL`). Le webhook de chaque bot est `{base}/webhooks/telegram/{identifiant du bot}`.
+2. Chaque bot a son propre secret aléatoire de 64 caractères, régénéré à chaque déclaration, chiffré, enregistré seulement quand Telegram a accepté la déclaration, et jamais en configuration.
+3. Si Telegram refuse `setWebhook` (pas de HTTPS en développement) ou ne peut pas être joint, le bot ou son nouveau token est quand même enregistré et l'écran affiche « Webhook non configuré ». En développement, les messages arrivent alors par `telegram:poll` (story 2.2). Soumettre à nouveau le même token déclare de nouveau le webhook.
+4. Si Telegram ne peut pas être joint pendant la vérification du token, rien n'est enregistré et « Telegram n'a pas pu être joint. Réessayez. » s'affiche sous le champ.
+5. `telegram_bots` reçoit `token_registered_at`, `status_checked_at` et `webhook_last_error_at` (nullable) ; `webhook_secret` est nullable tant qu'aucun webhook n'a été accepté.
+6. Quatre états : « Connecté · webhook actif », « Webhook non joignable depuis Telegram » (suit `last_error_date` de Telegram, qui reste renseigné jusqu'à la prochaine déclaration acceptée), « Token refusé par Telegram » et « Webhook non configuré ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est déjà inscrite, avec le renvoi (Q37), dans docs/04 (`telegram_bots` : colonnes et états) et docs/05 §9 (configuration du webhook), et suivie par la story 2.1. Elle reste à confirmer.

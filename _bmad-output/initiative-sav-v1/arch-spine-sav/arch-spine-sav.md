@@ -196,7 +196,7 @@ flowchart TD
 ### AD-6 — Un client Telegram mince, sans SDK tiers
 - **Binds:** E02, E03, E06
 - **Prevents:** deux façons d'appeler l'API ; un token qui fuit dans une exception ou un journal.
-- **Rule:** `app/Domain/Telegram/TelegramClient` enveloppe le client HTTP de Laravel. Il expose seulement les méthodes utilisées : `getMe`, `setWebhook`, `deleteWebhook`, `getUpdates`, `getFile`, le téléchargement de fichier, `sendMessage` et l'envoi de fichiers.
+- **Rule:** `app/Domain/Telegram/TelegramClient` enveloppe le client HTTP de Laravel. Il expose seulement les méthodes utilisées : `getMe`, `setWebhook`, `getWebhookInfo`, `deleteWebhook`, `getUpdates`, `getFile`, le téléchargement de fichier, `sendMessage` et l'envoi de fichiers.
 - **Rule:** L'URL de la Bot API contient le token. Le client intercepte chaque erreur et lève une `TelegramApiException` sans URL ni token, avec le code et la description de Telegram.
 - **Rule:** Les tests utilisent `Http::fake()` et les fixtures de `tests/Fixtures/telegram/`. Un test garde-fou refuse toute requête HTTP non simulée (`Http::preventStrayRequests()`).
 - **Why:** INV-4 ; le périmètre utilisé est petit et un SDK ajouterait une dépendance pour quelques méthodes.

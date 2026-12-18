@@ -3,6 +3,8 @@
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -35,4 +37,58 @@ function actingAsRole(RoleName $role): User
     test()->actingAs($user);
 
     return $user;
+}
+
+/**
+ * Réponse Telegram enregistrée dans `tests/Fixtures/telegram/api/{name}.json`.
+ * Le texte `{webhook_url}` n'est pas encore remplacé.
+ *
+ * @return array<string, mixed>
+ */
+function telegramFixture(string $name): array
+{
+    $json = (string) file_get_contents(base_path("tests/Fixtures/telegram/api/{$name}.json"));
+
+    return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+}
+
+/**
+ * Simule la Bot API depuis les fixtures. Chaque méthode (`getMe`, `setWebhook`,
+ * `getWebhookInfo`) reçoit le nom d'une fixture, ou une liste utilisée dans
+ * l'ordre (la dernière se répète). Une méthode non listée n'est pas simulée :
+ * la requête échoue par la garde `Http::preventStrayRequests()`.
+ *
+ * `{webhook_url}` devient `$webhookUrl`, ou l'adresse du dernier `setWebhook`
+ * accepté (les identifiants de bot ne repartent pas de zéro entre les tests).
+ *
+ * @param  array<string, string|list<string>>  $methodToFixture
+ */
+function fakeTelegram(array $methodToFixture, ?string $webhookUrl = null): void
+{
+    $queues = array_map(fn ($names): array => array_values((array) $names), $methodToFixture);
+    $lastWebhookUrl = null;
+
+    Http::fake(function (Request $request) use (&$queues, &$lastWebhookUrl, $webhookUrl) {
+        if (preg_match('#^https://api\.telegram\.org/bot[^/]+/(\w+)$#', $request->url(), $matches) !== 1) {
+            return null;
+        }
+
+        $method = $matches[1];
+
+        if (! isset($queues[$method])) {
+            return null;
+        }
+
+        $name = count($queues[$method]) > 1 ? array_shift($queues[$method]) : $queues[$method][0];
+        $path = base_path("tests/Fixtures/telegram/api/{$name}.json");
+        $body = str_replace('{webhook_url}', $webhookUrl ?? $lastWebhookUrl ?? '', (string) file_get_contents($path));
+        $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        $ok = ($json['ok'] ?? false) === true;
+
+        if ($method === 'setWebhook' && $ok) {
+            $lastWebhookUrl = $request['url'];
+        }
+
+        return Http::response($json, $ok ? 200 : ($json['error_code'] ?? 500));
+    });
 }
