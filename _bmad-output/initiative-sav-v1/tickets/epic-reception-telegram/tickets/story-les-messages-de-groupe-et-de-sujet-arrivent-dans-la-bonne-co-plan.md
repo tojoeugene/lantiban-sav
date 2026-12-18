@@ -3,7 +3,7 @@ title: "Les messages de groupe et de sujet arrivent dans la bonne conversation a
 type: feature
 ticket: '3'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 8588c07d5cd5dcdc89681ce7dbbd50000acaf321
 route: full
 route_source: auto
