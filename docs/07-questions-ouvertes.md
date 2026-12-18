@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.10 — 18 décembre 2026 (Q39 issue de la story 2.3, à confirmer)
+> Version : 1.11 — 18 décembre 2026 (Q40 issue de la story 2.4, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, attendent la décision du responsable du projet. En attendant, les stories du Lot 2 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -76,6 +76,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q37 | Bots : adresse du webhook, secret et état | Lot 2 (F03) | Secondaire |
 | Q38 | Messages privés entrants : clé de message, messages sans texte, fil | Lot 2 (F04) | Secondaire |
 | Q39 | Groupes : sujet d'un message, membres du chat, messages de service | Lot 2 (F05) | Secondaire |
+| Q40 | Types de message, fichiers reçus et modifications | Lot 2 (F04, R13) | Secondaire |
 
 ---
 
@@ -512,6 +513,8 @@ Relevées le 18 décembre 2026 pendant le découpage de l'epic « Réception Tel
 **Décision :**
 À confirmer par le responsable du projet.
 
+**Report :** la recommandation est inscrite, avec le renvoi (Q35), dans docs/02 (R13), docs/04 (`messages.edited_at`), docs/05 §4, docs/06 §2 et le socle d'architecture (AD-9), précisée par Q40, et suivie par la story 2.4. Elle reste à confirmer.
+
 ### Q36 — Nom des sujets d'un groupe à sujets
 
 **Constat :** docs/03 §3.2 et EXPERIENCE.md demandent d'afficher le sujet concerné (« # Livraisons »). La table `conversations` ne garde que `telegram_message_thread_id` : aucune colonne ne porte le nom du sujet. Telegram ne fournit ce nom que dans certains updates (création ou renommage du sujet, message cité de création du sujet).
@@ -554,7 +557,7 @@ Relevées le 18 décembre 2026 pendant le plan de la story « Un message privé 
 
 **Recommandation :**
 1. Un message porte `telegram_chat_id` (le chat de sa conversation) et est unique sur (`telegram_chat_id`, `telegram_message_id`) ; les valeurs nulles (notes internes, réponses en attente) restent distinctes.
-2. Un message privé sans texte est enregistré avec `message_type` = `unsupported` et un contenu nul, compté comme non lu, jusqu'à ce que la story 2.4 définisse les types de message.
+2. Un message privé sans texte est enregistré avec `message_type` = `unsupported` et un contenu nul, compté comme non lu, jusqu'à ce que la story 2.4 définisse les types de message (remplacé par Q40).
 3. Un message privé qui porte un `message_thread_id` va dans l'unique conversation du chat (fil nul).
 4. Le verrou par chat est `Cache::lock("telegram:chat:{bot}:{chat}")->block()`, pas `WithoutOverlapping`.
 
@@ -577,10 +580,30 @@ Relevées le 18 décembre 2026 pendant le plan de la story « Les messages de gr
 3. `telegram_chat_members.status` reprend les statuts Telegram : `creator`, `administrator`, `member`, `restricted`, `left`, `kicked`. Un membre est absent s'il est parti, exclu, ou restreint sans être membre : `left_at` reçoit alors la date Telegram de l'événement ; elle est vide tant qu'il est présent. `joined_at` reçoit la date de l'événement qui le rend présent, au premier signalement ou après une absence ; un passage entre statuts présents (membre promu administrateur) ne la change pas. Un événement plus ancien que la dernière date connue de la ligne ne change rien, qu'il arrive tard ou dans le désordre. Un message de service d'arrivée (`new_chat_members`) donne le statut `member`, un message de service de départ (`left_chat_member`) le statut `left`, même si un administrateur a retiré le membre ; l'auteur (`from`) d'un message de service n'est pas enregistré comme membre. À date égale, un statut déduit d'un message de service ne remplace pas un statut enregistré par `my_chat_member` ou `chat_member`, plus précis (le bot ajouté comme administrateur, un bannissement) ; l'inverse s'applique.
 4. Les updates `my_chat_member` (le bot) et `chat_member` (les autres membres) suivent la règle 3, y compris dans une discussion privée (un utilisateur qui bloque le bot le rend `kicked`). Dans un canal, ils sont ignorés (Q11), de même qu'un chat de type inconnu ou absent, comme pour un message. L'application demande explicitement ces types à Telegram (`allowed_updates` : `message`, `edited_message`, `my_chat_member`, `chat_member`), car `chat_member` n'est pas livré par défaut ; Telegram ne le livre que pour les chats où le bot est administrateur. Les autres membres sont donc suivis par leurs messages et par les messages de service d'arrivée et de départ ; un bot déjà enregistré redéclare son webhook à « Vérifier la connexion ».
 5. Un participant qui écrit dans un groupe devient membre (`member`, `joined_at` vide) s'il n'en a pas encore la ligne. S'il était absent et que son message est postérieur à son départ, il redevient `member`, avec `left_at` et `joined_at` vides.
-6. Les messages de service sont reconnus par une liste fermée de champs Telegram, tenue dans le code et complétée quand Telegram ajoute un champ de service (arrivées et départs, titre, photo, épinglage, création du groupe, migration, minuterie de suppression, sujets, appels vidéo, accès accordé au bot, boosts, fond d'écran, concours, paiements, cadeaux, partages d'utilisateur ou de chat, listes de tâches), dans tous les types de chats, y compris privés. Ils ne créent jamais de message et ne changent ni les non-lus ni le statut. Un message qui porte du texte reste un message, même avec un champ de service. Un message qui n'est ni du texte ni de service reste `unsupported` (Q38) jusqu'à la story 2.4.
+6. Les messages de service sont reconnus par une liste fermée de champs Telegram, tenue dans le code et complétée quand Telegram ajoute un champ de service (arrivées et départs, titre, photo, épinglage, création du groupe, migration, minuterie de suppression, sujets, appels vidéo, accès accordé au bot, boosts, fond d'écran, concours, paiements, cadeaux, partages d'utilisateur ou de chat, listes de tâches), dans tous les types de chats, y compris privés. Ils ne créent jamais de message et ne changent ni les non-lus ni le statut. Un message qui porte du texte reste un message, même avec un champ de service. Un message qui n'est ni du texte ni de service reste `unsupported` (Q38) jusqu'à la story 2.4 (remplacé par Q40).
 7. Un participant garde sa langue (`language_code`) quand un update ne la fournit pas ; son nom et son nom d'utilisateur suivent toujours Telegram (R08).
 
 **Décision :**
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q39), dans docs/01 (F05), docs/02 (R07, R08), docs/04 (`telegram_participants`, `telegram_chat_members`, `conversations`), docs/05 §4, docs/06 §2 et le socle d'architecture (AD-9), et suivie par la story 2.3. Elle reste à confirmer. Les recommandations de Q34 et Q36 y sont reportées en même temps.
+
+## Questions issues de la story 2.4
+
+Relevées le 18 décembre 2026 pendant le plan de la story « Les messages modifiés et les fichiers reçus restent rattachés au bon message, sans doublon » (`_bmad-output/initiative-sav-v1/tickets/epic-reception-telegram/`). En attendant la décision, la story suit la recommandation.
+
+### Q40 — Types de message, fichiers reçus et modifications
+
+**Constat :** Q38 laisse `message_type` à `text` ou `unsupported` « jusqu'à ce que la story 2.4 définisse les types de message », sans liste. docs/04 prévoit une table `attachments` mais ne dit pas quels messages en reçoivent une, ni quoi garder d'une photo, que Telegram envoie en plusieurs tailles. R13 et Q35 disent qu'une modification met à jour le message, sans dire ce qui change (texte, légende, type, fichier), ni quoi faire d'une modification plus ancienne que celle déjà enregistrée (update rejoué ou arrivé dans le désordre).
+
+**Recommandation :**
+1. Le type d'un message est une liste fermée, tenue dans une enum exportée au frontend (AD-11) : `text`, `photo`, `document`, `video`, `audio`, `voice` (message vocal), `video_note` (message vidéo rond), `animation` (GIF), `sticker`, `location`, `venue`, `contact`, `poll`, `dice`, et `unsupported` pour tout autre contenu (jeu, story, facture…). Telegram joint aussi `document` à une animation et `location` à un lieu : l'animation et le lieu l'emportent. Elle remplace la règle transitoire de Q38 §2.
+2. Le contenu d'un message est son texte, sinon sa légende, sinon vide.
+3. Un message de type `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation` ou `sticker` reçoit au plus une pièce jointe, au statut `pending`, avec l'identifiant de fichier Telegram et, quand Telegram les fournit, le nom, le type MIME et la taille ; rien n'est inventé. D'une photo, seule la plus grande taille (largeur × hauteur) est gardée. Un message de type fichier sans identifiant de fichier exploitable est enregistré avec son type mais sans pièce jointe ; pour une photo, on retient la plus grande surface, et à surface égale la dernière taille ; seules les valeurs de type chaîne ou entier sont conservées pour le nom, le type MIME et la taille. À la réception, rien n'est téléchargé : le téléchargement, le stockage privé, la limite de 20 Mo et l'affichage relèvent du Lot 3 (R29, F19).
+4. Une modification d'un message enregistré remplace seulement son contenu (nouveau texte ou nouvelle légende, vide si la légende est retirée) et sa date de modification. Le type, les pièces jointes, la date d'origine et le contenu brut enregistré du message ne changent pas ; la conversation non plus (Q35). Une modification dont la date est antérieure à la date de modification enregistrée ne change rien ; une modification de même date est appliquée (le dernier update traité l'emporte, les dates Telegram étant à la seconde).
+5. Une modification qui porte un message de service ne change rien ; l'update est marqué traité.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q40), dans docs/01 (F04, F19), docs/02 (R13, R29), docs/04 (`messages`, `attachments`), docs/05 §4 et docs/06 §2, et suivie par la story 2.4. Elle reste à confirmer.

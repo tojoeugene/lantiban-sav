@@ -4,6 +4,7 @@ use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
@@ -49,7 +50,7 @@ it('records a group text in the conversation of its chat, with its author', func
         ->and($conversation->assigned_user_id)->toBeNull()
         ->and($conversation->unread_count)->toBe(1)
         ->and($message->direction)->toBe(MessageDirection::Incoming)
-        ->and($message->message_type)->toBe('text')
+        ->and($message->message_type)->toBe(MessageType::Text)
         ->and($message->content)->toBe('Bonjour, quand arrive le prochain lot ?')
         ->and($message->sender_participant_id)->toBe($andry->id)
         ->and($message->telegram_chat_id)->toBe($chat->id)
@@ -236,12 +237,12 @@ it('still stores an unlisted non-text message as unsupported', function () {
 
     receiveTelegramUpdate($bot, 'group_text_revendeurs', function (array $update): array {
         unset($update['message']['text']);
-        $update['message']['sticker'] = ['file_id' => 'x'];
+        $update['message']['game'] = ['title' => 'x'];
 
         return $update;
     });
 
-    expect(Message::query()->sole()->message_type)->toBe('unsupported')
+    expect(Message::query()->sole()->message_type)->toBe(MessageType::Unsupported)
         ->and(Conversation::query()->sole()->unread_count)->toBe(1);
 });
 

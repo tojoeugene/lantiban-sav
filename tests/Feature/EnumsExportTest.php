@@ -5,7 +5,9 @@ use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
@@ -89,4 +91,29 @@ it('exports ChatMemberStatus with its six French labels', function () {
     foreach (ChatMemberStatus::cases() as $case) {
         expect($generated)->toContain("'{$case->value}': '{$case->label()}'");
     }
+});
+
+it('exports MessageType and AttachmentStatus with their French labels', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    expect(MessageType::cases())->toHaveCount(15)
+        ->and(array_map(fn ($case) => $case->label(), MessageType::cases()))->toBe([
+            'Texte', 'Photo', 'Document', 'Vidéo', 'Audio', 'Message vocal', 'Message vidéo', 'GIF',
+            'Autocollant', 'Position', 'Lieu', 'Contact', 'Sondage', 'Dé', 'Non pris en charge',
+        ])
+        ->and(AttachmentStatus::cases())->toHaveCount(5)
+        ->and(array_map(fn ($case) => $case->label(), AttachmentStatus::cases()))
+        ->toBe(['En attente', 'Enregistré', 'Trop volumineux', 'Non pris en charge', 'Échec'])
+        ->and(in_array(MessageType::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and(in_array(AttachmentStatus::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and($generated)->toContain('export const MessageType', 'export const AttachmentStatus');
+
+    foreach ([...MessageType::cases(), ...AttachmentStatus::cases()] as $case) {
+        expect($generated)->toContain("'{$case->value}': '{$case->label()}'");
+    }
+});
+
+it('marks exactly the file types as carrying a file', function () {
+    expect(array_values(array_map(fn (MessageType $type) => $type->value, array_filter(MessageType::cases(), fn (MessageType $type) => $type->hasFile()))))
+        ->toBe(['photo', 'document', 'video', 'audio', 'voice', 'video_note', 'animation', 'sticker']);
 });

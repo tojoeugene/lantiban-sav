@@ -75,6 +75,8 @@ L'administrateur choisit l'**équipe par défaut** du bot. Chaque nouvelle conve
 ### F04 — Réception des messages privés
 L'application reçoit les nouveaux messages privés envoyés aux bots configurés, dans les limites de la Bot API.
 
+Chaque message garde son type (texte, photo, document, message vocal…) et son contenu : le texte, sinon la légende. Un fichier reçu est enregistré comme référence en attente de récupération ; une modification Telegram met à jour le message existant (R13, Q35, Q40).
+
 **Critère d'acceptation :** lorsqu'un utilisateur envoie un message au bot, le message apparaît une seule fois dans la boîte de conversations avec son auteur et sa date.
 
 ### F05 — Réception des messages de groupes
@@ -172,7 +174,7 @@ L'application conserve les actions importantes : création et modification d'un 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 
 ### F19 — Pièces jointes
-L'application affiche les pièces jointes reçues via Telegram lorsque leur type est pris en charge par la Bot API. Les fichiers sont stockés de manière privée. Les agents peuvent envoyer les types de fichiers pris en charge par Telegram. Les limites de taille et les types autorisés sont fixés par [R29](02-regles-metier.md#r29--pièces-jointes--tailles-et-types) (Q10).
+L'application affiche les pièces jointes reçues via Telegram lorsque leur type est pris en charge par la Bot API. Les fichiers sont stockés de manière privée. Les agents peuvent envoyer les types de fichiers pris en charge par Telegram. Les limites de taille et les types autorisés sont fixés par [R29](02-regles-metier.md#r29--pièces-jointes--tailles-et-types) (Q10). La réception (Lot 2) enregistre la référence du fichier au statut en attente ; le téléchargement et l'affichage suivent au Lot 3 (Q40).
 
 **Critère d'acceptation :** un agent autorisé peut consulter une pièce jointe reçue. Un utilisateur sans accès à la conversation ne peut pas télécharger le fichier. Un fichier non pris en charge produit un message d'information et ne bloque pas la conversation.
 

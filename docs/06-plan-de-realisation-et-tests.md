@@ -111,8 +111,9 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Message privé texte.
 - Message de groupe texte.
 - Message dans un sujet/topic : une conversation par sujet, une pour le groupe hors sujet ; nom du sujet enregistré à sa création puis à son renommage (Q36, Q39).
-- Message édité.
-- Message avec pièce jointe prise en charge.
+- Message édité : un seul message, contenu et date de modification à jour, date d'origine, non-lus et statut inchangés ; original inconnu enregistré comme message entrant (Q35, Q40).
+- Message avec pièce jointe prise en charge : au Lot 2, message avec son type et sa légende, pièce jointe `pending` avec la référence du fichier, sans appel à Telegram ; téléchargement et affichage au Lot 3 (Q40).
+- Message sans texte ni fichier (position, contact) : enregistré avec son seul type, sans contenu, compté comme non lu (Q40).
 - Update reçue deux fois.
 - Bot retiré d'un groupe puis ré-ajouté : statut et date de départ du bot enregistrés puis effacés ; conversation, statut et messages inchangés (Q34).
 - Messages de service d'arrivée et de départ : membres mis à jour, aucun message, non-lus et statut inchangés (Q34, Q39).

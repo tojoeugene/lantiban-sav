@@ -4,11 +4,14 @@ namespace App\Domain\Messages\Models;
 
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Message d'une conversation. `telegram_chat_id` est le chat de la
@@ -22,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $sender_participant_id
  * @property int|null $sender_user_id
  * @property MessageDirection $direction
- * @property string $message_type
+ * @property MessageType $message_type
  * @property string|null $content
  * @property int|null $reply_to_message_id
  * @property CarbonImmutable|null $telegram_date
@@ -34,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Conversation $conversation
  * @property-read TelegramParticipant|null $sender
  * @property-read Message|null $replyTo
+ * @property-read Collection<int, Attachment> $attachments
  */
 class Message extends Model
 {
@@ -49,6 +53,7 @@ class Message extends Model
     {
         return [
             'direction' => MessageDirection::class,
+            'message_type' => MessageType::class,
             'raw_payload' => 'array',
             'telegram_date' => 'immutable_datetime',
             'edited_at' => 'immutable_datetime',
@@ -86,5 +91,13 @@ class Message extends Model
     public function replyTo(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reply_to_message_id');
+    }
+
+    /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
     }
 }

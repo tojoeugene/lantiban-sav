@@ -33,7 +33,7 @@ it('marks a message from a channel as ignored without chat or conversation', fun
     expect($update->status)->toBe(UpdateStatus::Ignored)
         ->and($update->processed_at)->not->toBeNull();
     assertNothingStoredFromAnUpdate();
-})->with(['channel_post', 'edited_channel_post', 'callback_query', 'my_chat_member_channel', 'edited_message']);
+})->with(['channel_post', 'edited_channel_post', 'callback_query', 'my_chat_member_channel']);
 
 it('stores the update type of each fixture', function (string $fixture, string $type) {
     $bot = telegramBotWithSecret(PU_SECRET);

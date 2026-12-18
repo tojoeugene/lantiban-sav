@@ -225,7 +225,7 @@ flowchart TD
 - **Rule:** `ProcessUpdate` (`app/Jobs/Telegram/`, point d'entrée comme les contrôleurs : il appelle les actions de Telegram, de Conversations (`RecordTopicName`) et de Messages) tourne sous un verrou Redis par chat (`Cache::lock("telegram:chat:{bot}:{chat}")->block()`, et non `WithoutOverlapping`, qui relâche le job à chaque contention et consomme une des 3 tentatives, Q38) et écrit par upsert sur les clés uniques de docs/04. Le compteur de non lus s'incrémente en SQL (`unread_count + 1`).
 - **Rule:** IF le traitement échoue 3 fois, THEN l'update passe en `failed` avec `error_message` et reste en base. Un type d'update hors V1 passe en `ignored`.
 - **Rule:** WHEN un update est un message de service, un `my_chat_member` ou un `chat_member`, `ProcessUpdate` met à jour seulement le chat, ses membres (`telegram_chat_members`) ou le nom du sujet (`conversations.topic_name`), sans créer de message ni changer les non-lus (Q34, Q36, Q39). La conversation d'un sujet est celle de (`telegram_chat_id`, `message_thread_id`) seulement si le chat est un forum et le message `is_topic_message` (Q39).
-- **Rule:** WHEN un message modifié arrive pour un message inconnu, `ProcessUpdate` enregistre le message avec sa date de modification. (Proposition : R13 ne couvre pas ce cas ; à trancher au plan d'E02, voir Open questions.)
+- **Rule:** WHEN un message modifié vise un message enregistré, `ProcessUpdate` ne remplace que son contenu et sa date de modification, sans non-lu ni réouverture ; WHEN il vise un message inconnu, il l'enregistre comme message entrant avec sa date d'origine et sa date de modification. Un fichier reçu donne une pièce jointe `pending`, sans appel à Telegram pendant la réception (Q35, Q40 ; téléchargement : AD-13).
 
 ### AD-10 — Identifiants : entiers en base et dans les URL
 - **Binds:** all
@@ -412,6 +412,6 @@ Contrats partagés entre epics. Aucun fichier n'existe encore : chaque contrat n
 
 ## Open questions
 
-- **Message modifié dont l'original est inconnu :** R13 ne couvre pas ce cas, qui arrive pour un message antérieur à la mise en service (R06). Proposition : l'enregistrer comme un nouveau message avec sa date de modification (AD-9). Owner : responsable du projet ; à trancher au plan de la story concernée d'E02, puis à inscrire dans docs/07.
+- **Message modifié dont l'original est inconnu :** R13 ne couvre pas ce cas, qui arrive pour un message antérieur à la mise en service (R06). Proposition : l'enregistrer comme un nouveau message avec sa date de modification (AD-9). Owner : responsable du projet ; inscrit dans docs/07 (Q35, précisé par Q40), à confirmer.
 - **Nombre de bots :** un seul en V1 ? Ne bloque rien : l'architecture en accepte plusieurs (R23). Owner : responsable du projet.
 - **Mesure de succès V1 :** héritée de l'initiative. Owner : responsable du projet.
