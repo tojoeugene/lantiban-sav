@@ -24,6 +24,9 @@ declare module '@inertiajs/core' {
             app: {
                 displayTimezone: string;
             };
+            navigation: {
+                openConversations: number | null;
+            };
             [key: string]: unknown;
         };
     }

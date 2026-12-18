@@ -27,6 +27,8 @@
     /* Largeurs nommées (DESIGN.md « spacing »). */
     --spacing-nav: 232px;
     --spacing-nav-collapsed: 60px;
+    --spacing-list: 360px;
+    --spacing-context: 288px;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);

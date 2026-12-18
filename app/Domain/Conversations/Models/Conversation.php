@@ -2,14 +2,25 @@
 
 namespace App\Domain\Conversations\Models;
 
+use App\Domain\Conversations\Enums\ConversationKind;
 use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
+use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
+use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Models\TelegramChat;
+use App\Policies\ConversationPolicy;
 use Carbon\CarbonImmutable;
+use Database\Factories\ConversationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,10 +43,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read TelegramChat $chat
  * @property-read Team|null $team
  * @property-read User|null $assignedUser
+ * @property-read Message|null $lastMessage  Chargé par `ListConversations` seulement.
  */
 #[Fillable(['telegram_chat_id', 'telegram_message_thread_id', 'team_id', 'status', 'priority', 'unread_count'])]
+#[UseFactory(ConversationFactory::class)]
+#[UsePolicy(ConversationPolicy::class)]
 class Conversation extends Model
 {
+    /** @use HasFactory<ConversationFactory> */
+    use HasFactory;
+
     /**
      * @return array<string, string>
      */
@@ -79,5 +96,82 @@ class Conversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
+    }
+
+    /**
+     * Conversations que l'utilisateur peut lire (AD-2, R17) : toutes avec
+     * `conversations.view_all`, aucune sans `conversations.view`, sinon celles
+     * de ses équipes et celles qui lui sont affectées. Seule source de
+     * visibilité : liste, compteur, détail, fil et policy la réutilisent.
+     * `$perimeter` : un périmètre déjà construit pour la requête, pour ne pas
+     * relire les équipes à chaque appel.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user, ?Perimeter $perimeter = null): void
+    {
+        $perimeter ??= Perimeter::for($user);
+
+        if ($perimeter->globalFor(Permission::ConversationsViewAll)) {
+            return;
+        }
+
+        if (! $user->hasPermission(Permission::ConversationsView)) {
+            $query->whereRaw('false');
+
+            return;
+        }
+
+        $query->where(fn (Builder $q) => $q
+            ->whereIn('conversations.team_id', $perimeter->teamIds())
+            ->orWhere('conversations.assigned_user_id', $user->id));
+    }
+
+    /**
+     * @param  Builder<Conversation>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->where('conversations.status', ConversationStatus::Open->value);
+    }
+
+    /**
+     * Nom affiché (Q43 §4) : l'interlocuteur d'une discussion privée, le titre
+     * d'un groupe. À défaut, « Participant » ou « Groupe » et l'identifiant
+     * Telegram du chat.
+     */
+    public function displayName(): string
+    {
+        $chat = $this->chat;
+
+        if ($chat->type === ChatType::Private) {
+            return $chat->participant?->displayName() ?? 'Participant '.$chat->telegram_chat_id;
+        }
+
+        $title = trim((string) $chat->title);
+
+        return $title !== '' ? $title : 'Groupe '.$chat->telegram_chat_id;
+    }
+
+    public function kind(): ConversationKind
+    {
+        return ConversationKind::fromChatType($this->chat->type);
+    }
+
+    /**
+     * Sujet d'un groupe à sujets (Q36, Q44) : « # Livraisons », sinon
+     * « Sujet n° 12 » tant que son nom est inconnu ; nul hors sujet.
+     */
+    public function topicLabel(): ?string
+    {
+        if ($this->telegram_message_thread_id === null) {
+            return null;
+        }
+
+        $name = trim((string) $this->topic_name);
+
+        return $name !== '' ? '# '.$name : 'Sujet n° '.$this->telegram_message_thread_id;
     }
 }

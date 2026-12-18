@@ -119,3 +119,81 @@ export function formatFull(
         timeStyle: 'short',
     }).format(date);
 }
+
+/**
+ * Heure seule dans le fuseau d'affichage : « 13:00 ». Renvoie une chaîne
+ * vide pour une date invalide.
+ */
+export function formatTime(
+    iso: string | null | undefined,
+    timeZone: string,
+): string {
+    const date = parse(iso);
+
+    if (!date || !isValidTimeZone(timeZone)) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(date);
+}
+
+/**
+ * Jour calendaire dans le fuseau d'affichage, « 2026-01-01 » : sert de clé
+ * pour regrouper les messages d'un même jour. Chaîne vide si la date est
+ * invalide.
+ */
+export function dayKey(
+    iso: string | null | undefined,
+    timeZone: string,
+): string {
+    const date = parse(iso);
+
+    if (!date || !isValidTimeZone(timeZone)) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(date);
+}
+
+/**
+ * Séparateur de jour du fil (Q44 §6) : « Aujourd'hui », « Hier », sinon la
+ * date complète du jour sans l'heure (« jeudi 1 janvier 2026 »). Les jours
+ * se comptent dans le fuseau d'affichage. Chaîne vide si la date est invalide.
+ */
+export function formatDayLabel(
+    iso: string | null | undefined,
+    timeZone: string,
+    now: Date | string = new Date(),
+): string {
+    const date = parse(iso);
+    const reference = typeof now === 'string' ? parse(now) : now;
+
+    if (!date || !reference || !isValidTimeZone(timeZone)) {
+        return '';
+    }
+
+    const daysAgo =
+        calendarDay(reference, timeZone) - calendarDay(date, timeZone);
+
+    if (daysAgo === 0) {
+        return "Aujourd'hui";
+    }
+
+    if (daysAgo === 1) {
+        return 'Hier';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        timeZone,
+        dateStyle: 'full',
+    }).format(date);
+}

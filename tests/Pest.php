@@ -1,8 +1,13 @@
 <?php
 
+use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
+use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
+use App\Http\Middleware\HandleInertiaRequests;
+use Database\Factories\ConversationFactory;
+use Database\Factories\TelegramChatFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -170,4 +175,71 @@ function runWorkerThreeTimes(): void
         Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
         test()->travel(1)->minutes();
     }
+}
+
+/**
+ * En-têtes d'une visite Inertia : la réponse est le JSON de la page
+ * (`component`, `props`) au lieu du HTML.
+ *
+ * @return array<string, string>
+ */
+function inertiaHeaders(): array
+{
+    return ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) (new HandleInertiaRequests)->version(request())];
+}
+
+/**
+ * Visite Inertia d'une adresse, comme le ferait le navigateur.
+ */
+function inertiaGet(string $url): TestResponse
+{
+    return test()->get($url, inertiaHeaders());
+}
+
+/**
+ * Jeu de données « périmètre » de la story 3.1 : équipes Support et
+ * Logistique, un compte par rôle (l'administrateur sans équipe ; les autres
+ * dans Support) et cinq conversations. Les comptes et les conversations sont
+ * indexés par nom.
+ *
+ * @return array{
+ *     users: array<string, User>,
+ *     teams: array<string, Team>,
+ *     conversations: array<string, Conversation>
+ * }
+ */
+function conversationPerimeter(): array
+{
+    $support = Team::query()->create(['name' => 'Support']);
+    $logistique = Team::query()->create(['name' => 'Logistique']);
+
+    $users = [
+        'admin' => User::factory()->admin()->create(['name' => 'Admin Test']),
+        'supervisor' => User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Sophie Superviseur']),
+        'agent' => User::factory()->withRole(RoleName::Agent)->create(['name' => 'Hery R.']),
+        'observer' => User::factory()->withRole(RoleName::Observer)->create(['name' => 'Olivia Observatrice']),
+        'intervenant' => User::factory()->withRole(RoleName::Intervenant)->create(['name' => 'Ivan Intervenant']),
+    ];
+
+    foreach (['supervisor', 'agent', 'observer', 'intervenant'] as $name) {
+        $support->members()->attach($users[$name]);
+    }
+
+    $bot = TelegramBot::factory()->create(['default_team_id' => $support->id]);
+    $chat = fn (string $state) => TelegramChatFactory::new()->{$state}()->create(['telegram_bot_id' => $bot->id]);
+    $conversation = fn (string $kind, ?Team $team) => ConversationFactory::new()
+        ->forChat($chat($kind))
+        ->state(['team_id' => $team?->id]);
+
+    return [
+        'users' => $users,
+        'teams' => ['Support' => $support, 'Logistique' => $logistique],
+        'conversations' => [
+            'S-open' => $conversation('private', $support)->create(),
+            'S-closed' => $conversation('group', $support)->closed()->create(),
+            'L-assigned' => $conversation('private', $logistique)->assignedTo($users['agent'])->create(),
+            'L-free' => $conversation('private', $logistique)->unread(3)->create(),
+            'N-none' => $conversation('private', null)->create(),
+        ],
+    ];
 }

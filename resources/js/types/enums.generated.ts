@@ -118,6 +118,18 @@ export const ChatMemberStatusLabels: Record<ChatMemberStatus, string> = {
     'kicked': 'Exclu',
 };
 
+export const ConversationKind = {
+    Private: 'private',
+    Group: 'group',
+} as const;
+
+export type ConversationKind = (typeof ConversationKind)[keyof typeof ConversationKind];
+
+export const ConversationKindLabels: Record<ConversationKind, string> = {
+    'private': 'Privé',
+    'group': 'Groupe',
+};
+
 export const ConversationStatus = {
     Open: 'open',
     Closed: 'closed',

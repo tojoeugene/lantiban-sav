@@ -8,4 +8,8 @@ export type NavItem = {
     icon?: LucideIcon;
     // Permission requise ; sans elle, l'entrée est visible de tout utilisateur connecté.
     permission?: Permission;
+    // Compteur affiché à droite du titre ; rien tant qu’il est nul (accès refusé).
+    count?: number | null;
+    // L’entrée reste active sur les adresses filles (/conversations/{id}).
+    matchChildren?: boolean;
 };

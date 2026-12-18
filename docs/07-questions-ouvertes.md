@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.12 — 18 décembre 2026 (Q41 à Q43 issues du découpage du Lot 3, à confirmer)
+> Version : 1.13 — 18 décembre 2026 (Q44 issue du plan de la story 3.1, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -80,6 +80,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q41 | Réponses : relance, refus de Telegram, message cité, conversation fermée | Lot 3 (F07, R10, R14, R25) | Secondaire |
 | Q42 | Pièces jointes : aperçu, échec de récupération et envoi | Lot 3 (F19, R19, R29) | Secondaire |
 | Q43 | Liste et détail des conversations : tri, pagination, compteurs, nom affiché | Lot 3 (F06, R27) | Secondaire |
+| Q44 | Boîte de conversations : ordre du fil, conversation sans message, aperçu, panneau de contexte, filtres | Lot 3 (F06) | Secondaire |
 
 ---
 
@@ -665,3 +666,25 @@ Relevées le 18 décembre 2026 pendant le découpage de l'epic « Conversations 
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q43), dans docs/01 (F06), docs/02 (R27), docs/03 §3.1 et §3.2 et docs/04 (`conversations`), et suivie par la story 3.1. Elle reste à confirmer.
+
+## Questions issues de la story 3.1
+
+Relevées le 18 décembre 2026 pendant le plan de la story « L'agent retrouve ses conversations privées et de groupe et lit chaque fil dans l'ordre » (`_bmad-output/initiative-sav-v1/tickets/epic-conversations/`). En attendant la décision, la story suit la recommandation.
+
+### Q44 — Boîte de conversations : ordre du fil, conversation sans message, aperçu, panneau de contexte, filtres
+
+**Constat :** Q43 fixe le tri de la liste et la taille des pages, mais pas l'ordre des messages qui n'ont pas de date Telegram (note interne, réponse pas encore confirmée), ni la place dans la liste d'une conversation qui n'a encore aucun message (sujet créé sans message, Q39 §2). docs/03 demande le dernier message et un rappel du message cité, sans dire quoi montrer pour un message sans texte. Le panneau de contexte d'un groupe liste « les membres » sans dire lesquels (Q39 §3 distingue présents et absents), ni où apparaît le bot. EXPERIENCE.md prévoit des menus Équipe et Agent et des séparateurs de jour, sans fixer leur contenu.
+
+**Recommandation :**
+1. Le fil classe les messages par date Telegram ; un message sans date Telegram (note interne, réponse en attente) prend sa date d'enregistrement. À date égale, l'ordre d'enregistrement départage. Chaque message affiche cette même date.
+2. Une conversation sans dernier message vient après toutes les autres, sans aperçu ni date.
+3. L'aperçu du dernier message dans la liste et le rappel d'un message cité montrent le début du texte (100 caractères au plus, sur une ligne) ; pour un message sans texte, son type en toutes lettres (« Photo », « Position », « Non pris en charge »).
+4. Le panneau de contexte d'un groupe affiche le bot (nom et `@nom d'utilisateur`), le sujet éventuel et les membres présents, c'est-à-dire sans date de départ (Q39 §3), triés par nom affiché ; le bot n'est pas répété parmi les membres. Le nom d'un membre ou de l'auteur d'un message entrant suit la règle de Q43 §4 ; l'auteur d'une réponse ou d'une note est le nom de l'utilisateur de l'application. Sans participant ou sans utilisateur connu, l'auteur s'affiche « Participant inconnu » (message entrant) ou « Utilisateur inconnu » (réponse ou note). Le bot s'affiche « nom · @nom d'utilisateur » quand les deux existent.
+5. Le menu « Équipe » propose les équipes du périmètre de l'utilisateur (toutes avec l'accès global), le menu « Agent » les membres de ces équipes. Une valeur de filtre invalide dans l'URL est ignorée ; un filtre ne montre jamais une conversation hors du périmètre. Les membres désactivés restent proposés dans le menu « Agent » : ils peuvent encore porter des affectations passées. Une page demandée au-delà de la dernière renvoie à la dernière page, filtres et conversation ouverte conservés.
+6. Les séparateurs de jour du fil affichent « Aujourd'hui », « Hier », sinon la date complète du jour (« jeudi 17 décembre 2026 »), jours comptés dans le fuseau d'affichage (R20).
+7. Le fil remonte de 20 blocs de 50 messages au plus, soit 1 000 messages ; un nombre de blocs demandé plus grand est ramené à 20, sans erreur, et « Afficher les messages précédents » n'est plus proposé au plafond.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q44), dans docs/03 §3.1 et §3.2 et docs/04 (`messages`), et suivie par la story 3.1. Elle reste à confirmer.

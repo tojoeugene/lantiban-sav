@@ -44,3 +44,24 @@ it('lets only bots.manage see the Telegram bots entry', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.permissions', fn ($permissions) => in_array(Permission::BotsManage->value, $permissions->all())));
 });
+
+it('lets only conversations.view see the conversations entry and its counter', function () {
+    $intervenant = actingAsRole(RoleName::Intervenant);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.permissions', fn ($permissions) => ! in_array(Permission::ConversationsView->value, $permissions->all()))
+            ->where('navigation.openConversations', null));
+
+    foreach ([RoleName::Observer, RoleName::Agent, RoleName::Supervisor, RoleName::Admin] as $role) {
+        actingAsRole($role);
+        $this->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.permissions', fn ($permissions) => in_array(Permission::ConversationsView->value, $permissions->all()))
+                ->where('navigation.openConversations', 0));
+    }
+});
+
+it('shares a null counter with a guest', function () {
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('navigation.openConversations', null));
+});

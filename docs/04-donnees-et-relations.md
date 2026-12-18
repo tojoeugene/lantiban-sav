@@ -164,6 +164,8 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 
 Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram. Les réponses rédigées par les agents ont sender_user_id renseigné.
 
+Ordre d'une conversation : `telegram_date`, sinon `created_at` (note interne, réponse en attente), puis `id` ; un index sur (`conversation_id`, cette date, `id`) sert le fil et le dernier message de la liste (Q44).
+
 **attachments**
 - id
 - message_id

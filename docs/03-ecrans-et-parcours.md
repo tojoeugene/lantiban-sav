@@ -50,6 +50,8 @@ Filtres indispensables :
 
 Le dernier message est le dernier message entrant ou la dernière réponse, jamais une note. La liste est triée par date du dernier message, la plus récente en tête, les conversations avec non-lus d'abord à date égale, et affiche 50 lignes par page. Nom affiché : prénom et nom du participant, sinon `@nom d'utilisateur`, sinon « Participant » et son identifiant Telegram ; titre du groupe, sinon « Groupe » et son identifiant Telegram. L'entrée « Conversations » de la navigation affiche le nombre de conversations ouvertes du périmètre (Q43).
 
+Une conversation sans dernier message vient en fin de liste, sans aperçu ni date. L'aperçu montre le début du texte (100 caractères au plus), sinon le type du message en toutes lettres (« Photo », « Position »). Le menu « Équipe » propose les équipes du périmètre (toutes avec l'accès global), le menu « Agent » les membres de ces équipes ; une valeur de filtre invalide dans l'URL est ignorée ; les membres désactivés restent dans le menu « Agent », et une page au-delà de la dernière renvoie à la dernière page (Q44).
+
 ### 3.2 Détail
 Afficher :
 - En-tête avec le nom du contact ou du groupe.
@@ -69,6 +71,8 @@ Afficher :
 Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents. Un sujet dont le nom est inconnu s'affiche « Sujet n° » et son identifiant de sujet (Q36, Q43).
 
 Le fil affiche les 50 derniers messages ; « Afficher les messages précédents » charge les 50 d'avant (Q43). Les images s'affichent en aperçu, les autres fichiers en carte avec « Télécharger » ; un fichier non récupéré affiche « Le fichier n'a pas pu être récupéré. ». Un message sans texte ni fichier affiche son type (« Position », « Contact »…) avec « À consulter dans Telegram » (Q42).
+
+Le fil classe les messages par date Telegram, sinon par date d'enregistrement (note interne, réponse en attente), puis par ordre d'enregistrement ; ses séparateurs de jour affichent « Aujourd'hui », « Hier », sinon la date complète du jour. Le rappel d'un message cité montre son auteur et le début de son texte, sinon son type. Le panneau de contexte d'un groupe affiche le bot, le sujet éventuel et les membres présents (sans date de départ), triés par nom, sans répéter le bot (Q44). Le bot s'affiche « nom · @nom d'utilisateur » ; sans participant ou utilisateur connu, l'auteur d'un message s'affiche « Participant inconnu » ou « Utilisateur inconnu » (Q44). Le fil remonte de 20 blocs de 50 messages au plus (1 000 messages), sans erreur au-delà : le plafond demandé est ramené à 20 (Q44).
 
 ## 4. Tickets
 
