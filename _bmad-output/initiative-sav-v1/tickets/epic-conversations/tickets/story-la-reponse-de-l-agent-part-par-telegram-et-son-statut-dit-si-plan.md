@@ -3,7 +3,7 @@ title: "La réponse de l'agent part par Telegram et son statut dit si elle est a
 type: feature
 ticket: '2'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: e80a1cef49170260b867f0715a5a0e0b0303c2ce
 route: full
 route_source: auto
