@@ -4,6 +4,7 @@ use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Enums\ChatType;
@@ -43,7 +44,7 @@ it('records a private text message with its author, chat and UTC date', function
 
     $message = Message::query()->sole();
     expect($message->direction)->toBe(MessageDirection::Incoming)
-        ->and($message->message_type)->toBe('text')
+        ->and($message->message_type)->toBe(MessageType::Text)
         ->and($message->content)->toBe("Bonjour, ma commande n'est pas arrivée.")
         ->and($message->telegram_message_id)->toBe(101)
         ->and($message->telegram_chat_id)->toBe($chat->id)
@@ -189,15 +190,16 @@ it('links a reply to a known message and stores a reply to an unknown one withou
         ->and($unknown->content)->toBe('Je réponds à un ancien message.');
 });
 
-it('stores a private message without text as unsupported and unread', function () {
+it('stores a private sticker with its type, no content, one attachment and unread', function () {
     $bot = telegramBotWithSecret(PM_SECRET);
 
     sendUpdate($bot, 'private_sticker');
 
     $message = Message::query()->sole();
     expect($message->direction)->toBe(MessageDirection::Incoming)
-        ->and($message->message_type)->toBe('unsupported')
+        ->and($message->message_type)->toBe(MessageType::Sticker)
         ->and($message->content)->toBeNull()
+        ->and($message->attachments()->count())->toBe(1)
         ->and(Conversation::query()->sole()->unread_count)->toBe(1);
 });
 

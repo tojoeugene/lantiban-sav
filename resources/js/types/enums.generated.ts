@@ -159,3 +159,59 @@ export const MessageDirectionLabels: Record<MessageDirection, string> = {
     'outgoing': 'Sortant',
     'internal': 'Note interne',
 };
+
+export const MessageType = {
+    Text: 'text',
+    Photo: 'photo',
+    Document: 'document',
+    Video: 'video',
+    Audio: 'audio',
+    Voice: 'voice',
+    VideoNote: 'video_note',
+    Animation: 'animation',
+    Sticker: 'sticker',
+    Location: 'location',
+    Venue: 'venue',
+    Contact: 'contact',
+    Poll: 'poll',
+    Dice: 'dice',
+    Unsupported: 'unsupported',
+} as const;
+
+export type MessageType = (typeof MessageType)[keyof typeof MessageType];
+
+export const MessageTypeLabels: Record<MessageType, string> = {
+    'text': 'Texte',
+    'photo': 'Photo',
+    'document': 'Document',
+    'video': 'Vidéo',
+    'audio': 'Audio',
+    'voice': 'Message vocal',
+    'video_note': 'Message vidéo',
+    'animation': 'GIF',
+    'sticker': 'Autocollant',
+    'location': 'Position',
+    'venue': 'Lieu',
+    'contact': 'Contact',
+    'poll': 'Sondage',
+    'dice': 'Dé',
+    'unsupported': 'Non pris en charge',
+};
+
+export const AttachmentStatus = {
+    Pending: 'pending',
+    Stored: 'stored',
+    TooLarge: 'too_large',
+    Unsupported: 'unsupported',
+    Failed: 'failed',
+} as const;
+
+export type AttachmentStatus = (typeof AttachmentStatus)[keyof typeof AttachmentStatus];
+
+export const AttachmentStatusLabels: Record<AttachmentStatus, string> = {
+    'pending': 'En attente',
+    'stored': 'Enregistré',
+    'too_large': 'Trop volumineux',
+    'unsupported': 'Non pris en charge',
+    'failed': 'Échec',
+};

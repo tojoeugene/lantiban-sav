@@ -150,15 +150,15 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - sender_participant_id nullable
 - sender_user_id nullable
 - direction : incoming, outgoing, internal
-- message_type : `text` ; `unsupported` pour un message sans texte tant que les types ne sont pas définis (Q38)
-- content nullable
+- message_type : `text`, `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation`, `sticker`, `location`, `venue`, `contact`, `poll`, `dice`, `unsupported` pour tout autre contenu (Q40)
+- content nullable : le texte, sinon la légende ; vide pour un message sans l'un ni l'autre (Q40)
 - reply_to_message_id nullable
 - telegram_date nullable
-- edited_at nullable
+- edited_at nullable : date Telegram de la dernière modification (R13) ; une modification ne remplace que `content` et `edited_at` (Q35, Q40)
 - send_status nullable : pending, sent, failed
 - send_attempted_at nullable : date du premier appel à Telegram ; un envoi repris avec cette date renseignée n'est pas renvoyé (Q27)
 - error_message nullable
-- raw_payload JSONB nullable
+- raw_payload JSONB nullable : l'objet message tel que reçu à l'enregistrement, inchangé par une modification (Q40)
 - timestamps
 - contrainte unique telegram_chat_id + telegram_message_id (Q38) ; les valeurs nulles restent distinctes : notes internes et réponses en attente
 
@@ -174,6 +174,8 @@ Les messages internes ont direction = internal et ne sont jamais envoyés à Tel
 - size nullable
 - status : pending, stored, too_large, unsupported, failed (R29)
 - timestamps
+
+Un message reçu de type `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation` ou `sticker` a au plus une pièce jointe, créée `pending` avec `telegram_file_id` et, quand Telegram les fournit, `original_name`, `mime_type` et `size` ; d'une photo, seule la plus grande taille est gardée. `storage_path` reste vide jusqu'au téléchargement (Lot 3, R29). Un message de type fichier sans identifiant de fichier exploitable est enregistré avec son type mais sans pièce jointe ; pour une photo, on retient la plus grande surface, et à surface égale la dernière taille ; seules les valeurs de type chaîne ou entier sont conservées pour le nom, le type MIME et la taille (Q40).
 
 ### Tickets
 

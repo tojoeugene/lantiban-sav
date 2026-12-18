@@ -59,6 +59,8 @@ Les erreurs temporaires et les limites de débit Telegram doivent être traitée
 ## R13 — Messages modifiés
 Lorsqu'une mise à jour Telegram signale une modification prise en charge, mettre à jour le message concerné et conserver la date de modification. Ne pas créer un nouveau message à la place.
 
+La modification remplace seulement le contenu (nouveau texte ou nouvelle légende) et la date de modification ; elle ne change ni le type, ni les pièces jointes, ni la date d'origine du message, ni les non-lus, ni le statut de la conversation. Une modification plus ancienne que celle déjà enregistrée ne change rien ; une modification de même date est appliquée (Q40). Un message modifié dont l'original est inconnu est enregistré comme un message entrant, avec sa date d'origine et sa date de modification (Q35, Q40).
+
 ## R14 — Réponse à un message
 Lorsqu'un message répond à un autre message, conserver le lien vers le message d'origine si celui-ci est connu.
 
@@ -155,7 +157,7 @@ Le compteur de non lus est porté par la conversation et commun à tous les util
 Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13).
 
 ## R29 — Pièces jointes : tailles et types
-- Fichiers reçus : téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
+- Fichiers reçus : chaque message portant un fichier reçoit une pièce jointe au statut `pending` avec la référence Telegram du fichier (une photo : sa plus grande taille) (Q40) ; téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
 - Fichiers envoyés par les agents : 20 Mo maximum. Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants (Q10).
 
 ## R30 — Désactivation d'un compte

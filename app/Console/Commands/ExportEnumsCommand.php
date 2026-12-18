@@ -6,7 +6,9 @@ use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
@@ -46,6 +48,8 @@ class ExportEnumsCommand extends Command
         ConversationStatus::class,
         ConversationPriority::class,
         MessageDirection::class,
+        MessageType::class,
+        AttachmentStatus::class,
     ];
 
     public static function path(): string

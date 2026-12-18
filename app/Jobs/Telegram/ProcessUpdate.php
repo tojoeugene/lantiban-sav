@@ -3,6 +3,7 @@
 namespace App\Jobs\Telegram;
 
 use App\Domain\Conversations\Actions\RecordTopicName;
+use App\Domain\Messages\Actions\RecordEditedMessage;
 use App\Domain\Messages\Actions\RecordIncomingMessage;
 use App\Domain\Telegram\Actions\RecordChatMember;
 use App\Domain\Telegram\Actions\UpsertChat;
@@ -31,7 +32,11 @@ use Throwable;
  * actions de Telegram, de Conversations et de Messages. Traite un update
  * enregistré (AD-9), dans une seule transaction sous un verrou par chat :
  * - un message privé, de groupe ou de sujet crée ou met à jour participant,
- *   chat, membre, conversation et message ;
+ *   chat, membre, conversation, message et, s'il porte un fichier, sa pièce
+ *   jointe `pending` (Q40) ;
+ * - un message modifié met à jour le contenu et la date de modification du
+ *   message enregistré ; d'un original inconnu il fait un message entrant
+ *   (Q35, Q40) ;
  * - un message de service (arrivée, départ, sujet…) ne met à jour que le chat,
  *   ses membres ou le nom du sujet, sans message ni non-lu (Q39) ;
  * - `my_chat_member` et `chat_member` mettent à jour le statut et les dates du
@@ -62,6 +67,7 @@ class ProcessUpdate implements ShouldQueue
         RecordIncomingMessage $messages,
         RecordChatMember $members,
         RecordTopicName $topics,
+        RecordEditedMessage $edits,
     ): void {
         try {
             // Hors transaction : le compteur de tentatives survit aux annulations.
@@ -77,9 +83,9 @@ class ProcessUpdate implements ShouldQueue
             }
 
             match ($update->update_type) {
-                'message' => $this->handleMessage($update, $participants, $chats, $messages, $members, $topics),
+                'message', 'edited_message' => $this->handleMessage($update, $update->update_type, $participants, $chats, $messages, $members, $topics, $edits),
                 'my_chat_member', 'chat_member' => $this->handleMemberUpdate($update, $update->update_type, $participants, $chats, $members),
-                // Messages modifiés (story suivante), callbacks et types inconnus.
+                // Callbacks, messages de canal et types inconnus.
                 default => $this->ignore($update),
             };
         } catch (Throwable $e) {
@@ -89,15 +95,22 @@ class ProcessUpdate implements ShouldQueue
         }
     }
 
+    /**
+     * `message` et `edited_message` : même traitement, la clé de l'update donne
+     * l'objet à lire. Un message modifié exige en plus `edit_date` (Q40).
+     */
     private function handleMessage(
         TelegramUpdate $update,
+        string $key,
         UpsertParticipant $participants,
         UpsertChat $chats,
         RecordIncomingMessage $messages,
         RecordChatMember $members,
         RecordTopicName $topics,
+        RecordEditedMessage $edits,
     ): void {
-        $message = $update->payload['message'] ?? null;
+        $message = $update->payload[$key] ?? null;
+        $isEdit = $key === 'edited_message';
 
         if (! is_array($message)) {
             $this->ignore($update);
@@ -106,7 +119,7 @@ class ProcessUpdate implements ShouldQueue
         }
 
         if (! is_array($message['chat'] ?? null)) {
-            throw new MalformedUpdate('message.chat missing');
+            throw new MalformedUpdate("{$key}.chat missing");
         }
 
         $chatType = is_string($message['chat']['type'] ?? null) ? ChatType::tryFrom($message['chat']['type']) : null;
@@ -118,34 +131,41 @@ class ProcessUpdate implements ShouldQueue
             return;
         }
 
-        foreach (['message_id', 'date'] as $field) {
+        foreach ($isEdit ? ['message_id', 'date', 'edit_date'] : ['message_id', 'date'] as $field) {
             if (! is_int($message[$field] ?? null)) {
-                throw new MalformedUpdate("message.{$field} missing");
+                throw new MalformedUpdate("{$key}.{$field} missing");
             }
         }
         if (! is_int($message['chat']['id'] ?? null)) {
-            throw new MalformedUpdate('message.chat missing');
+            throw new MalformedUpdate("{$key}.chat missing");
         }
 
         $isService = TelegramMessage::isService($message);
 
         if (! $isService && (! is_array($message['from'] ?? null) || ! is_int($message['from']['id'] ?? null))) {
-            throw new MalformedUpdate('message.from missing');
+            throw new MalformedUpdate("{$key}.from missing");
+        }
+
+        if ($isService && $isEdit) {
+            // Une modification qui porte un message de service ne change rien (Q40 §5).
+            $this->inChatTransaction($update, $message['chat']['id'], function (): void {});
+
+            return;
         }
 
         $bot = $update->bot;
         $date = CarbonImmutable::createFromTimestampUTC($message['date']);
         $threadId = TelegramMessage::topicThreadId($message);
 
-        $this->inChatTransaction($update, $message['chat']['id'], function (TelegramUpdate $current) use ($bot, $message, $isService, $date, $threadId, $participants, $chats, $messages, $members, $topics): void {
+        $this->inChatTransaction($update, $message['chat']['id'], function (TelegramUpdate $current) use ($bot, $key, $isEdit, $message, $isService, $date, $threadId, $participants, $chats, $messages, $members, $topics, $edits): void {
             $chat = $chats->handle($bot, $message['chat']);
 
             if ($isService) {
                 // Ordre stable par identifiant Telegram : deux updates qui touchent les
                 // mêmes participants verrouillent leurs lignes dans le même ordre.
                 $events = [];
-                foreach (['new_chat_members' => true, 'left_chat_member' => false] as $key => $present) {
-                    foreach ($this->serviceUsers($message, $key) as $user) {
+                foreach (['new_chat_members' => true, 'left_chat_member' => false] as $serviceKey => $present) {
+                    foreach ($this->serviceUsers($message, $serviceKey) as $user) {
                         $events[] = [$user, $present];
                     }
                 }
@@ -162,8 +182,8 @@ class ProcessUpdate implements ShouldQueue
                     );
                 }
 
-                foreach (['forum_topic_created', 'forum_topic_edited'] as $key) {
-                    $name = is_array($message[$key] ?? null) ? ($message[$key]['name'] ?? null) : null;
+                foreach (['forum_topic_created', 'forum_topic_edited'] as $topicKey) {
+                    $name = is_array($message[$topicKey] ?? null) ? ($message[$topicKey]['name'] ?? null) : null;
 
                     if ($threadId !== null && is_string($name)) {
                         $topics->handle($bot, $chat, $threadId, $name);
@@ -179,7 +199,13 @@ class ProcessUpdate implements ShouldQueue
                 $members->writer($chat, $sender, $date);
             }
 
-            $messages->handle($bot, $chat, $sender, $message, $this->rawMessage($current), $threadId);
+            $raw = $this->rawMessage($current, $key);
+
+            if ($isEdit) {
+                $edits->handle($bot, $chat, $sender, $message, $raw, $threadId);
+            } else {
+                $messages->handle($bot, $chat, $sender, $message, $raw, $threadId);
+            }
 
             $quotedName = TelegramMessage::quotedTopicName($message);
 
@@ -320,15 +346,15 @@ class ProcessUpdate implements ShouldQueue
     }
 
     /**
-     * Objet `message` en JSON tel que stocké : relu en objets (pas en tableaux)
-     * pour que `{}` ne devienne pas `[]`.
+     * Objet `message` ou `edited_message` en JSON tel que stocké : relu en objets
+     * (pas en tableaux) pour que `{}` ne devienne pas `[]`.
      */
-    private function rawMessage(TelegramUpdate $update): ?string
+    private function rawMessage(TelegramUpdate $update, string $key): ?string
     {
         $payload = json_decode((string) $update->getRawOriginal('payload'));
 
-        return is_object($payload) && isset($payload->message)
-            ? json_encode($payload->message, JSON_THROW_ON_ERROR)
+        return is_object($payload) && isset($payload->{$key})
+            ? json_encode($payload->{$key}, JSON_THROW_ON_ERROR)
             : null;
     }
 
