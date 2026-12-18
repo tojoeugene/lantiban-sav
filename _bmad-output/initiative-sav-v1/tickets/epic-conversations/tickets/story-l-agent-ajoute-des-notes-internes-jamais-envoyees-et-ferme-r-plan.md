@@ -3,7 +3,7 @@ title: "L'agent ajoute des notes internes jamais envoyées et ferme, rouvre ou p
 type: feature
 ticket: '3'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 5f1420a5ac95b18f3e2d5bfffb5ca0009c9bca27
 route: full
 route_source: auto
