@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { PanelRight } from '@lucide/vue';
+import { CircleAlert, PanelRight } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import MessageBubble from '@/components/conversations/MessageBubble.vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
+import ReplyComposer from '@/components/conversations/ReplyComposer.vue';
 import StatusPill from '@/components/conversations/StatusPill.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
+import { failedReplyCount, failureBannerText, showFailureBanner } from '@/lib/sendStatus';
 import { groupByDay } from '@/lib/thread';
-import type { ConversationDetail, ConversationThreadData } from '@/types';
+import { retry } from '@/routes/conversations/replies';
+import type {
+    ConversationDetail,
+    ConversationThreadData,
+    ThreadMessage,
+} from '@/types';
 import { ConversationKindLabels } from '@/types/enums.generated';
 
-// Fil d'une conversation, du plus ancien au plus récent. Pas de composeur :
-// il arrive avec la story 3.2.
+// Fil d'une conversation, du plus ancien au plus récent, avec le composeur de
+// réponse pour qui peut répondre (F07). Le statut d'envoi se met à jour au
+// rechargement : le temps réel arrive avec la story 3.6.
 const props = defineProps<{
     conversation: ConversationDetail;
     thread: ConversationThreadData;
@@ -27,10 +36,16 @@ const emit = defineEmits<{
 const page = usePage();
 const stream = ref<HTMLElement | null>(null);
 const loadingPrevious = ref(false);
+const composer = ref<InstanceType<typeof ReplyComposer> | null>(null);
+const quoted = ref<ThreadMessage | null>(null);
+const retryingId = ref<number | null>(null);
 
 const days = computed(() =>
     groupByDay(props.thread.messages, page.props.app.displayTimezone),
 );
+
+const failedCount = computed(() => failedReplyCount(props.thread.messages));
+const bannerVisible = computed(() => showFailureBanner(props.thread.messages));
 
 function scrollToBottom(): void {
     const element = stream.value;
@@ -45,8 +60,41 @@ function scrollToBottom(): void {
 onMounted(scrollToBottom);
 watch(
     () => props.conversation.id,
-    () => void nextTick(scrollToBottom),
+    () => {
+        quoted.value = null;
+        void nextTick(scrollToBottom);
+    },
 );
+
+function quote(message: ThreadMessage): void {
+    quoted.value = message;
+    void nextTick(() => composer.value?.focus());
+}
+
+// « Réessayer » remet la même réponse en attente ; une réponse qui n'est plus
+// en échec est refusée avec son message (Q45 §6).
+function retryReply(message: ThreadMessage): void {
+    router.post(
+        retry({ conversation: props.conversation.id, message: message.id }).url,
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => {
+                retryingId.value = message.id;
+            },
+            onFinish: () => {
+                retryingId.value = null;
+            },
+            onError: (errors) => {
+                toast.error(errors.message ?? 'La relance a échoué.');
+            },
+        },
+    );
+}
+
+defineExpose({
+    focusComposer: () => composer.value?.focus(),
+});
 
 // « Afficher les messages précédents » : recharge le seul fil avec un bloc de
 // plus et garde la position de lecture (Q43).
@@ -156,6 +204,20 @@ function initials(title: string): string {
             </div>
         </header>
 
+        <p
+            v-if="bannerVisible"
+            class="flex items-center gap-2 border-b bg-destructive/10 px-4 py-2 text-sm text-destructive"
+            role="alert"
+            data-test="failure-banner"
+        >
+            <CircleAlert
+                class="size-4 shrink-0"
+                :stroke-width="1.75"
+                aria-hidden="true"
+            />
+            {{ failureBannerText(failedCount) }}
+        </p>
+
         <div
             ref="stream"
             class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
@@ -195,8 +257,22 @@ function initials(title: string): string {
                     :key="message.id"
                     :message="message"
                     :time-zone="page.props.app.displayTimezone"
+                    :can-reply="conversation.can.reply"
+                    :retrying="retryingId === message.id"
+                    @retry="retryReply(message)"
+                    @quote="quote(message)"
                 />
             </template>
         </div>
+
+        <ReplyComposer
+            v-if="conversation.can.reply"
+            ref="composer"
+            :key="conversation.id"
+            :conversation="conversation"
+            :quote="quoted"
+            @clear-quote="quoted = null"
+            @sent="nextTick(scrollToBottom)"
+        />
     </section>
 </template>

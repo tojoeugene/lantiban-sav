@@ -98,7 +98,7 @@ La liste est triée par date du dernier message (entrant ou réponse, jamais une
 ### F07 — Réponse aux messages
 Un agent autorisé peut rédiger et envoyer une réponse depuis le tableau de bord. Il peut répondre à un message précis lorsque Telegram le permet.
 
-« Réessayer » relance le même message. Un refus de Telegram s'affiche en français, la description d'origine restant conservée. Une réponse vide ou de plus de 4 096 caractères est refusée ; si Telegram ne trouve plus le message cité, la réponse part sans citation (Q41).
+« Réessayer » relance le même message. Un refus de Telegram s'affiche en français, la description d'origine restant conservée. Une réponse vide ou de plus de 4 096 caractères est refusée ; si Telegram ne trouve plus le message cité, la réponse part sans citation (Q41). Une erreur temporaire de Telegram est réessayée 3 fois, puis la réponse passe en échec ; un envoi dont l'issue est inconnue passe « Envoi incertain », sans nouvel appel (Q45).
 
 **Critère d'acceptation :** après confirmation de Telegram, la réponse apparaît dans la conversation avec le statut envoyé. Si Telegram refuse l'envoi, le message apparaît en échec avec une indication exploitable. L'auteur interne de la réponse est conservé.
 

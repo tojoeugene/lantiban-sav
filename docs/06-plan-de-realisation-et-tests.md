@@ -133,6 +133,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Vérifier qu'une note interne ne déclenche aucun appel Telegram.
 - « Réessayer » sur une réponse en échec : le même message repart, sans doublon (Q41).
 - Réponse à un message que Telegram ne trouve plus : envoyée sans citation (Q41).
+- Erreur 5xx quatre fois : 3 nouvelles tentatives (5 s, 30 s, 120 s), puis échec « Telegram ne répond pas. Réessayez plus tard. » ; délai de réponse dépassé : « Envoi incertain », sans second appel (Q45).
 
 ### Conversations
 - Affichage chronologique.

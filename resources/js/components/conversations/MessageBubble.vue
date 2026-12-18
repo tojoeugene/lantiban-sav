@@ -1,20 +1,39 @@
 <script setup lang="ts">
-import { Lock, Paperclip } from '@lucide/vue';
+import { Check, CircleAlert, Clock, Lock, Paperclip, Reply } from '@lucide/vue';
+import { computed } from 'vue';
+import { Button } from '@/components/ui/button';
 import { formatFull, formatTime } from '@/lib/dates';
+import { sendStatusView } from '@/lib/sendStatus';
 import { cn } from '@/lib/utils';
 import type { ThreadMessage } from '@/types';
 import {
     AttachmentStatus,
     AttachmentStatusLabels,
     MessageDirection,
+    SendStatus,
 } from '@/types/enums.generated';
 
 // Un message du fil : entrant à gauche, réponse à droite, note interne au
 // centre en jaune (DESIGN.md). Les fichiers ne se téléchargent pas encore.
-defineProps<{
+// Une réponse montre son statut d'envoi ; en échec, « Réessayer » et le motif.
+const props = defineProps<{
     message: ThreadMessage;
     timeZone: string;
+    canReply?: boolean;
+    retrying?: boolean;
 }>();
+
+const emit = defineEmits<{
+    retry: [];
+    quote: [];
+}>();
+
+const statusView = computed(() =>
+    props.message.sendStatus === null
+        ? null
+        : sendStatusView(props.message.sendStatus),
+);
+const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
 </script>
 
 <template>
@@ -64,6 +83,65 @@ defineProps<{
             >
                 Réponse
             </span>
+            <span
+                v-if="statusView && message.direction === MessageDirection.Outgoing"
+                :class="
+                    cn(
+                        'inline-flex items-center gap-1',
+                        statusView.tone === 'destructive' &&
+                            'font-semibold text-destructive',
+                        statusView.tone === 'success' && 'text-success',
+                        statusView.tone === 'muted' && 'opacity-80',
+                    )
+                "
+                data-test="send-status"
+                :data-send-status="message.sendStatus"
+            >
+                <Clock
+                    v-if="statusView.icon === 'clock'"
+                    class="size-3.5"
+                    :stroke-width="1.75"
+                    aria-hidden="true"
+                />
+                <Check
+                    v-else-if="statusView.icon === 'check'"
+                    class="size-3.5"
+                    :stroke-width="1.75"
+                    aria-hidden="true"
+                />
+                <CircleAlert
+                    v-else
+                    class="size-3.5"
+                    :stroke-width="1.75"
+                    aria-hidden="true"
+                />
+                {{ statusView.label }}
+                <template v-if="failed && canReply">
+                    ·
+                    <button
+                        type="button"
+                        class="font-semibold underline underline-offset-2 disabled:opacity-50"
+                        :disabled="retrying"
+                        data-test="retry-reply"
+                        @click="emit('retry')"
+                    >
+                        Réessayer
+                    </button>
+                </template>
+            </span>
+            <Button
+                v-if="canReply && message.quotable"
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                class="ml-auto size-6 opacity-60 hover:opacity-100 focus-visible:opacity-100"
+                aria-label="Répondre à ce message"
+                title="Répondre à ce message"
+                data-test="quote-message"
+                @click="emit('quote')"
+            >
+                <Reply :stroke-width="1.75" />
+            </Button>
         </span>
 
         <div
@@ -90,6 +168,13 @@ defineProps<{
             data-test="message-notice"
         >
             {{ message.notice }}
+        </p>
+        <p
+            v-if="message.sendError"
+            class="text-xs text-destructive"
+            data-test="send-error"
+        >
+            {{ message.sendError }}
         </p>
 
         <div

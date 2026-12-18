@@ -4,6 +4,8 @@ namespace App\Http\Presenters\Conversations;
 
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
+use App\Domain\Messages\Enums\SendFailure;
+use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
 
@@ -18,6 +20,7 @@ class MessagePresenter
      * @return array{
      *     id: int, direction: string, type: string, author: string, sentAt: string, editedAt: string|null,
      *     content: string|null, notice: string|null,
+     *     sendStatus: string|null, sendError: string|null, quotable: bool,
      *     replyTo: array{author: string, excerpt: string}|null,
      *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null}>
      * }
@@ -36,6 +39,10 @@ class MessagePresenter
             'editedAt' => $message->edited_at?->toIso8601ZuluString(),
             'content' => $content,
             'notice' => $this->notice($message, $content),
+            'sendStatus' => $message->direction === MessageDirection::Outgoing ? $message->send_status?->value : null,
+            'sendError' => $this->sendError($message),
+            // Un message se cite s'il porte un identifiant Telegram : une note ou une réponse en attente non (Q41 §4).
+            'quotable' => $message->direction !== MessageDirection::Internal && $message->telegram_message_id !== null,
             'replyTo' => $quoted === null ? null : [
                 'author' => $this->author($quoted),
                 'excerpt' => $quoted->preview(),
@@ -63,6 +70,19 @@ class MessagePresenter
         }
 
         return $message->senderUser === null ? 'Utilisateur inconnu' : $message->senderUser->name;
+    }
+
+    /**
+     * Indication française d'une réponse en échec (Q41 §2, Q45) ; sans motif
+     * connu, l'issue est incertaine.
+     */
+    private function sendError(Message $message): ?string
+    {
+        if ($message->direction !== MessageDirection::Outgoing || $message->send_status !== SendStatus::Failed) {
+            return null;
+        }
+
+        return ($message->send_failure ?? SendFailure::Uncertain)->notice($message->error_message);
     }
 
     /**

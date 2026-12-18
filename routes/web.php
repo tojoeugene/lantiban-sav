@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReplyController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -40,6 +41,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])
             ->where('conversation', '[0-9]{1,18}')
             ->name('conversations.show');
+
+        // Réponses (F07) : permission `messages.reply` (403), puis périmètre (404).
+        Route::middleware('can:messages.reply')->group(function () {
+            Route::post('/conversations/{conversation}/reponses', [ReplyController::class, 'store'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.replies.store');
+            Route::post('/conversations/{conversation}/reponses/{message}/reessayer', [ReplyController::class, 'retry'])
+                ->where(['conversation' => '[0-9]{1,18}', 'message' => '[0-9]{1,18}'])
+                ->name('conversations.replies.retry');
+        });
     });
 
     // Administration des comptes et des équipes (F02, R17) : permission

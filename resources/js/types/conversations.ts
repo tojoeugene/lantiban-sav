@@ -5,6 +5,7 @@ import type {
     ConversationStatus,
     MessageDirection,
     MessageType,
+    SendStatus,
 } from '@/types/enums.generated';
 
 // Formes des props envoyées par ConversationPresenter et MessagePresenter.
@@ -94,6 +95,9 @@ export type ThreadMessage = {
     editedAt: string | null;
     content: string | null;
     notice: string | null;
+    sendStatus: SendStatus | null;
+    sendError: string | null;
+    quotable: boolean;
     replyTo: { author: string; excerpt: string } | null;
     attachments: MessageAttachment[];
 };

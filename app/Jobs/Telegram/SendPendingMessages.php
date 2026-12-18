@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Jobs\Telegram;
+
+use App\Domain\Messages\Actions\SendNextReply;
+use App\Domain\Messages\Exceptions\SendFailed;
+use App\Domain\Messages\Models\Message;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Envoi des réponses d'un chat, dans l'ordre (R10, E03-REQ-26). Seul point qui
+ * nomme la file `telegram-outbound` ; seuls `ReplyToConversation` et
+ * `RetryReply` le lancent (INV-2).
+ *
+ * Sous le verrou du chat, il envoie la plus ancienne réponse en attente puis se
+ * relâche : tout de suite s'il en reste, après le délai voulu en cas de
+ * limitation ou d'erreur temporaire. Attendre est un `release`, pas un échec :
+ * `$tries = 0`. Un `release` ne fait rien sur la file `sync` des tests, alors
+ * qu'un nouvel envoi différé s'y exécuterait sans fin.
+ *
+ * Un worker tué en plein envoi laisse la réponse `pending` avec sa date de
+ * tentative : le job qui revient la passe en échec « incertain » au lieu de la
+ * renvoyer (R10, Q27).
+ */
+class SendPendingMessages implements ShouldBeUniqueUntilProcessing, ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable;
+
+    /** Illimité : les attentes sont des `release`, pas des échecs. */
+    public int $tries = 0;
+
+    /** Seules les exceptions comptent : 3 au plus. */
+    public int $maxExceptions = 3;
+
+    /** @var list<int> */
+    public array $backoff = [5, 30, 120];
+
+    /** Inférieur au `retry_after` de Redis (90 s). */
+    public int $timeout = 30;
+
+    /** Durée du verrou d'unicité, en secondes. */
+    public int $uniqueFor = 600;
+
+    public function __construct(public readonly int $chatId)
+    {
+        $this->onQueue('telegram-outbound');
+    }
+
+    public function uniqueId(): string
+    {
+        return (string) $this->chatId;
+    }
+
+    /**
+     * Met le job du chat en file pour une réponse enregistrée. Si la file est
+     * indisponible, la réponse passe en échec (« Réessayer » apparaît) au lieu
+     * de rester `pending` sans job, et la requête n'échoue pas : le texte
+     * enregistré n'est pas perdu.
+     */
+    public static function dispatchFor(Message $message): void
+    {
+        try {
+            static::dispatch($message->telegram_chat_id);
+        } catch (Throwable) {
+            app(SendNextReply::class)->abandonMessage($message);
+        }
+    }
+
+    public static function lockKey(int $chatId): string
+    {
+        return "telegram:outbound:chat:{$chatId}";
+    }
+
+    public function handle(SendNextReply $send): void
+    {
+        $lock = Cache::lock(self::lockKey($this->chatId), 60);
+
+        if (! $lock->get()) {
+            // Un autre job du même chat envoie : on repasse juste après.
+            $this->release(2);
+
+            return;
+        }
+
+        try {
+            $next = $send->handle($this->chatId);
+        } catch (Throwable $e) {
+            // Ni texte, ni liaisons SQL, ni token dans le journal du worker ni
+            // dans `failed_jobs` (INV-4).
+            throw SendFailed::from($e);
+        } finally {
+            $lock->release();
+        }
+
+        if ($next !== null) {
+            $this->release($next);
+        }
+    }
+
+    public function failed(Throwable $e): void
+    {
+        // `telegram_chats.id` interne : jamais l'identifiant du chat chez Telegram.
+        Log::warning('Telegram reply job failed', ['telegram_chat_id' => $this->chatId]);
+
+        // Aucun job ne reviendra : les réponses du chat ne restent pas `pending`.
+        try {
+            app(SendNextReply::class)->abandon($this->chatId);
+        } catch (Throwable) {
+            Log::warning('Telegram reply abandon failed', ['telegram_chat_id' => $this->chatId]);
+        }
+    }
+}

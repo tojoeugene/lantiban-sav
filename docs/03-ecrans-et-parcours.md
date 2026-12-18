@@ -74,6 +74,8 @@ Le fil affiche les 50 derniers messages ; « Afficher les messages précédents 
 
 Le fil classe les messages par date Telegram, sinon par date d'enregistrement (note interne, réponse en attente), puis par ordre d'enregistrement ; ses séparateurs de jour affichent « Aujourd'hui », « Hier », sinon la date complète du jour. Le rappel d'un message cité montre son auteur et le début de son texte, sinon son type. Le panneau de contexte d'un groupe affiche le bot, le sujet éventuel et les membres présents (sans date de départ), triés par nom, sans répéter le bot (Q44). Le bot s'affiche « nom · @nom d'utilisateur » ; sans participant ou utilisateur connu, l'auteur d'un message s'affiche « Participant inconnu » ou « Utilisateur inconnu » (Q44). Le fil remonte de 20 blocs de 50 messages au plus (1 000 messages), sans erreur au-delà : le plafond demandé est ramené à 20 (Q44).
 
+Le composeur (onglet « Répondre sur Telegram », placeholder « Écrire une réponse à {nom}… », « Ctrl + Entrée pour envoyer », bouton « Envoyer ») n'apparaît qu'à qui peut répondre. « Répondre à ce message » cite un message qui porte un identifiant Telegram ; « Annuler la citation » la retire. Erreurs sous le champ : « Saisissez une réponse. », « La réponse ne doit pas dépasser 4 096 caractères. », « Ce message ne peut pas être cité. ». Sous chaque réponse : « Envoi en cours… », « Envoyé » ou « Échec de l'envoi · Réessayer » avec l'indication française du motif (Q41, Q45). À partir de deux réponses en échec parmi les messages affichés, une bannière en haut du fil indique « {n} réponses n'ont pas été envoyées. Réessayez sous chaque réponse en échec. » (Q45).
+
 ## 4. Tickets
 
 ### 4.1 Liste

@@ -78,20 +78,54 @@ class TelegramClient
     }
 
     /**
+     * Envoie un texte. Les clés facultatives ne partent que si elles sont
+     * renseignées : sujet d'un groupe à sujets et message cité. Si Telegram ne
+     * retrouve plus le message cité, il envoie quand même (Q41 §4).
+     *
+     * @return array{message_id: int, date: int}
+     *
+     * @throws TelegramApiException
+     */
+    public function sendMessage(
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] int $chatId,
+        #[\SensitiveParameter] string $text,
+        ?int $threadId = null,
+        ?int $replyToMessageId = null,
+    ): array {
+        $params = ['chat_id' => $chatId, 'text' => $text]
+            + ($threadId !== null ? ['message_thread_id' => $threadId] : [])
+            + ($replyToMessageId !== null ? ['reply_parameters' => ['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true]] : []);
+
+        $result = $this->call($token, 'sendMessage', $params);
+
+        if (! is_int($result['message_id'] ?? null) || ! is_int($result['date'] ?? null)) {
+            // Telegram a répondu « ok » sans message : l'issue est inconnue.
+            throw new TelegramApiException('sendMessage', null, 'invalid response');
+        }
+
+        return ['message_id' => $result['message_id'], 'date' => $result['date']];
+    }
+
+    /**
      * @param  array<string, mixed>  $params
      * @param  int  $httpTimeout  secondes avant abandon de la requête HTTP
      * @return array<string, mixed>
      *
      * @throws TelegramApiException
      */
-    private function call(#[\SensitiveParameter] string $token, string $method, array $params = [], int $httpTimeout = 10): array
+    private function call(#[\SensitiveParameter] string $token, string $method, #[\SensitiveParameter] array $params = [], int $httpTimeout = 10): array
     {
         try {
             $response = Http::acceptJson()
                 ->timeout($httpTimeout)
                 ->connectTimeout(5)
                 ->post(self::BASE_URL.'/bot'.$token.'/'.$method, $params);
-        } catch (ConnectionException|RequestException) {
+        } catch (ConnectionException $e) {
+            // Le message de l'exception contient l'adresse (donc le token) : il
+            // ne sert qu'à classer l'erreur, jamais stocké ni journalisé.
+            throw new TelegramApiException($method, null, 'connection failed', notSent: self::connectionNeverEstablished($e->getMessage()));
+        } catch (RequestException) {
             throw new TelegramApiException($method, null, 'connection failed');
         }
 
@@ -102,15 +136,30 @@ class TelegramClient
             $code = $json['error_code'] ?? $response->status();
             $description = $json['description'] ?? 'invalid response';
 
+            $parameters = $json['parameters'] ?? null;
+            $retryAfter = is_array($parameters) && is_int($parameters['retry_after'] ?? null) ? $parameters['retry_after'] : null;
+
             throw new TelegramApiException(
                 $method,
                 is_int($code) ? $code : $response->status(),
                 is_string($description) ? $description : 'invalid response',
+                $retryAfter,
             );
         }
 
         $result = $json['result'] ?? [];
 
         return is_array($result) ? $result : [];
+    }
+
+    /**
+     * La connexion à Telegram n'a pas pu s'établir : adresse introuvable (6),
+     * connexion refusée (7), ou délai de connexion dépassé (28). Telegram n'a
+     * rien reçu (Q45 §1). Tout autre cas laisse l'issue inconnue.
+     */
+    private static function connectionNeverEstablished(string $curlMessage): bool
+    {
+        return preg_match('/^cURL error (6|7):/', $curlMessage) === 1
+            || preg_match('/^cURL error 28: (Connection timed out|Resolving timed out|Failed to connect)/', $curlMessage) === 1;
     }
 }

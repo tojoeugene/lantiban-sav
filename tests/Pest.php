@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Jobs\Telegram\SendPendingMessages;
 use Database\Factories\ConversationFactory;
 use Database\Factories\TelegramChatFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -242,4 +243,54 @@ function conversationPerimeter(): array
             'N-none' => $conversation('private', null)->create(),
         ],
     ];
+}
+
+/**
+ * Comptes qui peuvent répondre à S-open (302) et ceux qui ne le peuvent pas
+ * (403), selon la matrice R17 : partagé par l'enregistrement et la relance.
+ */
+dataset('reply roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Conversation de test pour l'envoi : discussion privée 5550001, ou groupe à
+ * sujets -1001234 et sujet 12. Le token du bot est connu, pour vérifier qu'il
+ * ne fuit jamais.
+ */
+function outboundConversation(bool $forum = false, ?TelegramBot $bot = null): Conversation
+{
+    $bot ??= TelegramBot::factory()->create(['token_encrypted' => '7100000001:TEST-outbound-secret-token']);
+    $chat = TelegramChatFactory::new()
+        ->{$forum ? 'forum' : 'private'}()
+        ->create(['telegram_bot_id' => $bot->id, 'telegram_chat_id' => $forum ? -1001234 : 5550001]);
+    $conversation = ConversationFactory::new()->forChat($chat);
+
+    return ($forum ? $conversation->topic(12, 'Sujet de test') : $conversation)->create();
+}
+
+/**
+ * Exécute une fois le job d'envoi d'un chat (identifiant interne), avec les
+ * interactions de file simulées : `assertReleased(n)` dit l'attente demandée.
+ */
+function runSendJob(int $chatId): SendPendingMessages
+{
+    $job = (new SendPendingMessages($chatId))->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+
+    return $job;
+}
+
+/**
+ * Poste une réponse sur une conversation, comme le composeur.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function storeReply(Conversation $conversation, array $data = ['content' => 'Bonjour']): TestResponse
+{
+    return test()->post(route('conversations.replies.store', $conversation), $data);
 }

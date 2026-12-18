@@ -9,6 +9,8 @@ use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
+use App\Domain\Messages\Enums\SendFailure;
+use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
@@ -130,4 +132,19 @@ it('exports ConversationKind with its French labels and maps chat types', functi
         ->and(ConversationKind::fromChatType(ChatType::Supergroup))->toBe(ConversationKind::Group)
         ->and(ConversationKind::Private->chatTypes())->toBe([ChatType::Private])
         ->and(ConversationKind::Group->chatTypes())->toBe([ChatType::Group, ChatType::Supergroup]);
+});
+
+it('exports SendStatus with its three French labels and not SendFailure', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    expect(array_map(fn ($case) => $case->label(), SendStatus::cases()))
+        ->toBe(['Envoi en cours…', 'Envoyé', "Échec de l'envoi"])
+        ->and(in_array(SendStatus::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and(in_array(SendFailure::class, ExportEnumsCommand::ENUMS, true))->toBeFalse()
+        ->and($generated)->toContain(
+            'export const SendStatus',
+            "'pending': 'Envoi en cours…'",
+            "'sent': 'Envoyé'",
+            "'failed': 'Échec de l\\'envoi'",
+        );
 });
