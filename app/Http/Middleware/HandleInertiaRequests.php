@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\Permission;
+use App\Domain\Identity\Perimeter;
+use App\Http\Controllers\ConversationController;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -53,9 +56,25 @@ class HandleInertiaRequests extends Middleware
                     $user->permissions(),
                 ),
             ],
+            // Conversations ouvertes du périmètre (Q43), nul sans permission de lecture.
+            'navigation' => [
+                'openConversations' => fn (): ?int => $user !== null && $user->hasPermission(Permission::ConversationsView)
+                    ? Conversation::query()->visibleTo($user, $this->sharedPerimeter($request))->open()->count()
+                    : null,
+            ],
             'app' => [
                 'displayTimezone' => config('sav.display_timezone'),
             ],
         ];
+    }
+
+    /**
+     * Périmètre déjà construit par le contrôleur de la requête, sinon un neuf.
+     */
+    private function sharedPerimeter(Request $request): ?Perimeter
+    {
+        $perimeter = $request->attributes->get(ConversationController::PERIMETER_ATTRIBUTE);
+
+        return $perimeter instanceof Perimeter ? $perimeter : null;
     }
 }

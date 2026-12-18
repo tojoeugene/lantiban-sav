@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Conversations\Enums\ConversationKind;
 use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
@@ -45,6 +46,7 @@ class ExportEnumsCommand extends Command
         UpdateStatus::class,
         ChatType::class,
         ChatMemberStatus::class,
+        ConversationKind::class,
         ConversationStatus::class,
         ConversationPriority::class,
         MessageDirection::class,

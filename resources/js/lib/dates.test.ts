@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { formatFull, formatRelative } from './dates';
+import {
+    dayKey,
+    formatDayLabel,
+    formatFull,
+    formatRelative,
+    formatTime,
+} from './dates';
 
 const TZ = 'Indian/Antananarivo';
 const DATE = '2026-01-01T10:00:00Z'; // jeudi 1er janvier 2026, 13:00 à Antananarivo
@@ -67,5 +73,60 @@ describe('formatFull', () => {
     it('returns an empty string for an invalid date', () => {
         expect(formatFull('pas une date', TZ)).toBe('');
         expect(formatFull(undefined, TZ)).toBe('');
+    });
+});
+
+describe('formatTime', () => {
+    it('shows the time in the display timezone', () => {
+        expect(formatTime(DATE, TZ)).toBe('13:00');
+        expect(formatTime('2026-01-01T22:30:00Z', TZ)).toBe('01:30');
+    });
+
+    it('returns an empty string for an invalid date or timezone', () => {
+        expect(formatTime('pas une date', TZ)).toBe('');
+        expect(formatTime(null, TZ)).toBe('');
+        expect(formatTime(DATE, 'Pas/UnFuseau')).toBe('');
+    });
+});
+
+describe('dayKey', () => {
+    it('is the calendar day in the display timezone, not in UTC', () => {
+        expect(dayKey('2026-01-01T10:00:00Z', TZ)).toBe('2026-01-01');
+        // 22:00 UTC le 1er = 01:00 le 2 à Antananarivo.
+        expect(dayKey('2026-01-01T22:00:00Z', TZ)).toBe('2026-01-02');
+        expect(dayKey('2026-01-01T22:00:00Z', 'UTC')).toBe('2026-01-01');
+    });
+
+    it('returns an empty string for an invalid date', () => {
+        expect(dayKey('pas une date', TZ)).toBe('');
+    });
+});
+
+describe('formatDayLabel', () => {
+    const NOW = new Date('2026-01-03T08:00:00Z'); // 11:00 le 3 à Antananarivo
+
+    it('says « Aujourd\'hui » and « Hier » by calendar day in the timezone', () => {
+        expect(formatDayLabel('2026-01-03T05:00:00Z', TZ, NOW)).toBe("Aujourd'hui");
+        expect(formatDayLabel('2026-01-02T10:00:00Z', TZ, NOW)).toBe('Hier');
+        // 22:00 UTC le 2 = 01:00 le 3 à Antananarivo : aujourd'hui, pas hier.
+        expect(formatDayLabel('2026-01-02T22:00:00Z', TZ, NOW)).toBe("Aujourd'hui");
+        // 21:00 UTC le 1er = 00:00 le 2 : hier.
+        expect(formatDayLabel('2026-01-01T21:00:00Z', TZ, NOW)).toBe('Hier');
+        // 20:59 UTC le 1er = 23:59 le 1er : le jour d'avant hier, date complète.
+        expect(formatDayLabel('2026-01-01T20:59:00Z', TZ, NOW)).toBe(
+            'jeudi 1 janvier 2026',
+        );
+    });
+
+    it('shows the full date without time for older days', () => {
+        expect(formatDayLabel(DATE, TZ, NOW)).toBe('jeudi 1 janvier 2026');
+        expect(formatDayLabel('2026-12-17T10:00:00Z', TZ, NOW)).toBe(
+            'jeudi 17 décembre 2026',
+        );
+    });
+
+    it('returns an empty string for an invalid date', () => {
+        expect(formatDayLabel('pas une date', TZ, NOW)).toBe('');
+        expect(formatDayLabel(DATE, 'Pas/UnFuseau', NOW)).toBe('');
     });
 });

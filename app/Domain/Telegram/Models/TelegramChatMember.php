@@ -4,7 +4,10 @@ namespace App\Domain\Telegram\Models;
 
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use Carbon\CarbonImmutable;
+use Database\Factories\TelegramChatMemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,8 +26,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read TelegramParticipant $participant
  */
 #[Fillable(['telegram_chat_id', 'telegram_participant_id', 'status', 'joined_at', 'left_at'])]
+#[UseFactory(TelegramChatMemberFactory::class)]
 class TelegramChatMember extends Model
 {
+    /** @use HasFactory<TelegramChatMemberFactory> */
+    use HasFactory;
+
     public $timestamps = false;
 
     /**

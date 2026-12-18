@@ -3,15 +3,23 @@
 namespace App\Domain\Messages\Models;
 
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use Carbon\CarbonImmutable;
+use Database\Factories\MessageFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Message d'une conversation. `telegram_chat_id` est le chat de la
@@ -34,13 +42,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $send_attempted_at
  * @property string|null $error_message
  * @property array<string, mixed>|null $raw_payload
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  * @property-read Conversation $conversation
  * @property-read TelegramParticipant|null $sender
+ * @property-read User|null $senderUser
  * @property-read Message|null $replyTo
  * @property-read Collection<int, Attachment> $attachments
  */
+#[UseFactory(MessageFactory::class)]
 class Message extends Model
 {
+    /** @use HasFactory<MessageFactory> */
+    use HasFactory;
+
     /**
      * @var list<string>
      */
@@ -58,6 +73,8 @@ class Message extends Model
             'telegram_date' => 'immutable_datetime',
             'edited_at' => 'immutable_datetime',
             'send_attempted_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
         ];
     }
 
@@ -99,5 +116,69 @@ class Message extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    /**
+     * Auteur d'une réponse ou d'une note : utilisateur de l'application.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function senderUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sender_user_id');
+    }
+
+    /**
+     * Messages des conversations que l'utilisateur peut lire (AD-2) : une seule
+     * source, celle de `Conversation::visibleTo`.
+     *
+     * @param  Builder<Message>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user, ?Perimeter $perimeter = null): void
+    {
+        $query->whereIn('messages.conversation_id', Conversation::query()->visibleTo($user, $perimeter)->select('conversations.id'));
+    }
+
+    /**
+     * Messages vus du client : entrants et réponses, jamais une note (R27).
+     *
+     * @param  Builder<Message>  $query
+     */
+    #[Scope]
+    protected function withoutNotes(Builder $query): void
+    {
+        $query->whereIn('messages.direction', [MessageDirection::Incoming->value, MessageDirection::Outgoing->value]);
+    }
+
+    /**
+     * Du plus récent au plus ancien : date Telegram, sinon date
+     * d'enregistrement, puis identifiant (Q44 §1). Même expression que l'index
+     * `messages_conversation_timeline_index`.
+     *
+     * @param  Builder<Message>  $query
+     */
+    #[Scope]
+    protected function timeline(Builder $query): void
+    {
+        $query->orderByRaw('COALESCE(messages.telegram_date, messages.created_at) DESC, messages.id DESC');
+    }
+
+    /**
+     * Date d'affichage et de tri du message (Q44 §1).
+     */
+    public function sentAt(): CarbonImmutable
+    {
+        return $this->telegram_date ?? $this->created_at;
+    }
+
+    /**
+     * Début du texte, sinon le type en toutes lettres (Q44 §3).
+     */
+    public function preview(): string
+    {
+        $content = trim((string) $this->content);
+
+        return $content !== '' ? Str::limit($content, 100) : $this->message_type->label();
     }
 }

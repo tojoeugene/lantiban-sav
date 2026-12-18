@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Bot, LayoutDashboard, Users } from '@lucide/vue';
+import { Bot, LayoutDashboard, MessagesSquare, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
+import { index as conversationsIndex } from '@/routes/conversations';
 import { index as adminBots } from '@/routes/admin/bots';
 import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
@@ -13,13 +14,25 @@ import { Permission } from '@/types/enums.generated';
 
 // Les entrées s'ajoutent avec les stories suivantes. Une entrée portant une
 // permission n'est rendue que si le serveur l'a accordée (R17, E01-REQ-21).
-const items: NavItem[] = [
+const page = usePage();
+const permissions = computed(() => page.props.auth.permissions);
+
+// Conversations ouvertes du périmètre, partagé par le serveur ; nul sans accès (Q43).
+const items = computed<NavItem[]>(() => [
     {
         title: 'Tableau de bord',
         href: dashboard(),
         icon: LayoutDashboard,
     },
-];
+    {
+        title: 'Conversations',
+        href: conversationsIndex(),
+        icon: MessagesSquare,
+        permission: Permission.ConversationsView,
+        count: page.props.navigation.openConversations,
+        matchChildren: true,
+    },
+]);
 
 const adminItems: NavItem[] = [
     {
@@ -36,17 +49,25 @@ const adminItems: NavItem[] = [
     },
 ];
 
-const page = usePage();
-const permissions = computed(() => page.props.auth.permissions);
-
 function isAllowed(item: NavItem): boolean {
     return item.permission === undefined || permissions.value.includes(item.permission);
 }
 
-const visibleItems = computed(() => items.filter(isAllowed));
+const visibleItems = computed(() => items.value.filter(isAllowed));
 const visibleAdminItems = computed(() => adminItems.filter(isAllowed));
 
-const { isCurrentUrl } = useCurrentUrl();
+const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+
+// /conversations/{id} garde l'entrée Conversations active.
+function isActive(item: NavItem): boolean {
+    return item.matchChildren === true
+        ? isCurrentOrParentUrl(item.href)
+        : isCurrentUrl(item.href);
+}
+
+function itemTitle(item: NavItem): string {
+    return item.count == null ? item.title : `${item.title} (${item.count})`;
+}
 </script>
 
 <template>
@@ -65,10 +86,10 @@ const { isCurrentUrl } = useCurrentUrl();
             v-for="item in visibleItems"
             :key="item.title"
             :href="item.href"
-            :title="item.title"
-            :aria-current="isCurrentUrl(item.href) ? 'page' : undefined"
+            :title="itemTitle(item)"
+            :aria-current="isActive(item) ? 'page' : undefined"
             class="flex items-center justify-center gap-2.5 rounded-lg px-2.5 py-[7px] text-foreground hover:bg-accent xl:justify-start"
-            :class="{ 'bg-primary-soft font-semibold hover:bg-primary-soft': isCurrentUrl(item.href) }"
+            :class="{ 'bg-primary-soft font-semibold hover:bg-primary-soft': isActive(item) }"
         >
             <component
                 :is="item.icon"
@@ -76,6 +97,13 @@ const { isCurrentUrl } = useCurrentUrl();
                 :stroke-width="1.75"
             />
             <span class="hidden xl:inline">{{ item.title }}</span>
+            <span
+                v-if="item.count != null"
+                class="ml-auto hidden text-xs text-muted-foreground tabular-nums xl:inline"
+                data-test="nav-count"
+            >
+                {{ item.count }}
+            </span>
         </Link>
 
         <section

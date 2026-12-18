@@ -4,6 +4,9 @@ namespace App\Domain\Messages\Models;
 
 use App\Domain\Messages\Enums\AttachmentStatus;
 use Carbon\CarbonImmutable;
+use Database\Factories\AttachmentFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,8 +26,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read Message $message
  */
+#[UseFactory(AttachmentFactory::class)]
 class Attachment extends Model
 {
+    /** @use HasFactory<AttachmentFactory> */
+    use HasFactory;
+
     /**
      * @var list<string>
      */

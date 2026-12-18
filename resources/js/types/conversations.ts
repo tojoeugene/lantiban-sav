@@ -1,0 +1,105 @@
+import type {
+    AttachmentStatus,
+    ConversationKind,
+    ConversationPriority,
+    ConversationStatus,
+    MessageDirection,
+    MessageType,
+} from '@/types/enums.generated';
+
+// Formes des props envoyées par ConversationPresenter et MessagePresenter.
+// Les valeurs d'énumération viennent d'enums.generated.ts (AD-11).
+
+export type NamedRef = {
+    id: number;
+    name: string;
+};
+
+export type ConversationRow = {
+    id: number;
+    title: string;
+    kind: ConversationKind;
+    topic: string | null;
+    status: ConversationStatus;
+    priority: ConversationPriority;
+    unreadCount: number;
+    lastMessageAt: string | null;
+    lastMessage: { preview: string } | null;
+    team: NamedRef | null;
+    assignee: NamedRef | null;
+};
+
+export type ConversationPagination = {
+    currentPage: number;
+    lastPage: number;
+    total: number;
+    prevUrl: string | null;
+    nextUrl: string | null;
+};
+
+export type ConversationFilters = {
+    type: ConversationKind | null;
+    teamId: number | null;
+    agentId: number | null;
+    unassigned: boolean;
+};
+
+export type ConversationFilterOptions = {
+    teams: NamedRef[];
+    agents: NamedRef[];
+};
+
+export type ConversationParticipant = {
+    name: string;
+    username: string | null;
+    telegramId: number;
+};
+
+export type ConversationMember = {
+    id: number;
+    name: string;
+    username: string | null;
+};
+
+export type ConversationDetail = {
+    id: number;
+    title: string;
+    kind: ConversationKind;
+    topic: string | null;
+    status: ConversationStatus;
+    priority: ConversationPriority;
+    team: NamedRef | null;
+    assignee: NamedRef | null;
+    bot: { name: string; username: string | null };
+    participant: ConversationParticipant | null;
+    members: ConversationMember[] | null;
+    readOnly: boolean;
+    can: { reply: boolean; addNote: boolean };
+};
+
+export type MessageAttachment = {
+    id: number;
+    status: AttachmentStatus;
+    name: string | null;
+    mimeType: string | null;
+    size: number | null;
+};
+
+export type ThreadMessage = {
+    id: number;
+    direction: MessageDirection;
+    type: MessageType;
+    author: string;
+    sentAt: string;
+    editedAt: string | null;
+    content: string | null;
+    notice: string | null;
+    replyTo: { author: string; excerpt: string } | null;
+    attachments: MessageAttachment[];
+};
+
+export type ConversationThreadData = {
+    messages: ThreadMessage[];
+    hasPrevious: boolean;
+    blocks: number;
+};

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserActivationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -31,6 +32,15 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Boîte de conversations (F06, R17) : permission `conversations.view` (403),
+    // puis périmètre dans le contrôleur (404) ; jamais un nom de rôle (INV-1).
+    Route::middleware('can:conversations.view')->group(function () {
+        Route::get('/conversations', [ConversationController::class, 'index'])->name('conversations.index');
+        Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])
+            ->where('conversation', '[0-9]{1,18}')
+            ->name('conversations.show');
+    });
 
     // Administration des comptes et des équipes (F02, R17) : permission
     // `users.manage`, jamais un nom de rôle (INV-1).

@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\ExportEnumsCommand;
+use App\Domain\Conversations\Enums\ConversationKind;
 use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
@@ -116,4 +117,17 @@ it('exports MessageType and AttachmentStatus with their French labels', function
 it('marks exactly the file types as carrying a file', function () {
     expect(array_values(array_map(fn (MessageType $type) => $type->value, array_filter(MessageType::cases(), fn (MessageType $type) => $type->hasFile()))))
         ->toBe(['photo', 'document', 'video', 'audio', 'voice', 'video_note', 'animation', 'sticker']);
+});
+
+it('exports ConversationKind with its French labels and maps chat types', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    expect(array_map(fn ($case) => $case->label(), ConversationKind::cases()))->toBe(['Privé', 'Groupe'])
+        ->and(in_array(ConversationKind::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and($generated)->toContain('export const ConversationKind', "'private': 'Privé'", "'group': 'Groupe'")
+        ->and(ConversationKind::fromChatType(ChatType::Private))->toBe(ConversationKind::Private)
+        ->and(ConversationKind::fromChatType(ChatType::Group))->toBe(ConversationKind::Group)
+        ->and(ConversationKind::fromChatType(ChatType::Supergroup))->toBe(ConversationKind::Group)
+        ->and(ConversationKind::Private->chatTypes())->toBe([ChatType::Private])
+        ->and(ConversationKind::Group->chatTypes())->toBe([ChatType::Group, ChatType::Supergroup]);
 });
