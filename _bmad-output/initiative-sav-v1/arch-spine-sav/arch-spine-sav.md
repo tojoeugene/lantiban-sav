@@ -248,7 +248,7 @@ flowchart TD
 ### AD-13 — Pièces jointes sur un disque privé, téléchargement contrôlé
 - **Binds:** E02, E03, E04, E06
 - **Prevents:** une URL publique permanente (R19) ; un intervenant privé d'une pièce jointe liée à son ticket.
-- **Rule:** Disque Laravel `attachments` (local, hors `public`), chemin `attachments/{yyyy}/{mm}/{uuid}` sans nom d'origine. Le téléchargement passe par un contrôleur qui applique `Attachment::visibleTo` et répond avec `Content-Disposition: attachment`.
+- **Rule:** Disque Laravel `attachments` (local, hors `public`), chemin `attachments/{yyyy}/{mm}/{uuid}` sans nom d'origine. Le téléchargement passe par un contrôleur qui applique `Attachment::visibleTo` et répond avec `Content-Disposition: attachment`, sauf l'aperçu des images JPEG, PNG, WebP et GIF, servi `inline` par le même contrôleur avec `X-Content-Type-Options: nosniff` (Q42).
 - **Rule:** Le téléchargement depuis Telegram est un job sur la file `default`. IF la taille dépasse 20 Mo, THEN le job enregistre `too_large` sans appeler `getFile` (R29).
 
 ### AD-14 — Compteurs calculés par requête, pas stockés

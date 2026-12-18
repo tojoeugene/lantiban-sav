@@ -91,10 +91,14 @@ L'application présente dans une même interface les conversations privées et l
 
 Chaque conversation a un statut (ouverte, fermée) et une priorité (basse, normale, haute, urgente), selon [R25](02-regles-metier.md#r25--statut-et-priorité-des-conversations) (Q01).
 
+La liste est triée par date du dernier message (entrant ou réponse, jamais une note) et affiche 50 conversations par page ; le détail affiche les 50 derniers messages, puis les précédents à la demande (Q43).
+
 **Critère d'acceptation :** un agent autorisé peut passer d'une conversation privée à une conversation de groupe, ouvrir chacune et voir ses messages classés du plus ancien au plus récent.
 
 ### F07 — Réponse aux messages
 Un agent autorisé peut rédiger et envoyer une réponse depuis le tableau de bord. Il peut répondre à un message précis lorsque Telegram le permet.
+
+« Réessayer » relance le même message. Un refus de Telegram s'affiche en français, la description d'origine restant conservée. Une réponse vide ou de plus de 4 096 caractères est refusée ; si Telegram ne trouve plus le message cité, la réponse part sans citation (Q41).
 
 **Critère d'acceptation :** après confirmation de Telegram, la réponse apparaît dans la conversation avec le statut envoyé. Si Telegram refuse l'envoi, le message apparaît en échec avec une indication exploitable. L'auteur interne de la réponse est conservé.
 
@@ -174,7 +178,7 @@ L'application conserve les actions importantes : création et modification d'un 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 
 ### F19 — Pièces jointes
-L'application affiche les pièces jointes reçues via Telegram lorsque leur type est pris en charge par la Bot API. Les fichiers sont stockés de manière privée. Les agents peuvent envoyer les types de fichiers pris en charge par Telegram. Les limites de taille et les types autorisés sont fixés par [R29](02-regles-metier.md#r29--pièces-jointes--tailles-et-types) (Q10). La réception (Lot 2) enregistre la référence du fichier au statut en attente ; le téléchargement et l'affichage suivent au Lot 3 (Q40).
+L'application affiche les pièces jointes reçues via Telegram lorsque leur type est pris en charge par la Bot API. Les fichiers sont stockés de manière privée. Les agents peuvent envoyer les types de fichiers pris en charge par Telegram. Les limites de taille et les types autorisés sont fixés par [R29](02-regles-metier.md#r29--pièces-jointes--tailles-et-types) (Q10). La réception (Lot 2) enregistre la référence du fichier au statut en attente ; le téléchargement et l'affichage suivent au Lot 3 (Q40). Les images s'affichent en aperçu, les autres fichiers se téléchargent. Une réponse porte au plus un fichier, dont le texte saisi devient la légende ; une note interne ne porte pas de fichier (Q42).
 
 **Critère d'acceptation :** un agent autorisé peut consulter une pièce jointe reçue. Un utilisateur sans accès à la conversation ne peut pas télécharger le fichier. Un fichier non pris en charge produit un message d'information et ne bloque pas la conversation.
 
