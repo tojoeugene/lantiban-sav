@@ -68,7 +68,14 @@ it('exposes no route to read or change the history', function () {
     }
 });
 
-it('knows exactly the two history actions of the replies', function () {
+it('knows exactly the history actions of the replies, notes, status and priority', function () {
     expect(array_map(fn (ActivityAction $action): string => $action->value, ActivityAction::cases()))
-        ->toBe(['message.sent', 'message.retried']);
+        ->toBe([
+            'message.sent',
+            'message.retried',
+            'message.note_added',
+            'conversation.closed',
+            'conversation.reopened',
+            'conversation.priority_changed',
+        ]);
 });

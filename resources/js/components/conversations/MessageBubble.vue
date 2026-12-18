@@ -2,6 +2,7 @@
 import { Check, CircleAlert, Clock, Lock, Paperclip, Reply } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
+import { INTERNAL_NOTE_LABEL } from '@/lib/composer';
 import { formatFull, formatTime } from '@/lib/dates';
 import { sendStatusView } from '@/lib/sendStatus';
 import { cn } from '@/lib/utils';
@@ -58,7 +59,7 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
             class="flex items-center gap-1.5 text-xs font-semibold"
         >
             <Lock class="size-3.5" :stroke-width="1.75" aria-hidden="true" />
-            Note interne · jamais envoyée au client
+            {{ INTERNAL_NOTE_LABEL }}
         </span>
 
         <span class="flex flex-wrap items-baseline gap-x-2 text-xs">

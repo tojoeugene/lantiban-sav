@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.14 — 18 décembre 2026 (Q45 issue du plan de la story 3.2, à confirmer)
+> Version : 1.15 — 18 décembre 2026 (Q46 issue du plan de la story 3.3, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -82,6 +82,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q43 | Liste et détail des conversations : tri, pagination, compteurs, nom affiché | Lot 3 (F06, R27) | Secondaire |
 | Q44 | Boîte de conversations : ordre du fil, conversation sans message, aperçu, panneau de contexte, filtres | Lot 3 (F06) | Secondaire |
 | Q45 | Réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur | Lot 3 (F07, R10, R12) | Importante |
+| Q46 | Notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture | Lot 3 (F08, R09, R25) | Importante |
 
 ---
 
@@ -720,3 +721,25 @@ Relevées le 18 décembre 2026 pendant le plan de la story « La réponse de l'a
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q45), dans docs/01 (F07), docs/02 (R10), docs/03 §3.2, docs/04 (`messages`, `activity_logs`), docs/05 §5 et docs/06 §2, et suivie par la story 3.2. Elle reste à confirmer.
+
+## Questions issues de la story 3.3
+
+Relevées le 18 décembre 2026 pendant le plan de la story « L'agent ajoute des notes internes jamais envoyées et ferme, rouvre ou priorise la conversation » (`_bmad-output/initiative-sav-v1/tickets/epic-conversations/`). En attendant la décision, la story suit la recommandation.
+
+### Q46 — Notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture
+
+**Constat :** F08, R09, R17, R25 et Q41 disent qui ajoute une note, qui ferme, rouvre ou change la priorité, et qu'une note n'est jamais envoyée ni ne rouvre la conversation. Aucune règle ne fixe la longueur d'une note ni ses textes d'erreur, ni ce que deviennent le texte saisi et la citation quand l'agent passe de l'onglet « Répondre sur Telegram » à l'onglet « Note interne » : un texte qui suit l'agent d'un onglet à l'autre peut partir sur Telegram alors qu'il était écrit comme note. Rien ne dit non plus ce qui se passe quand deux utilisateurs changent en même temps le statut ou la priorité, ni quand la valeur demandée est déjà en place, ni si la fermeture touche les non-lus et les réponses en attente ou en échec, ni si la réouverture automatique par un message entrant entre à l'historique. Enfin, l'epic demande d'inscrire « la note » à l'historique, alors que docs/04 interdit d'y écrire le texte d'un message.
+
+**Recommandation :**
+1. Une note contient du texte seulement, 4 096 caractères au plus, comme une réponse. Une note vide ou faite d'espaces est refusée avec « Saisissez une note. » ; une note trop longue avec « La note ne doit pas dépasser 4 096 caractères. ». Une note ne cite pas de message et ne porte pas de fichier (Q42 §6).
+2. Composeur : chaque onglet garde son propre texte ; passer d'un onglet à l'autre ne transporte jamais le texte saisi. « Répondre à ce message » ouvre l'onglet « Répondre sur Telegram ». L'onglet « Note interne » a un fond jaune, le placeholder « Note visible uniquement par l'équipe. Elle ne sera jamais envoyée sur Telegram. », l'aide « Ctrl + Entrée pour ajouter » et le bouton « Ajouter la note ». Hors des champs de saisie, `N` ouvre l'onglet note et `R` l'onglet réponse. Le composeur s'affiche si l'utilisateur peut répondre ou ajouter une note, avec les seuls onglets permis.
+3. « Fermer », « Rouvrir » et le menu « Priorité » demandent une valeur précise (fermée, ouverte, ou l'une des quatre priorités), jamais une bascule. Une valeur déjà en place ne change rien et n'écrit aucune ligne d'historique. Si deux utilisateurs agissent en même temps, leurs demandes passent l'une après l'autre (verrou sur la conversation) : la dernière l'emporte, et chaque changement réel est inscrit avec la valeur qu'il remplace vraiment.
+4. Fermer ne touche ni les non-lus, ni l'affectation, ni les réponses : une réponse en attente part toujours, une réponse en échec se relance toujours. Une conversation fermée reste utilisable : réponse et note y restent possibles, sans la rouvrir (Q41 §5). Une note ne change ni les non-lus, ni la date du dernier message, ni le statut ; le fil réaffiché après l'ajout remet les non-lus à zéro, comme toute ouverture (R27).
+5. La réouverture automatique par un message entrant (R25) n'écrit pas de ligne d'historique en V1 : le message entrant en est la trace, et la réception du Lot 2 ne change pas.
+6. Historique (F18) : `message.note_added` (sujet : la note ; détails : la conversation, jamais le texte), `conversation.closed`, `conversation.reopened` et `conversation.priority_changed` (sujet : la conversation ; détails : ancienne et nouvelle valeur), avec l'auteur et la date. « La note » inscrite à l'historique désigne la note comme sujet de la ligne, pas son texte.
+7. Textes : après une fermeture, « Conversation fermée. Elle se rouvrira au prochain message du client. » ; après une réouverture, « Conversation rouverte. » (maquette). Aucun message après un changement de priorité, visible dans l'en-tête. Une valeur inconnue (requête forgée) est refusée sans rien modifier, avec « Statut inconnu. » ou « Priorité inconnue. ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q46), dans docs/01 (F06, F08), docs/02 (R09, R25), docs/03 §3.2, docs/04 (`messages`, `activity_logs`) et docs/06 §2, et suivie par la story 3.3. Elle reste à confirmer.

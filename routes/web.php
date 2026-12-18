@@ -9,7 +9,9 @@ use App\Http\Controllers\Admin\UserActivationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\ConversationStateController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ReplyController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -50,6 +52,24 @@ Route::middleware('auth')->group(function () {
             Route::post('/conversations/{conversation}/reponses/{message}/reessayer', [ReplyController::class, 'retry'])
                 ->where(['conversation' => '[0-9]{1,18}', 'message' => '[0-9]{1,18}'])
                 ->name('conversations.replies.retry');
+        });
+
+        // Notes internes (F08) : permission `notes.create` (403), puis périmètre (404).
+        Route::middleware('can:notes.create')->group(function () {
+            Route::post('/conversations/{conversation}/notes', [NoteController::class, 'store'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.notes.store');
+        });
+
+        // Statut et priorité (F06, R25) : permission `conversations.update` (403),
+        // puis périmètre (404), puis valeur de l'énumération (422).
+        Route::middleware('can:conversations.update')->group(function () {
+            Route::put('/conversations/{conversation}/statut', [ConversationStateController::class, 'updateStatus'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.status.update');
+            Route::put('/conversations/{conversation}/priorite', [ConversationStateController::class, 'updatePriority'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.priority.update');
         });
     });
 

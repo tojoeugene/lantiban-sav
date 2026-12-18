@@ -163,7 +163,7 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - timestamps
 - contrainte unique telegram_chat_id + telegram_message_id (Q38) ; les valeurs nulles restent distinctes : notes internes et réponses en attente
 
-Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram. Les réponses rédigées par les agents ont sender_user_id renseigné.
+Les messages internes ont direction = internal et ne sont jamais envoyés à Telegram : type `text`, contenu de 4 096 caractères au plus, `sender_user_id` renseigné, sans `send_status`, `telegram_message_id` ni `telegram_date` (Q46). Les réponses rédigées par les agents ont sender_user_id renseigné.
 
 Ordre d'une conversation : `telegram_date`, sinon `created_at` (note interne, réponse en attente), puis `id` ; un index sur (`conversation_id`, cette date, `id`) sert le fil et le dernier message de la liste (Q44).
 
@@ -281,7 +281,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - details JSONB nullable
 - created_at
 
-Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45).
+Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45). Une note donne `message.note_added` (sujet : la note, la conversation dans `details`) ; un changement de statut ou de priorité donne `conversation.closed`, `conversation.reopened` ou `conversation.priority_changed` (sujet : la conversation, `details` = `{"from": …, "to": …}`, valeurs des enums) ; une valeur déjà en place et la réouverture automatique par un message entrant n'écrivent aucune ligne (Q46).
 
 **canned_responses**
 - id
