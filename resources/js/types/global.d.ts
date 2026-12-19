@@ -6,6 +6,11 @@ import type { FlashData } from '@/types/ui';
 declare module 'vite/client' {
     interface ImportMetaEnv {
         readonly VITE_APP_NAME: string;
+        // Connexion Reverb du navigateur (Q49 §8) ; la clé vide désactive le temps réel.
+        readonly VITE_REVERB_APP_KEY?: string;
+        readonly VITE_REVERB_HOST?: string;
+        readonly VITE_REVERB_PORT?: string;
+        readonly VITE_REVERB_SCHEME?: string;
         [key: string]: string | boolean | undefined;
     }
 
@@ -27,6 +32,13 @@ declare module '@inertiajs/core' {
             navigation: {
                 openConversations: number | null;
             };
+            // Canaux temps réel à écouter (Q49 §1), nul hors connexion.
+            realtime: {
+                user: string;
+                conversations: string[];
+                // Conversations sans équipe, pour l'accès global seulement (Q49 §13).
+                unrouted: string | null;
+            } | null;
             [key: string]: unknown;
         };
     }

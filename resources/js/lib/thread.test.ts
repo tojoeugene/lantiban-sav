@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { groupByDay } from './thread';
+import {
+    countAnnounceable,
+    groupByDay,
+    isNearBottom,
+    newMessagesAnnouncement,
+    unseenMessages,
+} from './thread';
 
 const TZ = 'Indian/Antananarivo';
 const NOW = new Date('2026-01-03T08:00:00Z');
@@ -69,5 +75,57 @@ describe('groupByDay', () => {
 
         expect(groups).toHaveLength(1);
         expect(groups[0].key).toBe('2026-01-02');
+    });
+});
+
+describe('unseenMessages', () => {
+    const ids = (...values: number[]) => values.map((id) => ({ id }));
+    const known = (...values: number[]) => new Set(values);
+
+    it('returns the messages after the last known id', () => {
+        expect(unseenMessages(known(1, 2, 3), 3, ids(1, 2, 3, 4, 5))).toEqual(ids(4, 5));
+    });
+
+    it('returns nothing for an identical reload, such as a fallback poll', () => {
+        expect(unseenMessages(known(1, 2, 3), 3, ids(1, 2, 3))).toEqual([]);
+    });
+
+    it('returns nothing when only previous messages were prepended', () => {
+        expect(unseenMessages(known(4, 5), 5, ids(1, 2, 3, 4, 5))).toEqual([]);
+    });
+
+    it('returns every message of a thread that was empty', () => {
+        expect(unseenMessages(known(), null, ids(1, 2))).toEqual(ids(1, 2));
+        expect(unseenMessages(known(), null, [])).toEqual([]);
+    });
+});
+
+describe('countAnnounceable', () => {
+    it('counts incoming messages only, never replies or notes', () => {
+        expect(
+            countAnnounceable([
+                { direction: 'incoming' },
+                { direction: 'outgoing' },
+                { direction: 'internal' },
+                { direction: 'incoming' },
+            ]),
+        ).toBe(2);
+        expect(countAnnounceable([{ direction: 'outgoing' }])).toBe(0);
+    });
+});
+
+describe('isNearBottom', () => {
+    it('is near the bottom within 80 px, and not beyond', () => {
+        expect(isNearBottom({ scrollHeight: 1000, scrollTop: 520, clientHeight: 400 })).toBe(true);
+        expect(isNearBottom({ scrollHeight: 1000, scrollTop: 519, clientHeight: 400 })).toBe(false);
+        expect(isNearBottom({ scrollHeight: 300, scrollTop: 0, clientHeight: 400 })).toBe(true);
+    });
+});
+
+describe('newMessagesAnnouncement', () => {
+    it('reads the count in French', () => {
+        expect(newMessagesAnnouncement(0)).toBe('');
+        expect(newMessagesAnnouncement(1)).toBe('1 nouveau message');
+        expect(newMessagesAnnouncement(3)).toBe('3 nouveaux messages');
     });
 });

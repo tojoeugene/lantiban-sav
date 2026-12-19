@@ -6,10 +6,12 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Realtime\BroadcastRealtimeEvents;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configureMorphMap();
+
+        // Seul abonné temps réel aux événements du domaine (Q49 §2).
+        Event::subscribe(BroadcastRealtimeEvents::class);
     }
 
     /**

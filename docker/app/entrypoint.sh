@@ -16,6 +16,21 @@ if [ "${SAV_BOOTSTRAP:-0}" = "1" ]; then
         cp .env.example .env
     fi
 
+    # Temps réel (Q49) : complète un .env ancien avec les variables Reverb,
+    # abandonne l'ancien défaut `log` et génère clé et secret (jamais affichés).
+    while IFS= read -r line; do
+        key="${line%%=*}"
+        if ! grep -q "^${key}=" .env; then
+            printf '%s\n' "$line" >> .env
+        fi
+    done < <(grep -E '^(REVERB|VITE_REVERB)_[A-Z_]+=' .env.example)
+    sed -i 's/^BROADCAST_CONNECTION=log$/BROADCAST_CONNECTION=reverb/' .env
+    for key in REVERB_APP_KEY REVERB_APP_SECRET; do
+        if grep -qE "^${key}=$" .env; then
+            sed -i "s/^${key}=$/${key}=$(php -r 'echo bin2hex(random_bytes(16));')/" .env
+        fi
+    done
+
     if [ ! -f vendor/autoload.php ] || stamp_changed composer.lock vendor/.composer.lock; then
         echo "[sav] Installation des dépendances PHP"
         composer install --no-interaction --prefer-dist --no-progress

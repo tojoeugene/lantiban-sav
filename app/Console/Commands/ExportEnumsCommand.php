@@ -11,6 +11,7 @@ use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Enums\SendStatus;
+use App\Domain\Realtime\Enums\RealtimeEvent;
 use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
@@ -54,6 +55,7 @@ class ExportEnumsCommand extends Command
         MessageType::class,
         AttachmentStatus::class,
         SendStatus::class,
+        RealtimeEvent::class,
     ];
 
     public static function path(): string

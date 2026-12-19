@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -545,4 +546,39 @@ function tempFile(?string $bytes = null): string
     file_put_contents($path, $bytes);
 
     return $paths[] = $path;
+}
+
+/**
+ * Installe le diffuseur Reverb pour tester `POST /broadcasting/auth` : clé et
+ * secret de test, aucun socket (l'autorisation signe localement). Les canaux
+ * s'enregistrent sur le diffuseur courant au chargement de
+ * `routes/channels.php` : on vide donc les diffuseurs avant de le recharger.
+ * `phpunit.xml` garde `BROADCAST_CONNECTION=null` pour le reste de la suite.
+ */
+function useReverbBroadcaster(): void
+{
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'test-key',
+        'broadcasting.connections.reverb.secret' => 'test-secret',
+        'broadcasting.connections.reverb.app_id' => 'test',
+        'broadcasting.connections.reverb.options.host' => 'reverb',
+        'broadcasting.connections.reverb.options.port' => 8080,
+        'broadcasting.connections.reverb.options.scheme' => 'http',
+    ]);
+
+    Broadcast::forgetDrivers();
+    require base_path('routes/channels.php');
+}
+
+/**
+ * Demande l'autorisation d'un canal privé (`user.3`, sans le préfixe `private-`),
+ * comme le fait Echo à l'abonnement.
+ */
+function authorizeChannel(string $channel): TestResponse
+{
+    return test()->postJson('/broadcasting/auth', [
+        'socket_id' => '1234.5678',
+        'channel_name' => 'private-'.$channel,
+    ]);
 }

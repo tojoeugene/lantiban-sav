@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { CircleAlert, PanelRight } from '@lucide/vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import ConversationActions from '@/components/conversations/ConversationActions.vue';
 import MessageBubble from '@/components/conversations/MessageBubble.vue';
@@ -13,7 +13,13 @@ import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
 import { failedReplyCount, failureBannerText, showFailureBanner } from '@/lib/sendStatus';
 import type { ComposerMode } from '@/lib/composer';
-import { groupByDay } from '@/lib/thread';
+import {
+    countAnnounceable,
+    groupByDay,
+    isNearBottom,
+    newMessagesAnnouncement,
+    unseenMessages,
+} from '@/lib/thread';
 import { retry } from '@/routes/conversations/replies';
 import type {
     AttachmentRules,
@@ -24,8 +30,9 @@ import type {
 import { ConversationKindLabels } from '@/types/enums.generated';
 
 // Fil d'une conversation, du plus ancien au plus récent, avec le composeur
-// (réponse et note interne) pour qui peut répondre ou noter (F07, F08). Le statut d'envoi se met à jour au
-// rechargement : le temps réel arrive avec la story 3.6.
+// (réponse et note interne) pour qui peut répondre ou noter (F07, F08). Les
+// nouveaux messages et les statuts d'envoi arrivent par rechargement partiel
+// du temps réel (Q49) : le fil ne bouge pas si le lecteur remonte l'historique.
 const props = defineProps<{
     conversation: ConversationDetail;
     thread: ConversationThreadData;
@@ -69,6 +76,89 @@ watch(
         void nextTick(scrollToBottom);
     },
 );
+
+// Nouveaux messages (Q49 §5). Le lecteur proche du bas suit le fil ; plus
+// haut, le fil ne bouge pas et un bouton propose de descendre. L'annonce
+// vocale passe par une zone dédiée : le fil entier n'est pas une zone `aria-live`.
+const hasNewBelow = ref(false);
+const announcement = ref('');
+let announcementTimer: ReturnType<typeof setTimeout> | null = null;
+let trackedConversation = props.conversation.id;
+let knownIds = new Set(props.thread.messages.map((message) => message.id));
+let lastMessageId = props.thread.messages.at(-1)?.id ?? null;
+
+function announce(count: number): void {
+    announcement.value = '';
+    void nextTick(() => {
+        announcement.value = newMessagesAnnouncement(count);
+    });
+
+    if (announcementTimer !== null) {
+        clearTimeout(announcementTimer);
+    }
+
+    announcementTimer = setTimeout(() => {
+        announcement.value = '';
+    }, 5000);
+}
+
+// `flush: 'pre'` : la position de lecture se mesure avant la mise à jour du DOM.
+watch(
+    () => props.thread.messages,
+    (messages) => {
+        const last = messages.at(-1)?.id ?? null;
+
+        // Autre conversation : un nouveau fil, rien à annoncer.
+        if (props.conversation.id !== trackedConversation) {
+            trackedConversation = props.conversation.id;
+            knownIds = new Set(messages.map((message) => message.id));
+            lastMessageId = last;
+            hasNewBelow.value = false;
+            announcement.value = '';
+
+            return;
+        }
+
+        const fresh = unseenMessages(knownIds, lastMessageId, messages);
+
+        knownIds = new Set(messages.map((message) => message.id));
+        lastMessageId = last;
+
+        if (fresh.length === 0) {
+            return;
+        }
+
+        const incoming = countAnnounceable(fresh);
+
+        if (incoming > 0) {
+            announce(incoming);
+        }
+
+        if (stream.value === null || isNearBottom(stream.value)) {
+            void nextTick(scrollToBottom);
+        } else {
+            hasNewBelow.value = true;
+        }
+    },
+    { flush: 'pre' },
+);
+
+function onStreamScroll(): void {
+    if (hasNewBelow.value && stream.value !== null && isNearBottom(stream.value)) {
+        hasNewBelow.value = false;
+    }
+}
+
+function showNewMessages(): void {
+    scrollToBottom();
+    hasNewBelow.value = false;
+}
+
+onBeforeUnmount(() => {
+    if (announcementTimer !== null) {
+        clearTimeout(announcementTimer);
+    }
+});
 
 function quote(message: ThreadMessage): void {
     quoted.value = message;
@@ -227,51 +317,68 @@ function initials(title: string): string {
             {{ failureBannerText(failedCount) }}
         </p>
 
-        <div
-            ref="stream"
-            class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
-            aria-live="polite"
-            data-test="thread-stream"
-        >
+        <p class="sr-only" role="status" aria-live="polite" data-test="thread-announcer">
+            {{ announcement }}
+        </p>
+
+        <div class="relative flex min-h-0 flex-1 flex-col">
+            <div
+                ref="stream"
+                class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
+                data-test="thread-stream"
+                @scroll.passive="onStreamScroll"
+            >
+                <Button
+                    v-if="thread.hasPrevious"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="self-center"
+                    :disabled="loadingPrevious"
+                    data-test="show-previous"
+                    @click="showPrevious"
+                >
+                    Afficher les messages précédents
+                </Button>
+
+                <p
+                    v-if="thread.messages.length === 0"
+                    class="m-auto text-muted-foreground"
+                >
+                    Aucun message dans cette conversation.
+                </p>
+
+                <template v-for="day in days" :key="day.key">
+                    <div class="flex justify-center" data-test="day-separator">
+                        <span
+                            class="rounded-full bg-muted px-3 py-0.5 text-xs text-muted-foreground"
+                        >
+                            {{ day.label }}
+                        </span>
+                    </div>
+                    <MessageBubble
+                        v-for="message in day.messages"
+                        :key="message.id"
+                        :message="message"
+                        :time-zone="page.props.app.displayTimezone"
+                        :can-reply="conversation.can.reply"
+                        :retrying="retryingId === message.id"
+                        @retry="retryReply(message)"
+                        @quote="quote(message)"
+                    />
+                </template>
+            </div>
+
             <Button
-                v-if="thread.hasPrevious"
+                v-if="hasNewBelow"
                 type="button"
-                variant="outline"
                 size="sm"
-                class="self-center"
-                :disabled="loadingPrevious"
-                data-test="show-previous"
-                @click="showPrevious"
+                class="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
+                data-test="new-messages"
+                @click="showNewMessages"
             >
-                Afficher les messages précédents
+                Nouveaux messages <span aria-hidden="true">↓</span>
             </Button>
-
-            <p
-                v-if="thread.messages.length === 0"
-                class="m-auto text-muted-foreground"
-            >
-                Aucun message dans cette conversation.
-            </p>
-
-            <template v-for="day in days" :key="day.key">
-                <div class="flex justify-center" data-test="day-separator">
-                    <span
-                        class="rounded-full bg-muted px-3 py-0.5 text-xs text-muted-foreground"
-                    >
-                        {{ day.label }}
-                    </span>
-                </div>
-                <MessageBubble
-                    v-for="message in day.messages"
-                    :key="message.id"
-                    :message="message"
-                    :time-zone="page.props.app.displayTimezone"
-                    :can-reply="conversation.can.reply"
-                    :retrying="retryingId === message.id"
-                    @retry="retryReply(message)"
-                    @quote="quote(message)"
-                />
-            </template>
         </div>
 
         <ReplyComposer

@@ -9,6 +9,7 @@ import ConversationListPagination from '@/components/conversations/ConversationL
 import ConversationRowItem from '@/components/conversations/ConversationRow.vue';
 import ConversationThread from '@/components/conversations/ConversationThread.vue';
 import { Button } from '@/components/ui/button';
+import { useConversationRealtime } from '@/composables/useRealtime';
 import { index, show } from '@/routes/conversations';
 import type {
     AttachmentRules,
@@ -32,7 +33,12 @@ const props = defineProps<{
     conversation: ConversationDetail | null;
     thread: ConversationThreadData | null;
     attachmentRules?: AttachmentRules;
+    conversationChannel?: string;
 }>();
+
+// Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
+// et, pour la conversation ouverte, le fil.
+useConversationRealtime(() => props.conversationChannel);
 
 // Clés d'URL des filtres (ConversationFilters::KEY_*) : l'URL est partageable.
 type FilterQuery = {

@@ -10,6 +10,7 @@ use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
+use App\Domain\Realtime\Channels;
 use App\Http\Presenters\Conversations\ConversationPresenter;
 use App\Http\Presenters\Conversations\MessagePresenter;
 use App\Http\Requests\Conversations\ConversationListRequest;
@@ -60,20 +61,29 @@ class ConversationController extends Controller
             ->with(['chat.participant', 'team:id,name', 'assignedUser:id,name'])
             ->findOrFail($conversation);
 
-        // Avant la liste : la ligne ouverte revient avec zéro non-lu (R27).
-        $markRead->handle($current);
+        // Avant la liste : la ligne ouverte revient avec zéro non-lu (R27). Un
+        // rechargement partiel du temps réel n'est pas une ouverture : il ne
+        // remet pas le compteur à zéro (Q49 §4).
+        if (! $request->hasHeader('X-Inertia-Partial-Component')) {
+            $markRead->handle($current);
+        }
 
         $blocks = $request->threadBlocks();
-        $window = $thread->handle($user, $current, $blocks, $perimeter);
 
         return Inertia::render('conversations/Index', [
             ...$this->listProps($request, $user, $perimeter),
             'conversation' => fn (): array => $this->conversations->detail($current, $user),
-            'thread' => [
-                'messages' => $window['messages']->map(fn ($message): array => $this->messages->present($message))->all(),
-                'hasPrevious' => $window['hasPrevious'],
-                'blocks' => $blocks,
-            ],
+            'thread' => function () use ($thread, $user, $current, $blocks, $perimeter): array {
+                $window = $thread->handle($user, $current, $blocks, $perimeter);
+
+                return [
+                    'messages' => $window['messages']->map(fn ($message): array => $this->messages->present($message))->all(),
+                    'hasPrevious' => $window['hasPrevious'],
+                    'blocks' => $blocks,
+                ];
+            },
+            // Canal du fil ouvert (Q49 §1) : le navigateur s'y abonne, le serveur l'autorise par la policy.
+            'conversationChannel' => Channels::conversation($current->id),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
             'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],
         ]);

@@ -87,7 +87,7 @@ Une conversation et un ticket peuvent être affectés à une équipe et à un ag
 ## R17 — Droits d'accès
 Les droits sont contrôlés côté serveur pour chaque lecture et chaque modification. Masquer un bouton dans Vue ne constitue pas une protection.
 
-Les limites de visibilité par rôle et par équipe doivent être appliquées de façon cohérente aux conversations, tickets, pièces jointes et notifications.
+Les limites de visibilité par rôle et par équipe doivent être appliquées de façon cohérente aux conversations, tickets, pièces jointes, notifications et canaux temps réel. S'abonner au canal d'une conversation demande de pouvoir la voir ; au canal des conversations d'une équipe, l'accès global ou la permission de voir les conversations et l'appartenance à l'équipe ; au canal personnel, d'en être le titulaire. Un compte désactivé et l'intervenant sont toujours refusés (Q21, Q49).
 
 **Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
 
@@ -163,7 +163,7 @@ Fermer, rouvrir ou changer la priorité demande une valeur précise ; une valeur
 Chaque bot a une équipe par défaut. Une nouvelle conversation reçue par ce bot est rattachée à cette équipe, sans agent affecté. Elle est alors comptée comme « non affectée » (Q02).
 
 ## R27 — Compteur de messages non lus
-Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12). Tout utilisateur qui peut voir la conversation compte, observateur compris ; une note ne change pas le compteur (Q41, Q43).
+Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12). Tout utilisateur qui peut voir la conversation compte, observateur compris ; une note ne change pas le compteur (Q41, Q43). Un rechargement en direct du fil déjà ouvert n'est pas une ouverture et ne remet pas le compteur à zéro (Q49).
 
 ## R28 — Numéro de ticket
 Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13).
@@ -174,7 +174,7 @@ Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<pr�
 - Récupération d'un fichier reçu : 3 tentatives au plus, puis statut `failed` et la mention « Le fichier n'a pas pu être récupéré. », sans bloquer la conversation (Q42). La récupération part dès la réception ; une limitation de Telegram (429) ne compte pas comme une tentative. La limite se règle par `ATTACHMENT_MAX_SIZE_MB` ; un fichier qui la dépasse à l'annonce, à `getFile` ou au téléchargement passe `too_large` sans être stocké. Le type et la taille enregistrés sont ceux du fichier stocké. Aucun fichier n'est supprimé en V1 (Q47).
 
 ## R30 — Désactivation d'un compte
-La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).
+La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17). L'événement `session.terminated` fait quitter ses canaux à l'interface ouverte, qui affiche la connexion avec « Votre compte a été désactivé. » ; tout nouvel abonnement est refusé. Un changement de rôle ou un retrait d'équipe ne coupe pas un abonnement déjà accordé : seuls des identifiants peuvent encore arriver, et chaque rechargement suit les nouveaux droits (Q49).
 
 L'application garde toujours au moins un administrateur actif. Un administrateur ne peut pas désactiver son propre compte ni se retirer le rôle administrateur ; la désactivation ou la rétrogradation du dernier administrateur actif est refusée. Les comptes désactivés ne comptent pas (Q33).
 

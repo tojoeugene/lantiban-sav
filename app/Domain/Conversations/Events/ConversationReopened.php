@@ -6,8 +6,8 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Conversation rouverte par un agent (AD-4). Identifiant seulement ; sans listener avant le temps réel
- * (story 3.6).
+ * Conversation rouverte par un agent (AD-4). Identifiant seulement ; diffusé en temps réel par
+ * `BroadcastRealtimeEvents` (Q49).
  */
 class ConversationReopened implements ShouldDispatchAfterCommit
 {

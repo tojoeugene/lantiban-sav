@@ -9,7 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 
-// Message de session : « Votre compte a été désactivé. » (R30), affiché une fois.
+// « Votre compte a été désactivé. » (R30, Q49 §7) arrive par `?compte=desactive`
+// après la coupure d'une session ; un message flash du serveur sert sinon.
+defineProps<{ status?: string | null }>();
+
 const page = usePage();
 </script>
 
@@ -28,12 +31,12 @@ const page = usePage();
         </div>
 
         <p
-            v-if="page.flash?.status"
+            v-if="status ?? page.flash?.status"
             class="mb-3 rounded-lg border bg-warning-soft px-3 py-2 text-[12.5px] text-warning"
             role="status"
             data-test="login-status"
         >
-            {{ page.flash.status }}
+            {{ status ?? page.flash?.status }}
         </p>
 
         <div class="mb-3 flex flex-col gap-[5px]">
