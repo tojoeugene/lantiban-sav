@@ -12,9 +12,11 @@ use App\Domain\Tickets\Actions\UpdateTicket;
 use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\LinkedMessages;
 use App\Domain\Tickets\Queries\ListTickets;
+use App\Domain\Tickets\Queries\TicketComments;
 use App\Domain\Tickets\Queries\TicketHistory;
 use App\Domain\Tickets\Queries\TicketTeamOptions;
 use App\Http\Presenters\Conversations\MessagePresenter;
+use App\Http\Presenters\Tickets\TicketCommentPresenter;
 use App\Http\Presenters\Tickets\TicketHistoryPresenter;
 use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Tickets\StoreTicketRequest;
@@ -37,6 +39,7 @@ class TicketController extends Controller
         private readonly TicketPresenter $presenter,
         private readonly MessagePresenter $messages,
         private readonly TicketHistoryPresenter $history,
+        private readonly TicketCommentPresenter $comments,
     ) {}
 
     public function index(Request $request, ListTickets $list, SearchCustomers $search, TicketTeamOptions $teamOptions): Response
@@ -74,6 +77,7 @@ class TicketController extends Controller
         Request $request,
         LinkedMessages $linked,
         TicketHistory $historyQuery,
+        TicketComments $commentsQuery,
         SearchCustomers $search,
         string $ticket,
     ): Response {
@@ -100,6 +104,7 @@ class TicketController extends Controller
         $can = [
             'update' => $user->can('update', $found),
             'changeStatus' => $user->can('changeStatus', $found),
+            'comment' => $user->can('comment', $found),
         ];
 
         return Inertia::render('tickets/Show', [
@@ -107,6 +112,7 @@ class TicketController extends Controller
             'linkedMessages' => fn (): array => array_values($linked->handle($user, $perimeter, $found)
                 ->map(fn ($message): array => $this->messages->present($message))
                 ->all()),
+            'comments' => fn (): array => $this->comments->present($commentsQuery->handle($found)),
             'history' => fn (): array => $this->history->present($historyQuery->handle($found)),
             'can' => $can,
             // Fiches proposées par le champ Client du dialogue « Modifier » (Q57 §1) : lues à la demande.

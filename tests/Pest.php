@@ -704,6 +704,29 @@ dataset('ticket status roles', [
 ]);
 
 /**
+ * Comptes qui peuvent commenter un ticket (302) et ceux qui ne le peuvent pas
+ * (403), selon R17 : permission « Commenter un ticket », l'intervenant le
+ * peut, l'observateur non.
+ */
+dataset('ticket comment roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'intervenant' => ['intervenant', 302],
+    'observer' => ['observer', 403],
+]);
+
+/**
+ * Poste un commentaire interne sur un ticket, comme le composeur.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function storeTicketComment(Ticket $ticket, array $data = ['body' => 'Client rappelé']): TestResponse
+{
+    return test()->post(route('tickets.comments.store', $ticket), $data);
+}
+
+/**
  * Ticket « T » de la story 4.4, créé par l'agent par l'action de création :
  * équipe Support, priorité normale, échéance 2026-12-20, sans client. Les
  * valeurs se changent par `$overrides` (`due_at`, `priority`, `status`,

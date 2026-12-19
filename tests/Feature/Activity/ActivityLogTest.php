@@ -90,5 +90,6 @@ it('knows exactly the history actions of the replies, notes, status, priority, c
             'ticket.messages_added',
             'ticket.updated',
             'ticket.status_changed',
+            'ticket.comment_added',
         ]);
 });

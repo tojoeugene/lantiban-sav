@@ -9,6 +9,7 @@ import {
     NO_AGENT,
     NO_AGENT_LABEL,
     proposedCustomer,
+    TICKET_COMMENT_COPY,
     ticketStatusOptions,
 } from './tickets';
 import type { TicketDetail, TicketTeamOption } from '@/types';
@@ -173,6 +174,21 @@ describe('editTicketDefaults', () => {
             priority: TicketPriority.High,
             due_at: '',
             customer_id: null,
+        });
+    });
+});
+
+describe('TICKET_COMMENT_COPY', () => {
+    it('keeps the texts of the internal comments section (Q58)', () => {
+        expect(TICKET_COMMENT_COPY).toEqual({
+            title: 'Commentaires internes',
+            subtitle: 'Jamais envoyés au client.',
+            label: 'Ajouter un commentaire',
+            placeholder:
+                "Commentaire visible uniquement par l'équipe. Il ne sera jamais envoyé sur Telegram.",
+            help: 'Ctrl + Entrée pour ajouter',
+            submit: 'Ajouter le commentaire',
+            empty: 'Aucun commentaire.',
         });
     });
 });

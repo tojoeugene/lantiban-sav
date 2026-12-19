@@ -28,6 +28,14 @@ class TicketPolicy
         return $this->allows($user, Permission::TicketsChangeStatus, $ticket);
     }
 
+    /**
+     * Commenter un ticket (F09, R32, Q58), quel que soit son statut.
+     */
+    public function comment(User $user, Ticket $ticket): bool
+    {
+        return $this->allows($user, Permission::TicketsComment, $ticket);
+    }
+
     private function allows(User $user, Permission $permission, Ticket $ticket): bool
     {
         return $user->hasPermission($permission)

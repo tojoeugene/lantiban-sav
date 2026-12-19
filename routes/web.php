@@ -18,6 +18,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ReplyController;
+use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -137,6 +138,13 @@ Route::middleware('auth')->group(function () {
             Route::put('/tickets/{ticket}', [TicketController::class, 'update'])
                 ->where('ticket', '[0-9]{1,18}')
                 ->name('tickets.update');
+        });
+        // Commentaires internes (F09, R32, Q58) : permission (403) avant tout ;
+        // ni modification ni suppression en V1.
+        Route::middleware('can:tickets.comment')->group(function () {
+            Route::post('/tickets/{ticket}/commentaires', [TicketCommentController::class, 'store'])
+                ->where('ticket', '[0-9]{1,18}')
+                ->name('tickets.comments.store');
         });
         Route::middleware('can:tickets.change_status')->group(function () {
             Route::put('/tickets/{ticket}/statut', [TicketController::class, 'updateStatus'])
