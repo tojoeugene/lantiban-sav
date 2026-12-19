@@ -175,6 +175,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Toute transition de statut permise ; dates de résolution et de fermeture renseignées puis effacées ; statut déjà en place sans ligne d'historique ; historique affiché dans le ticket (Q52).
 - Modification par un agent (échéance vidée, client changé) sans toucher l'équipe ni le responsable ; intervenant et observateur refusés (403), agent d'une autre équipe 404 ; modification sans changement sans écriture ; « Fermé » puis « Résolu » efface la date de fermeture ; `ticket.updated` sans texte du titre ; phrases de l'historique (Q57).
 - Commentaire vide ou de plus de 4 096 caractères refusé ; commentaire du demandeur hors de l'équipe du ticket accepté (Q52).
+- Commentaire sur un ticket « Fermé » accepté sans changer son statut ni `updated_at` ; requête avec fichier refusée ; `ticket.comment_added` sur le ticket, sans texte ; réponses, notes et commentaires sur un ticket lié à une conversation : seules les réponses atteignent le faux Telegram (Q58).
 - Vues Mes tickets, Mes demandes, Mon équipe, Non affectés et Tous, combinées aux filtres, limitées au périmètre ; compteur de navigation des tickets ouverts de l'utilisateur (Q53).
 - Un superviseur d'une autre équipe voit les messages liés au ticket sans lien vers la conversation ; le rappel d'un message cité non lié est omis ; la pièce jointe d'un message lié se télécharge, celle d'un message non lié renvoie 404 (Q53).
 - Le demandeur reçoit une notification au changement de statut (Q25).

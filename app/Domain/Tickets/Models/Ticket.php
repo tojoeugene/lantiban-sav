@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ticket SAV (F09, R28). L'équipe et le responsable ne s'écrivent que par le
@@ -120,6 +121,17 @@ class Ticket extends Model
     public function messages(): BelongsToMany
     {
         return $this->belongsToMany(Message::class, 'ticket_messages');
+    }
+
+    /**
+     * Commentaires internes (R32, Q58) : jamais des messages. Ils s'écrivent
+     * par `AddTicketComment` seulement.
+     *
+     * @return HasMany<TicketComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(TicketComment::class);
     }
 
     /**

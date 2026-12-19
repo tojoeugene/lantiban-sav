@@ -67,6 +67,7 @@ class TicketHistoryPresenter
             ActivityAction::TicketMessagesAdded => $this->messagesAdded($details),
             ActivityAction::TicketStatusChanged => $this->statusChanged($details),
             ActivityAction::TicketUpdated => $this->updated($details),
+            ActivityAction::TicketCommentAdded => 'a ajouté un commentaire',
             default => null,
         };
     }

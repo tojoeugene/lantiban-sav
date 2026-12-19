@@ -140,3 +140,15 @@ export function editTicketDefaults(ticket: TicketDetail): {
 }
 
 export const NO_CUSTOMER_LABEL = 'Aucun';
+
+/** Textes de la section « Commentaires internes » (Q52 §4, Q58). */
+export const TICKET_COMMENT_COPY = {
+    title: 'Commentaires internes',
+    subtitle: 'Jamais envoyés au client.',
+    label: 'Ajouter un commentaire',
+    placeholder:
+        "Commentaire visible uniquement par l'équipe. Il ne sera jamais envoyé sur Telegram.",
+    help: 'Ctrl + Entrée pour ajouter',
+    submit: 'Ajouter le commentaire',
+    empty: 'Aucun commentaire.',
+} as const;

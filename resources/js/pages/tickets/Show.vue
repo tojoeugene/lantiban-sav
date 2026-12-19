@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import EditTicketDialog from '@/components/tickets/EditTicketDialog.vue';
 import LinkedMessages from '@/components/tickets/LinkedMessages.vue';
+import TicketComments from '@/components/tickets/TicketComments.vue';
 import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import TicketStatusMenu from '@/components/tickets/TicketStatusMenu.vue';
@@ -16,6 +17,7 @@ import { index } from '@/routes/tickets';
 import type {
     CustomerOption,
     ThreadMessage,
+    TicketComment,
     TicketDetail,
     TicketDetailCan,
     TicketHistoryEntry,
@@ -25,6 +27,7 @@ import { TicketPriorityLabels } from '@/types/enums.generated';
 defineProps<{
     ticket: TicketDetail;
     linkedMessages: ThreadMessage[];
+    comments: TicketComment[];
     history: TicketHistoryEntry[];
     can: TicketDetailCan;
     // Fiches proposées par le champ Client de « Modifier » ; absentes tant que le serveur n'a pas répondu.
@@ -133,6 +136,12 @@ const editing = ref(false);
                         Ticket sans conversation
                     </p>
                 </section>
+
+                <TicketComments
+                    :ticket-id="ticket.id"
+                    :comments="comments"
+                    :can-comment="can.comment"
+                />
 
                 <TicketHistory :entries="history" />
             </div>

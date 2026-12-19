@@ -48,6 +48,7 @@ export type TicketsCan = {
 export type TicketDetailCan = {
     update: boolean;
     changeStatus: boolean;
+    comment: boolean;
 };
 
 // Ligne de « Historique » : la phrase est construite par le serveur (Q57 §6).
@@ -55,6 +56,15 @@ export type TicketHistoryEntry = {
     id: number;
     author: string | null;
     sentence: string;
+    // Instant ISO 8601 UTC.
+    at: string;
+};
+
+// Commentaire interne du fil (F09, R32, Q58) : le texte est affiché tel quel.
+export type TicketComment = {
+    id: number;
+    author: string;
+    body: string;
     // Instant ISO 8601 UTC.
     at: string;
 };

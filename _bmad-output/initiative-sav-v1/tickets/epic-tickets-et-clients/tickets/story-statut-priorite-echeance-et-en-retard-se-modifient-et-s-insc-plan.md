@@ -3,7 +3,7 @@ title: "Statut, priorité, échéance et « en retard » se modifient et s'inscr
 type: feature
 ticket: '4'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: 'fe32574060c42c2ddca51914ac72d14e8a8e6dd6'
 route: full
 route_source: auto

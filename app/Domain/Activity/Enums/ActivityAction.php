@@ -22,4 +22,5 @@ enum ActivityAction: string
     case TicketMessagesAdded = 'ticket.messages_added';
     case TicketUpdated = 'ticket.updated';
     case TicketStatusChanged = 'ticket.status_changed';
+    case TicketCommentAdded = 'ticket.comment_added';
 }

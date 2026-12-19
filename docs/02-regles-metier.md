@@ -192,4 +192,4 @@ Un ajout vers un ticket d'une autre conversation, sans conversation ou hors du p
 ## R32 — Commentaires internes de ticket
 Chaque ticket porte un fil de commentaires internes, visibles par tous ceux qui voient le ticket. Un commentaire n'est jamais envoyé à Telegram et ne passe jamais par la file d'envoi. Il peut mentionner un collègue (R18). Chaque commentaire est historisé (F18) (Q24).
 
-Un commentaire est un texte de 1 à 4 096 caractères, sans fichier ; il ne se modifie ni ne se supprime en V1 et ne change ni le statut, ni l'échéance, ni l'affectation du ticket (Q52).
+Un commentaire est un texte de 1 à 4 096 caractères, sans fichier ; il ne se modifie ni ne se supprime en V1 et ne change ni le statut, ni l'échéance, ni l'affectation du ticket (Q52). Un ticket « Résolu » ou « Fermé » se commente aussi ; le commentaire ne le rouvre pas et ne change pas sa date de modification. Seul le texte vient de la requête ; un fichier, quel que soit le champ, refuse le commentaire avec « Un commentaire ne peut pas porter de fichier. » (Q58).

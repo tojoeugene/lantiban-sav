@@ -139,3 +139,17 @@ it('shows an empty history as an empty list', function () {
 
     expect(inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props.history'))->toBe([]);
 });
+
+it('says "a ajouté un commentaire" for a comment, without its text (E04-REQ-57)', function () {
+    $data = ticketPerimeter();
+    $ticket = createEditableTicket($data);
+    $this->actingAs($data['users']['agent']);
+
+    storeTicketComment($ticket, ['body' => 'Texte confidentiel'])->assertRedirect();
+
+    $entries = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props.history');
+
+    expect($entries[0]['sentence'])->toBe('a ajouté un commentaire')
+        ->and($entries[0]['author'])->toBe('Hery R.')
+        ->and(json_encode($entries))->not->toContain('confidentiel');
+});
