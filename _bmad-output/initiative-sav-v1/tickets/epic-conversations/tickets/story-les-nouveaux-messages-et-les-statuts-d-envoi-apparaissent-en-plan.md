@@ -3,7 +3,7 @@ title: "Les nouveaux messages et les statuts d'envoi apparaissent en direct, seu
 type: feature
 ticket: '6'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '291bb3ed66215fdd09f8a7ed8d0743b952207496'
 route: full
 route_source: auto
