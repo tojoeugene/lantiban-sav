@@ -73,13 +73,22 @@ it('guarantees a unique ticket number in the database (E04-REQ-16)', function ()
 });
 
 it('keeps only a 1 to 16 character upper-case prefix, falling back to SAV otherwise', function (string $env, string $expected) {
-    $previous = getenv('TICKET_NUMBER_PREFIX');
+    // env() reads $_ENV and $_SERVER before putenv(); in CI the .env copied from
+    // .env.example already defines the variable there, so set all three sources.
+    $previous = ['getenv' => getenv('TICKET_NUMBER_PREFIX'), 'env' => $_ENV['TICKET_NUMBER_PREFIX'] ?? null, 'server' => $_SERVER['TICKET_NUMBER_PREFIX'] ?? null];
     putenv('TICKET_NUMBER_PREFIX='.$env);
+    $_ENV['TICKET_NUMBER_PREFIX'] = $env;
+    $_SERVER['TICKET_NUMBER_PREFIX'] = $env;
 
     try {
         $config = require base_path('config/sav.php');
     } finally {
-        $previous === false ? putenv('TICKET_NUMBER_PREFIX') : putenv('TICKET_NUMBER_PREFIX='.$previous);
+        $previous['getenv'] === false ? putenv('TICKET_NUMBER_PREFIX') : putenv('TICKET_NUMBER_PREFIX='.$previous['getenv']);
+
+        foreach (['env' => &$_ENV, 'server' => &$_SERVER] as $key => &$bag) {
+            $previous[$key] === null ? $bag = array_diff_key($bag, ['TICKET_NUMBER_PREFIX' => true]) : $bag['TICKET_NUMBER_PREFIX'] = $previous[$key];
+        }
+        unset($bag);
     }
 
     expect($config['ticket_number_prefix'])->toBe($expected);
