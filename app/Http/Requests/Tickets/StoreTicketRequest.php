@@ -7,6 +7,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
+use App\Http\Requests\Tickets\Concerns\ValidatesTicketFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -21,6 +22,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreTicketRequest extends FormRequest
 {
+    use ValidatesTicketFields;
+
     public function authorize(): bool
     {
         return true;
@@ -32,15 +35,10 @@ class StoreTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:10000'],
+            ...$this->ticketFieldRules(),
             'status' => ['nullable', Rule::enum(TicketStatus::class)],
-            'priority' => ['nullable', Rule::enum(TicketPriority::class)],
-            // Borne basse : PostgreSQL refuse l'année 0000 (erreur 500 sinon).
-            'due_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:0001-01-01'],
             'team_id' => ['required', 'integer', 'exists:teams,id'],
             'assigned_user_id' => ['nullable', 'integer'],
-            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
         ];
     }
 
@@ -50,21 +48,12 @@ class StoreTicketRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'Saisissez un titre.',
-            'title.string' => 'Saisissez un titre.',
-            'title.max' => 'Le titre ne doit pas dépasser 200 caractères.',
-            'description.string' => 'Saisissez une description valide.',
-            'description.max' => 'La description ne doit pas dépasser 10 000 caractères.',
+            ...$this->ticketFieldMessages(),
             'status.enum' => 'Choisissez un statut de la liste.',
-            'priority.enum' => 'Choisissez une priorité de la liste.',
-            'due_at.date_format' => 'Saisissez une date valide.',
-            'due_at.after_or_equal' => 'Saisissez une date valide.',
             'team_id.required' => 'Choisissez une équipe.',
             'team_id.integer' => 'Choisissez une équipe.',
             'team_id.exists' => 'Choisissez une équipe.',
             'assigned_user_id.integer' => "Cet agent n'appartient pas à l'équipe choisie.",
-            'customer_id.integer' => 'Choisissez un client de la liste.',
-            'customer_id.exists' => 'Choisissez un client de la liste.',
         ];
     }
 

@@ -5,12 +5,19 @@ import {
     agentsForTeam,
     defaultTeamForConversation,
     defaultTeamId,
+    editTicketDefaults,
     NO_AGENT,
     NO_AGENT_LABEL,
     proposedCustomer,
+    ticketStatusOptions,
 } from './tickets';
-import type { TicketTeamOption } from '@/types';
-import { MessageDirection } from '@/types/enums.generated';
+import type { TicketDetail, TicketTeamOption } from '@/types';
+import {
+    MessageDirection,
+    TicketPriority,
+    TicketStatus,
+    TicketStatusLabels,
+} from '@/types/enums.generated';
 
 const options: TicketTeamOption[] = [
     { id: 3, name: 'Direction', mine: false, members: [{ id: 30, name: 'Mamy' }] },
@@ -106,5 +113,66 @@ describe('proposedCustomer', () => {
         expect(proposedCustomer([incoming(boutique), incoming()])).toBeNull();
         expect(proposedCustomer([incoming(boutique, { id: 8, name: 'Zèbre' })])).toBeNull();
         expect(proposedCustomer([incoming(boutique), incoming({ id: 8, name: 'Zèbre' })])).toBeNull();
+    });
+});
+
+describe('ticketStatusOptions', () => {
+    it('lists the five statuses in enum order with the generated labels', () => {
+        expect(ticketStatusOptions()).toEqual([
+            { value: TicketStatus.New, label: TicketStatusLabels[TicketStatus.New] },
+            { value: TicketStatus.Open, label: TicketStatusLabels[TicketStatus.Open] },
+            { value: TicketStatus.Pending, label: TicketStatusLabels[TicketStatus.Pending] },
+            { value: TicketStatus.Resolved, label: TicketStatusLabels[TicketStatus.Resolved] },
+            { value: TicketStatus.Closed, label: TicketStatusLabels[TicketStatus.Closed] },
+        ]);
+        expect(ticketStatusOptions().map((option) => option.label)).toEqual([
+            'Nouveau',
+            'Ouvert',
+            'En attente',
+            'Résolu',
+            'Fermé',
+        ]);
+    });
+});
+
+describe('editTicketDefaults', () => {
+    const ticket: TicketDetail = {
+        id: 7,
+        number: 'SAV-000007',
+        title: 'Compte pub suspendu',
+        status: TicketStatus.Open,
+        priority: TicketPriority.High,
+        dueAt: '2026-12-20',
+        team: { id: 1, name: 'Support' },
+        assignee: null,
+        description: 'Détail',
+        customer: { id: 5, name: 'Boutique Analakely' },
+        requester: null,
+        createdAt: '2026-12-10T07:30:00Z',
+        hasConversation: false,
+        conversationId: null,
+        overdue: false,
+    };
+
+    it('prefills the five editable fields', () => {
+        expect(editTicketDefaults(ticket)).toEqual({
+            title: 'Compte pub suspendu',
+            description: 'Détail',
+            priority: TicketPriority.High,
+            due_at: '2026-12-20',
+            customer_id: 5,
+        });
+    });
+
+    it('uses an empty string for a missing description or due date, and no customer', () => {
+        expect(
+            editTicketDefaults({ ...ticket, description: null, dueAt: null, customer: null }),
+        ).toEqual({
+            title: 'Compte pub suspendu',
+            description: '',
+            priority: TicketPriority.High,
+            due_at: '',
+            customer_id: null,
+        });
     });
 });

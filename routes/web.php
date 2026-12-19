@@ -131,6 +131,18 @@ Route::middleware('auth')->group(function () {
         Route::middleware('can:tickets.create')->group(function () {
             Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
         });
+
+        // Modifier et changer le statut (F09, F10, Q57) : permission (403) avant tout.
+        Route::middleware('can:tickets.update')->group(function () {
+            Route::put('/tickets/{ticket}', [TicketController::class, 'update'])
+                ->where('ticket', '[0-9]{1,18}')
+                ->name('tickets.update');
+        });
+        Route::middleware('can:tickets.change_status')->group(function () {
+            Route::put('/tickets/{ticket}/statut', [TicketController::class, 'updateStatus'])
+                ->where('ticket', '[0-9]{1,18}')
+                ->name('tickets.status.update');
+        });
     });
 
     // Fichiers reçus (F19, Q47 §6) : aucun `can:` ici. L'accès est celui de

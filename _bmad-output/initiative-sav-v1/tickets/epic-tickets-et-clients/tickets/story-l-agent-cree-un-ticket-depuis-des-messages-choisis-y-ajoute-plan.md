@@ -3,7 +3,7 @@ title: "L'agent crée un ticket depuis des messages choisis, y ajoute une relanc
 type: feature
 ticket: '3'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '49c2f4957a604b75ade3b26573a9fcc6161d3f69'
 route: full
 route_source: auto

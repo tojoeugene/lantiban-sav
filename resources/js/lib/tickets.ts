@@ -1,5 +1,9 @@
-import type { NamedRef, ThreadMessage, TicketTeamOption } from '@/types';
-import { MessageDirection } from '@/types/enums.generated';
+import type { NamedRef, ThreadMessage, TicketDetail, TicketTeamOption } from '@/types';
+import {
+    MessageDirection,
+    TicketStatus,
+    TicketStatusLabels,
+} from '@/types/enums.generated';
 
 /** Valeur du menu « Agent » quand personne n'est choisi (Q55 §2). */
 export const NO_AGENT = 'none';
@@ -100,3 +104,39 @@ export function proposedCustomer(
 
     return common;
 }
+
+export type StatusOption = { value: TicketStatus; label: string };
+
+/**
+ * Menu « Statut » du détail (Q57 §2) : les cinq statuts dans l'ordre de
+ * l'énumération, avec les libellés exportés par le serveur (AD-11).
+ */
+export function ticketStatusOptions(): StatusOption[] {
+    return Object.values(TicketStatus).map((value) => ({
+        value,
+        label: TicketStatusLabels[value],
+    }));
+}
+
+/**
+ * Valeurs de départ du dialogue « Modifier le ticket » (Q57 §1) : l'échéance
+ * vide quand le ticket n'en a pas, le client par son identifiant (son nom est
+ * affiché à part, « Aucun » sans client).
+ */
+export function editTicketDefaults(ticket: TicketDetail): {
+    title: string;
+    description: string;
+    priority: TicketDetail['priority'];
+    due_at: string;
+    customer_id: number | null;
+} {
+    return {
+        title: ticket.title,
+        description: ticket.description ?? '',
+        priority: ticket.priority,
+        due_at: ticket.dueAt ?? '',
+        customer_id: ticket.customer?.id ?? null,
+    };
+}
+
+export const NO_CUSTOMER_LABEL = 'Aucun';

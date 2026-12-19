@@ -64,10 +64,12 @@ class TicketPresenter
     /**
      * @return array<string, mixed>
      */
-    public function detail(Ticket $ticket, ?int $conversationId = null): array
+    public function detail(Ticket $ticket, ?int $conversationId = null, bool $overdue = false): array
     {
         return [
             ...$this->row($ticket),
+            // Calculé par `Ticket::overdue()` seulement (AD-15), jamais ici.
+            'overdue' => $overdue,
             'description' => $ticket->description,
             'customer' => $ticket->customer === null ? null : ['id' => $ticket->customer->id, 'name' => $ticket->customer->name],
             'requester' => $this->user($ticket->requester),

@@ -10,6 +10,9 @@ use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramParticipant;
+use App\Domain\Tickets\Actions\CreateTicket;
+use App\Domain\Tickets\Enums\TicketPriority;
+use App\Domain\Tickets\Enums\TicketStatus;
 use App\Domain\Tickets\Models\Ticket;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Jobs\Telegram\FetchTelegramAttachment;
@@ -675,6 +678,74 @@ dataset('ticket attach roles', [
     'observer' => ['observer', 403],
     'intervenant' => ['intervenant', 403],
 ]);
+
+/**
+ * Comptes qui peuvent modifier un ticket (302) et ceux qui ne le peuvent pas
+ * (403), selon R17 : permission « Modifier un ticket ».
+ */
+dataset('ticket update roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Comptes qui peuvent changer le statut d'un ticket (302) et ceux qui ne le
+ * peuvent pas (403), selon R17 : l'intervenant le peut, l'observateur non.
+ */
+dataset('ticket status roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'intervenant' => ['intervenant', 302],
+    'observer' => ['observer', 403],
+]);
+
+/**
+ * Ticket « T » de la story 4.4, créé par l'agent par l'action de création :
+ * équipe Support, priorité normale, échéance 2026-12-20, sans client. Les
+ * valeurs se changent par `$overrides` (`due_at`, `priority`, `status`,
+ * `title`, `description`, `customer`, `team`, `by`).
+ *
+ * @param  array<string, mixed>  $data  résultat de `ticketPerimeter()`
+ * @param  array<string, mixed>  $overrides
+ */
+function createEditableTicket(array $data, array $overrides = []): Ticket
+{
+    return app(CreateTicket::class)->handle(
+        $overrides['by'] ?? $data['users']['agent'],
+        [
+            'title' => $overrides['title'] ?? 'Compte pub suspendu',
+            'description' => $overrides['description'] ?? null,
+            'status' => $overrides['status'] ?? TicketStatus::New,
+            'priority' => $overrides['priority'] ?? TicketPriority::Normal,
+            'due_at' => array_key_exists('due_at', $overrides) ? $overrides['due_at'] : '2026-12-20',
+        ],
+        $overrides['team'] ?? $data['teams']['Support'],
+        null,
+        $overrides['customer'] ?? null,
+    );
+}
+
+/**
+ * Formulaire complet « Modifier » : le ticket T inchangé, sauf `$overrides`.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function editPayload(array $overrides = []): array
+{
+    return [
+        'title' => 'Compte pub suspendu',
+        'description' => '',
+        'priority' => 'normal',
+        'due_at' => '2026-12-20',
+        'customer_id' => null,
+        ...$overrides,
+    ];
+}
 
 /**
  * Jeu de données « tickets depuis des messages » de la story 4.3, par-dessus
