@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Domain\Conversations\Actions\MarkConversationRead;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Conversations\Queries\ListConversations;
+use App\Domain\Customers\Queries\SearchCustomers;
+use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Models\Attachment;
@@ -52,6 +54,7 @@ class ConversationController extends Controller
         ConversationListRequest $request,
         ConversationThread $thread,
         MarkConversationRead $markRead,
+        SearchCustomers $search,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -84,6 +87,10 @@ class ConversationController extends Controller
             },
             // Canal du fil ouvert (Q49 §1) : le navigateur s'y abonne, le serveur l'autorise par la policy.
             'conversationChannel' => Channels::conversation($current->id),
+            // Fiches proposées par « Lier à un client » (Q54 §3) : lues seulement à la demande.
+            'customerOptions' => Inertia::optional(fn (): array => $user->hasPermission(Permission::CustomersManage)
+                ? $search->handle($request->query('recherche_client'))
+                : []),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
             'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],
         ]);

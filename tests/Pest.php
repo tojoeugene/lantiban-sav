@@ -582,3 +582,16 @@ function authorizeChannel(string $channel): TestResponse
         'channel_name' => 'private-'.$channel,
     ]);
 }
+
+/**
+ * Comptes qui peuvent créer, modifier une fiche client et lier ou délier une
+ * identité (302) et ceux qui ne le peuvent pas (403), selon R17 : permission
+ * « Créer un client ou lier une identité Telegram ».
+ */
+dataset('customer manage roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);

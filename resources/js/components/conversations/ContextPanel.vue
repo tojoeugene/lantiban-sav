@@ -1,12 +1,31 @@
 <script setup lang="ts">
-import type { ConversationDetail } from '@/types';
+import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import LinkCustomerDialog from '@/components/customers/LinkCustomerDialog.vue';
+import { Button } from '@/components/ui/button';
+import { contextCustomerState } from '@/lib/customers';
+import { show as showCustomer } from '@/routes/customers';
+import { show as showParticipant } from '@/routes/participants';
+import type { ConversationDetail, CustomerOption } from '@/types';
 
-// Panneau de contexte : l'interlocuteur d'une conversation privée, le bot, le
-// sujet et les membres présents d'un groupe (Q44 §4). Clients et tickets
-// arrivent avec leurs propres stories.
-defineProps<{
+// Panneau de contexte : l'interlocuteur d'une conversation privée et ses
+// fiches clients, le bot, le sujet et les membres présents d'un groupe
+// (Q44 §4, Q54 §6). Les tickets arrivent avec leur propre story.
+const props = defineProps<{
     conversation: ConversationDetail;
+    customerOptions?: CustomerOption[];
 }>();
+
+const linkOpen = ref(false);
+
+// Lier demande un participant enregistré : sans lui, la fiche n'existe pas.
+const customerState = computed(() =>
+    contextCustomerState(
+        props.conversation.participant?.customers ?? [],
+        props.conversation.can.linkCustomer &&
+            props.conversation.participant?.id != null,
+    ),
+);
 </script>
 
 <template>
@@ -24,7 +43,16 @@ defineProps<{
             <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt class="text-muted-foreground">Nom</dt>
                 <dd data-test="participant-name">
-                    {{ conversation.participant.name }}
+                    <Link
+                        v-if="conversation.participant.id !== null"
+                        :href="showParticipant(conversation.participant.id)"
+                        class="text-primary hover:underline"
+                    >
+                        {{ conversation.participant.name }}
+                    </Link>
+                    <template v-else>
+                        {{ conversation.participant.name }}
+                    </template>
                 </dd>
                 <dt class="text-muted-foreground">Utilisateur</dt>
                 <dd data-test="participant-username">
@@ -38,6 +66,51 @@ defineProps<{
                     {{ conversation.participant.telegramId }}
                 </dd>
             </dl>
+
+            <h3
+                class="mt-5 mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
+            >
+                Client
+            </h3>
+            <ul
+                v-if="customerState === 'linked'"
+                class="flex flex-col gap-1"
+                data-test="linked-customers"
+            >
+                <li
+                    v-for="customer in conversation.participant.customers"
+                    :key="customer.id"
+                >
+                    <Link
+                        :href="showCustomer(customer.id)"
+                        class="text-primary hover:underline"
+                    >
+                        {{ customer.name }}
+                    </Link>
+                </li>
+            </ul>
+            <template v-else-if="customerState === 'link'">
+                <p class="mb-2 text-muted-foreground">Aucun client lié.</p>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-test="link-customer"
+                    @click="linkOpen = true"
+                >
+                    Lier à un client
+                </Button>
+                <LinkCustomerDialog
+                    v-if="conversation.participant.id !== null"
+                    v-model:open="linkOpen"
+                    :participant-id="conversation.participant.id"
+                    :participant-name="conversation.participant.name"
+                    :options="customerOptions"
+                />
+            </template>
+            <p v-else class="text-muted-foreground" data-test="no-customer">
+                Aucun client lié.
+            </p>
         </template>
 
         <template v-else>
@@ -71,7 +144,12 @@ defineProps<{
                 data-test="members"
             >
                 <li v-for="member in conversation.members" :key="member.id">
-                    {{ member.name }}
+                    <Link
+                        :href="showParticipant(member.id)"
+                        class="text-primary hover:underline"
+                    >
+                        {{ member.name }}
+                    </Link>
                     <span
                         v-if="member.username && !member.name.startsWith('@')"
                         class="text-muted-foreground"

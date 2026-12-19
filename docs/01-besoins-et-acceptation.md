@@ -143,7 +143,7 @@ Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à un
 ### F12 — Fiche client et participants Telegram
 L'application distingue la fiche client de l'identité Telegram d'une personne. Elle conserve les identifiants Telegram numériques, le nom et le nom d'utilisateur disponibles. Une fiche client peut être associée à une ou plusieurs identités Telegram.
 
-Le nom du client est obligatoire ; une identité peut être liée à plusieurs fiches et un lien se retire ; aucune fiche n'est supprimée en V1 ; la liste des clients est triée par nom avec un filtre sur le nom (Q50).
+Le nom du client est obligatoire ; une identité peut être liée à plusieurs fiches et un lien se retire ; aucune fiche n'est supprimée en V1 ; la liste des clients est triée par nom avec un filtre sur le nom (Q50). Le dialogue « Lier à un client » propose au plus 20 fiches et pré-remplit le nom d'une fiche créée ; une fiche montre au plus 50 conversations liées, les plus récentes d'abord ; une modification sans changement n'entre pas à l'historique (Q54).
 
 **Critère d'acceptation :** le même participant Telegram peut apparaître dans plusieurs groupes sans être créé comme une nouvelle personne à chaque fois. Une modification de nom d'utilisateur ne crée pas une nouvelle identité Telegram.
 

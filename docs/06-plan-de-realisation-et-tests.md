@@ -184,6 +184,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Plusieurs identités Telegram associées à un client.
 - Fiche client visible par tous ; conversations et tickets liés filtrés selon le périmètre (Q04).
 - Fiche sans nom refusée ; lien déjà existant refusé ; lien retiré sans supprimer le participant ; intervenant et observateur en lecture seule ; client proposé à la création d'un ticket seulement si tous les auteurs choisis mènent à la même fiche (Q50).
+- Dialogue « Lier à un client » limité à 20 fiches ; liaison en double simultanée réduite à un lien ; conversations liées triées par dernier message, 50 au plus ; groupe quitté marqué « Parti » ; `customer.updated` sans valeurs, et aucune ligne sans changement (Q54).
 
 ### Fichiers
 - Téléchargement par un utilisateur autorisé.

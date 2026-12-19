@@ -126,7 +126,7 @@ Le bot est un participant (`is_bot`) : sa présence dans un chat est sa ligne de
 
 Un participant Telegram peut exister sans fiche client. Ne pas créer automatiquement une fiche client complète à partir d'un simple message.
 
-`name` obligatoire (255 caractères au plus, sans unicité), `email` au format d'une adresse, `phone` 50 caractères au plus, `notes` 4 096 caractères au plus. Une identité peut être liée à plusieurs fiches ; un lien se retire (ligne supprimée de `customer_identities`, action inscrite à l'historique) ; une fiche n'est jamais supprimée en V1 (Q50).
+`name` obligatoire (255 caractères au plus, sans unicité), `email` au format d'une adresse, `phone` 50 caractères au plus, `notes` 4 096 caractères au plus. Une identité peut être liée à plusieurs fiches ; un lien se retire (ligne supprimée de `customer_identities`, action inscrite à l'historique) ; une fiche n'est jamais supprimée en V1 (Q50). Deux liaisons identiques simultanées n'enregistrent qu'une ligne (contrainte d'unicité) ; un index sur `messages (sender_participant_id, conversation_id)` sert les conversations liées d'une fiche (Q54).
 
 ### Conversations et messages
 
@@ -295,7 +295,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 
 Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45). Une note donne `message.note_added` (sujet : la note, la conversation dans `details`) ; un changement de statut ou de priorité donne `conversation.closed`, `conversation.reopened` ou `conversation.priority_changed` (sujet : la conversation, `details` = `{"from": …, "to": …}`, valeurs des enums) ; une valeur déjà en place et la réouverture automatique par un message entrant n'écrivent aucune ligne (Q46).
 
-Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50).
+Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50) : sujet la fiche ; `customer.updated` porte les noms des champs modifiés (`{"fields": ["phone"]}`), jamais leurs valeurs, et une modification sans changement n'écrit rien ; un lien porte `{"participant_id": …}` (Q54).
 
 **canned_responses**
 - id

@@ -2,12 +2,14 @@
 
 namespace App\Domain\Telegram\Models;
 
+use App\Domain\Customers\Models\Customer;
 use Carbon\CarbonImmutable;
 use Database\Factories\TelegramParticipantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Personne vue par Telegram, retrouvée par son identifiant numérique, jamais
@@ -39,6 +41,17 @@ class TelegramParticipant extends Model
             'is_bot' => 'boolean',
             'updated_from_telegram_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Fiches clients liées à cette identité (F12, Q50).
+     *
+     * @return BelongsToMany<Customer, $this>
+     */
+    public function customers(): BelongsToMany
+    {
+        return $this->belongsToMany(Customer::class, 'customer_identities', 'telegram_participant_id', 'customer_id')
+            ->withTimestamps();
     }
 
     /**

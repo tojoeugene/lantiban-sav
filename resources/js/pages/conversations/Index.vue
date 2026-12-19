@@ -19,6 +19,7 @@ import type {
     ConversationPagination,
     ConversationRow,
     ConversationThreadData,
+    CustomerOption,
 } from '@/types';
 
 const threadView = ref<InstanceType<typeof ConversationThread> | null>(null);
@@ -34,6 +35,7 @@ const props = defineProps<{
     thread: ConversationThreadData | null;
     attachmentRules?: AttachmentRules;
     conversationChannel?: string;
+    customerOptions?: CustomerOption[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -282,7 +284,11 @@ watch(
                 :context-open="contextOpen"
                 @toggle-context="toggleContext"
             />
-            <ContextPanel v-if="contextOpen" :conversation="conversation" />
+            <ContextPanel
+                v-if="contextOpen"
+                :conversation="conversation"
+                :customer-options="customerOptions"
+            />
         </template>
         <div
             v-else

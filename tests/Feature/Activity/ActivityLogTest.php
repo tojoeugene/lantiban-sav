@@ -4,6 +4,7 @@ use App\Domain\Activity\ActivityLogger;
 use App\Domain\Activity\Enums\ActivityAction;
 use App\Domain\Activity\Models\ActivityLog;
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Models\Message;
 use Database\Factories\ConversationFactory;
@@ -44,6 +45,7 @@ it('stores null details when there are none and accepts a missing author', funct
 it('names its subjects by a stable alias, never by a class name', function () {
     expect(Relation::morphMap())->toBe([
         'conversation' => Conversation::class,
+        'customer' => Customer::class,
         'message' => Message::class,
     ]);
 });
@@ -68,7 +70,7 @@ it('exposes no route to read or change the history', function () {
     }
 });
 
-it('knows exactly the history actions of the replies, notes, status and priority', function () {
+it('knows exactly the history actions of the replies, notes, status, priority and customers', function () {
     expect(array_map(fn (ActivityAction $action): string => $action->value, ActivityAction::cases()))
         ->toBe([
             'message.sent',
@@ -77,5 +79,9 @@ it('knows exactly the history actions of the replies, notes, status and priority
             'conversation.closed',
             'conversation.reopened',
             'conversation.priority_changed',
+            'customer.created',
+            'customer.updated',
+            'customer.identity_linked',
+            'customer.identity_unlinked',
         ]);
 });
