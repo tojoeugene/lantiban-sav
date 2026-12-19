@@ -3,7 +3,7 @@ title: "Un utilisateur crée un ticket numéroté sans conversation, pour n'impo
 type: feature
 ticket: '2'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: 'a8413cfa2812a02c356c20abd2b23462f0bd898f'
 route: full
 route_source: auto

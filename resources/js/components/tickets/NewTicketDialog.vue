@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -26,12 +26,18 @@ import { Textarea } from '@/components/ui/textarea';
 import {
     agentAfterTeamChange,
     agentChoices,
+    defaultTeamForConversation,
     defaultTeamId,
     NO_AGENT,
+    proposedCustomer,
 } from '@/lib/tickets';
+import { formatFull, formatRelative } from '@/lib/dates';
+import { linkedMessagesLabel, messageIdsError } from '@/lib/selection';
+import { store as storeFromConversation } from '@/routes/conversations/tickets';
 import { store } from '@/routes/tickets';
-import type { CustomerOption, TicketTeamOption } from '@/types';
+import type { CustomerOption, ThreadMessage, TicketTeamOption } from '@/types';
 import {
+    MessageTypeLabels,
     TicketPriority,
     TicketPriorityLabels,
     TicketStatus,
@@ -43,9 +49,14 @@ const props = defineProps<{
     teamOptions: TicketTeamOption[];
     // Fiches proposées par la recherche ; absentes tant que le serveur n'a pas répondu.
     customerOptions: CustomerOption[] | undefined;
+    // Ticket créé depuis des messages d'une conversation (Q56 §4) : messages dans l'ordre du fil.
+    source?: { conversationId: number; messages: ThreadMessage[]; teamId: number | null };
 }>();
 
-const emit = defineEmits<{ 'update:open': [value: boolean] }>();
+const emit = defineEmits<{
+    'update:open': [value: boolean];
+    created: [];
+}>();
 
 const form = useForm<{
     title: string;
@@ -67,6 +78,7 @@ const form = useForm<{
     due_at: '',
 });
 
+const page = usePage();
 const search = ref('');
 const customerName = ref<string | null>(null);
 
@@ -93,9 +105,14 @@ watch(
 
         form.reset();
         form.clearErrors();
-        form.team_id = defaultTeamId(props.teamOptions);
+        form.team_id = props.source
+            ? defaultTeamForConversation(props.teamOptions, props.source.teamId)
+            : defaultTeamId(props.teamOptions);
         search.value = '';
-        customerName.value = null;
+        const proposed = props.source ? proposedCustomer(props.source.messages) : null;
+
+        form.customer_id = proposed?.id ?? null;
+        customerName.value = proposed?.name ?? null;
         loadOptions();
     },
     { immediate: true },
@@ -129,12 +146,26 @@ function setAgent(value: unknown): void {
 }
 
 function submit(): void {
-    form.post(store().url, {
-        preserveScroll: true,
-        onSuccess: () => emit('update:open', false),
-        // Une erreur de validation recharge la page sans les fiches proposées.
-        onError: loadOptions,
-    });
+    const source = props.source;
+
+    form
+        .transform((data) =>
+            source
+                ? { ...data, message_ids: source.messages.map((message) => message.id) }
+                : data,
+        )
+        .post(
+            source ? storeFromConversation(source.conversationId).url : store().url,
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    emit('update:open', false);
+                    emit('created');
+                },
+                // Une erreur de validation recharge la page sans les fiches proposées.
+                onError: loadOptions,
+            },
+        );
 }
 </script>
 
@@ -144,11 +175,44 @@ function submit(): void {
             <form class="grid gap-4" novalidate @submit.prevent="submit">
                 <DialogHeader>
                     <DialogTitle>Nouveau ticket</DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription v-if="source">
+                        Le ticket sera lié aux messages choisis de cette
+                        conversation.
+                    </DialogDescription>
+                    <DialogDescription v-else>
                         Ticket sans conversation. Vous pourrez y lier des
                         messages plus tard depuis une conversation.
                     </DialogDescription>
                 </DialogHeader>
+
+                <div v-if="source" class="flex flex-col gap-[5px]" data-test="ticket-source">
+                    <p class="text-[13px] font-semibold">
+                        {{ linkedMessagesLabel(source.messages.length) }}
+                    </p>
+                    <ul class="flex max-h-40 flex-col overflow-y-auto rounded-lg border">
+                        <li
+                            v-for="message in source.messages"
+                            :key="message.id"
+                            class="flex flex-col border-b px-3 py-1.5 text-[13px] last:border-b-0"
+                            data-test="ticket-source-message"
+                        >
+                            <span class="flex flex-wrap items-baseline gap-x-2">
+                                <b>{{ message.author }}</b>
+                                <time
+                                    :datetime="message.sentAt"
+                                    :title="formatFull(message.sentAt, page.props.app.displayTimezone)"
+                                    class="text-xs text-muted-foreground"
+                                >
+                                    {{ formatRelative(message.sentAt, page.props.app.displayTimezone) }}
+                                </time>
+                            </span>
+                            <span class="truncate text-muted-foreground">
+                                {{ message.content ?? message.notice ?? MessageTypeLabels[message.type] }}
+                            </span>
+                        </li>
+                    </ul>
+                    <InputError :message="messageIdsError(form.errors)" />
+                </div>
 
                 <div class="flex flex-col gap-[5px]">
                     <Label for="ticket-title" class="text-[13px] font-semibold">

@@ -32,6 +32,22 @@ class ConversationPolicy
         return $this->allows($user, Permission::ConversationsUpdate, $conversation);
     }
 
+    /**
+     * Créer un ticket depuis des messages de la conversation (F09, Q51 §5).
+     */
+    public function createTicket(User $user, Conversation $conversation): bool
+    {
+        return $this->allows($user, Permission::TicketsCreate, $conversation);
+    }
+
+    /**
+     * Ajouter des messages de la conversation à un ticket existant (F09, Q51 §7).
+     */
+    public function attachMessages(User $user, Conversation $conversation): bool
+    {
+        return $this->allows($user, Permission::TicketsAttachMessages, $conversation);
+    }
+
     private function allows(User $user, Permission $permission, Conversation $conversation): bool
     {
         return $user->hasPermission($permission)

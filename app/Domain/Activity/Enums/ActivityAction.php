@@ -19,4 +19,5 @@ enum ActivityAction: string
     case CustomerIdentityUnlinked = 'customer.identity_unlinked';
     case TicketCreated = 'ticket.created';
     case TicketAssigned = 'ticket.assigned';
+    case TicketMessagesAdded = 'ticket.messages_added';
 }

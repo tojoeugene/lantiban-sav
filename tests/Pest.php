@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Enums\MessageType;
@@ -8,12 +9,18 @@ use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
+use App\Domain\Telegram\Models\TelegramParticipant;
+use App\Domain\Tickets\Models\Ticket;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Jobs\Telegram\FetchTelegramAttachment;
 use App\Jobs\Telegram\SendPendingMessages;
+use Carbon\CarbonImmutable;
 use Database\Factories\AttachmentFactory;
 use Database\Factories\ConversationFactory;
+use Database\Factories\CustomerFactory;
+use Database\Factories\MessageFactory;
 use Database\Factories\TelegramChatFactory;
+use Database\Factories\TelegramParticipantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -655,3 +662,111 @@ dataset('ticket create roles', [
     'observer' => ['observer', 403],
     'intervenant' => ['intervenant', 403],
 ]);
+
+/**
+ * Comptes qui peuvent ajouter des messages à un ticket existant (302) et ceux
+ * qui ne le peuvent pas (403), selon R17 : séparé de `ticket create roles`,
+ * une ligne de la matrice peut changer seule.
+ */
+dataset('ticket attach roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Jeu de données « tickets depuis des messages » de la story 4.3, par-dessus
+ * `ticketPerimeter()`. Le bot a Support pour équipe par défaut.
+ *
+ * - G : groupe de Support, dans l'ordre : `m1` et `m2` entrants de « Lova »
+ *   (liée à la fiche « Boutique Analakely »), `r1` réponse de l'agent envoyée,
+ *   `n1` note interne, `m3` « relance » de Lova, `m4` entrant de « Rado » (sans fiche) ;
+ * - O : autre conversation de Support, un message entrant `o1` ;
+ * - L : conversation de Logistique, un message entrant `l1`.
+ *
+ * @return array{
+ *     users: array<string, User>,
+ *     teams: array<string, Team>,
+ *     conversations: array<string, Conversation>,
+ *     messages: array<string, Message>,
+ *     customers: array<string, Customer>
+ * }
+ */
+function ticketConversation(): array
+{
+    $data = ticketPerimeter();
+    $support = $data['teams']['Support'];
+
+    $bot = TelegramBot::factory()->create(['default_team_id' => $support->id]);
+    $conversation = function (string $kind, Team $team) use ($bot): Conversation {
+        $chat = TelegramChatFactory::new()->{$kind}()->create(['telegram_bot_id' => $bot->id]);
+
+        return ConversationFactory::new()->forChat($chat)->state(['team_id' => $team->id])->create();
+    };
+
+    $g = $conversation('group', $support);
+    $o = $conversation('group', $support);
+    $l = $conversation('group', $data['teams']['Logistique']);
+
+    $lova = TelegramParticipantFactory::new()->create(['first_name' => 'Lova', 'last_name' => '']);
+    $rado = TelegramParticipantFactory::new()->create(['first_name' => 'Rado', 'last_name' => '']);
+    $boutique = CustomerFactory::new()->create(['name' => 'Boutique Analakely']);
+    $lova->customers()->attach($boutique->id);
+
+    $at = fn (int $minute): CarbonImmutable => CarbonImmutable::parse('2026-12-18 08:00:00', 'UTC')->addMinutes($minute);
+    $message = fn (Conversation $c, MessageFactory $factory, int $minute, string $content): Message => $factory
+        ->state(['conversation_id' => $c->id, 'content' => $content, 'telegram_date' => $at($minute), 'created_at' => $at($minute)])
+        ->create();
+
+    $incoming = fn (TelegramParticipant $from): MessageFactory => MessageFactory::new()->incoming()->state(['sender_participant_id' => $from->id]);
+
+    $messages = [
+        'm1' => $message($g, $incoming($lova), 1, 'Mon compte pub est suspendu'),
+        'm2' => $message($g, $incoming($lova), 2, 'Voici la capture'),
+        'r1' => $message($g, MessageFactory::new()->outgoing($data['users']['agent']), 3, 'Nous regardons cela'),
+        'n1' => $message($g, MessageFactory::new()->internal($data['users']['agent']), 4, 'Note interne confidentielle'),
+        'm3' => $message($g, $incoming($lova), 5, 'Une relance'),
+        'm4' => $message($g, $incoming($rado), 6, 'Moi aussi'),
+        'o1' => $message($o, $incoming($lova), 7, 'Autre conversation'),
+        'l1' => $message($l, $incoming($lova), 8, 'Logistique'),
+    ];
+
+    // Une note n'a pas de date Telegram : sa date d'enregistrement ordonne le fil.
+    $messages['n1']->forceFill(['telegram_date' => null])->save();
+
+    return [
+        ...$data,
+        'conversations' => ['G' => $g, 'O' => $o, 'L' => $l],
+        'messages' => $messages,
+        'customers' => ['boutique' => $boutique],
+    ];
+}
+
+/**
+ * Crée un ticket depuis des messages de la conversation, comme la barre de
+ * sélection ; les valeurs par défaut sont valides (`m1` et `m2` de G).
+ *
+ * @param  array<string, mixed>  $data  résultat de `ticketConversation()`
+ * @param  array<string, mixed>  $overrides
+ */
+function storeConversationTicket(array $data, Conversation $conversation, array $overrides = []): TestResponse
+{
+    return test()->post(route('conversations.tickets.store', $conversation), [
+        'title' => 'Compte pub suspendu',
+        'team_id' => $data['teams']['Support']->id,
+        'message_ids' => [$data['messages']['m1']->id, $data['messages']['m2']->id],
+        ...$overrides,
+    ]);
+}
+
+/**
+ * Ajoute des messages à un ticket existant de la conversation.
+ *
+ * @param  array<int, mixed>  $messageIds
+ */
+function attachTicketMessages(Conversation $conversation, Ticket $ticket, array $messageIds): TestResponse
+{
+    return test()->post(route('conversations.tickets.messages.store', [$conversation, $ticket]), ['message_ids' => $messageIds]);
+}

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
@@ -63,6 +64,11 @@ class TicketFactory extends Factory
     public function forCustomer(Customer $customer): static
     {
         return $this->state(fn (): array => ['customer_id' => $customer->id]);
+    }
+
+    public function forConversation(Conversation $conversation): static
+    {
+        return $this->state(fn (): array => ['conversation_id' => $conversation->id]);
     }
 
     public function createdAt(CarbonInterface $date): static

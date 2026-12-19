@@ -35,6 +35,7 @@ it('gives the detail of a ticket without conversation (E04-REQ-22)', function ()
         'requester' => ['id' => $data['users']['supervisor']->id, 'name' => 'Sophie Superviseur'],
         'createdAt' => '2026-12-10T07:30:00Z',
         'hasConversation' => false,
+        'conversationId' => null,
     ]);
 });
 
@@ -60,4 +61,48 @@ it('stores the due date as a plain date and the instants with a timezone (INV-5)
         ->and($columns['created_at'])->toBe('timestamp with time zone')
         ->and($columns['resolved_at'])->toBe('timestamp with time zone')
         ->and($columns['closed_at'])->toBe('timestamp with time zone');
+});
+
+it('lists the linked messages oldest first, without the notes, and links back to the conversation (E04-REQ-41)', function () {
+    $data = ticketConversation();
+    $m = $data['messages'];
+    $g = $data['conversations']['G'];
+    $this->actingAs($data['users']['agent']);
+    $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->forConversation($g)->create();
+    // Même une note liée par un jeu de données ne s'affiche jamais.
+    DB::table('ticket_messages')->insert(collect(['m3', 'm1', 'n1', 'm2'])->map(fn (string $key): array => ['ticket_id' => $ticket->id, 'message_id' => $m[$key]->id])->all());
+
+    $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
+
+    expect(array_column($props['linkedMessages'], 'id'))->toBe([$m['m1']->id, $m['m2']->id, $m['m3']->id])
+        ->and($props['linkedMessages'][0])->toMatchArray(['author' => 'Lova', 'content' => 'Mon compte pub est suspendu', 'attachments' => []])
+        ->and($props['linkedMessages'][0]['sentAt'])->toBe('2026-12-18T08:01:00Z')
+        ->and($props['ticket']['conversationId'])->toBe($g->id)
+        ->and(json_encode($props, JSON_THROW_ON_ERROR))->not->toContain('Note interne');
+});
+
+it('hides the linked messages and the conversation link from a user who does not see the conversation (E04-REQ-41)', function () {
+    $data = ticketConversation();
+    $g = $data['conversations']['G'];
+    $this->actingAs($data['users']['admin']);
+    $ticket = TicketFactory::new()->inTeam($data['teams']['Direction'])->createdBy($data['users']['admin'])->forConversation($g)->create();
+    DB::table('ticket_messages')->insert(['ticket_id' => $ticket->id, 'message_id' => $data['messages']['m1']->id]);
+
+    $this->actingAs($data['users']['mamy']);
+    $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
+
+    expect($props['linkedMessages'])->toBe([])
+        ->and($props['ticket']['conversationId'])->toBeNull()
+        ->and($props['ticket']['hasConversation'])->toBeTrue();
+});
+
+it('gives a ticket without conversation no linked message and no conversation id', function () {
+    $data = ticketPerimeter();
+    $this->actingAs($data['users']['agent']);
+    $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->create();
+
+    $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
+
+    expect($props['linkedMessages'])->toBe([])
+        ->and($props['ticket']['conversationId'])->toBeNull();
 });

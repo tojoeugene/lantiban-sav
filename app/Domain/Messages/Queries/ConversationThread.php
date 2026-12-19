@@ -6,7 +6,7 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Messages\Models\Message;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Fil d'une conversation (F06, Q43, Q44) : les 50 derniers messages, puis 50

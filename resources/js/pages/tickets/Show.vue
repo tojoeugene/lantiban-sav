@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
+import LinkedMessages from '@/components/tickets/LinkedMessages.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
 import { show as showCustomer } from '@/routes/customers';
+import { show as showConversation } from '@/routes/conversations';
 import { index } from '@/routes/tickets';
-import type { TicketDetail } from '@/types';
+import type { ThreadMessage, TicketDetail } from '@/types';
 import { TicketPriorityLabels } from '@/types/enums.generated';
 
 defineProps<{
     ticket: TicketDetail;
+    linkedMessages: ThreadMessage[];
 }>();
 
 const page = usePage();
@@ -35,6 +38,15 @@ const page = usePage();
             >
                 {{ ticket.title }}
             </h1>
+            <p v-if="ticket.conversationId !== null" class="mt-1">
+                <Link
+                    :href="showConversation(ticket.conversationId)"
+                    class="text-primary hover:underline"
+                    data-test="ticket-conversation-link"
+                >
+                    Voir dans la conversation
+                </Link>
+            </p>
         </header>
 
         <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
@@ -62,7 +74,24 @@ const page = usePage();
                     </p>
                 </section>
 
-                <section class="rounded-lg border bg-card" aria-labelledby="conversation">
+                <section
+                    v-if="ticket.hasConversation"
+                    class="rounded-lg border bg-card"
+                    aria-labelledby="linked-messages"
+                >
+                    <h2
+                        id="linked-messages"
+                        class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                    >
+                        Messages liés ({{ linkedMessages.length }})
+                    </h2>
+                    <LinkedMessages :messages="linkedMessages" />
+                </section>
+                <section
+                    v-else
+                    class="rounded-lg border bg-card"
+                    aria-labelledby="conversation"
+                >
                     <h2
                         id="conversation"
                         class="border-b px-4 py-3 text-base leading-tight font-semibold"
@@ -70,7 +99,6 @@ const page = usePage();
                         Conversation
                     </h2>
                     <p
-                        v-if="!ticket.hasConversation"
                         class="px-4 py-3 text-muted-foreground"
                         data-test="ticket-no-conversation"
                     >

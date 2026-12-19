@@ -87,5 +87,6 @@ it('knows exactly the history actions of the replies, notes, status, priority, c
             'customer.identity_unlinked',
             'ticket.created',
             'ticket.assigned',
+            'ticket.messages_added',
         ]);
 });

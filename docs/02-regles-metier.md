@@ -187,6 +187,8 @@ Un ticket peut être lié à des messages d'une seule conversation : celle d'où
 
 Seuls les messages entrants et les réponses se lient à un ticket, jamais une note interne ; un lien ne se retire pas en V1. Une pastille ou un ticket de la conversation n'apparaît qu'à qui voit ce ticket (Q51).
 
+Un ajout vers un ticket d'une autre conversation, sans conversation ou hors du périmètre répond « introuvable » ; une note interne, un message d'une autre conversation, inconnu ou en double refuse toute l'action. Le serveur vérifie la conversation du message et celle du ticket dans la transaction qui écrit le lien ; deux ajouts simultanés du même message ne le lient qu'une fois (Q56).
+
 ## R32 — Commentaires internes de ticket
 Chaque ticket porte un fil de commentaires internes, visibles par tous ceux qui voient le ticket. Un commentaire n'est jamais envoyé à Telegram et ne passe jamais par la file d'envoi. Il peut mentionner un collègue (R18). Chaque commentaire est historisé (F18) (Q24).
 

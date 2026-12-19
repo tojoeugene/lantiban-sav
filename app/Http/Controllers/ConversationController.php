@@ -13,8 +13,12 @@ use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
 use App\Domain\Realtime\Channels;
+use App\Domain\Tickets\Queries\ConversationTickets;
+use App\Domain\Tickets\Queries\MessageTickets;
+use App\Domain\Tickets\Queries\TicketTeamOptions;
 use App\Http\Presenters\Conversations\ConversationPresenter;
 use App\Http\Presenters\Conversations\MessagePresenter;
+use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Conversations\ConversationListRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Inertia\Inertia;
@@ -37,6 +41,7 @@ class ConversationController extends Controller
         private readonly ListConversations $list,
         private readonly ConversationPresenter $conversations,
         private readonly MessagePresenter $messages,
+        private readonly TicketPresenter $tickets,
     ) {}
 
     public function index(ConversationListRequest $request): Response
@@ -55,6 +60,9 @@ class ConversationController extends Controller
         ConversationThread $thread,
         MarkConversationRead $markRead,
         SearchCustomers $search,
+        MessageTickets $messageTickets,
+        ConversationTickets $conversationTickets,
+        TicketTeamOptions $teamOptions,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -76,19 +84,45 @@ class ConversationController extends Controller
         return Inertia::render('conversations/Index', [
             ...$this->listProps($request, $user, $perimeter),
             'conversation' => fn (): array => $this->conversations->detail($current, $user),
-            'thread' => function () use ($thread, $user, $current, $blocks, $perimeter): array {
+            'thread' => function () use ($thread, $user, $current, $blocks, $perimeter, $messageTickets): array {
                 $window = $thread->handle($user, $current, $blocks, $perimeter);
+                $messages = $window['messages'];
+
+                // Fiches de l'auteur (proposition du client, Q56 §4) puis pastilles : une requête chacune, pour tout le fil.
+                $messages->loadMissing(['sender.customers' => fn ($customers) => $customers
+                    ->select('customers.id', 'customers.name')
+                    ->orderByRaw('lower(customers.name)')
+                    ->orderBy('customers.id')]);
+                $badges = $messageTickets->handle($user, $perimeter, array_values(array_map('intval', $messages->modelKeys())));
 
                 return [
-                    'messages' => $window['messages']->map(fn ($message): array => $this->messages->present($message))->all(),
+                    'messages' => $messages->map(fn ($message): array => $this->messages->present($message, $badges[$message->id] ?? []))->all(),
                     'hasPrevious' => $window['hasPrevious'],
                     'blocks' => $blocks,
                 ];
             },
             // Canal du fil ouvert (Q49 §1) : le navigateur s'y abonne, le serveur l'autorise par la policy.
             'conversationChannel' => Channels::conversation($current->id),
-            // Fiches proposées par « Lier à un client » (Q54 §3) : lues seulement à la demande.
-            'customerOptions' => Inertia::optional(fn (): array => $user->hasPermission(Permission::CustomersManage)
+            // Tickets visibles de la conversation (Q56 §7) : panneau de contexte et dialogue d'ajout.
+            'conversationTickets' => function () use ($user, $perimeter, $current, $conversationTickets): array {
+                $found = $conversationTickets->handle($user, $perimeter, $current);
+
+                return [
+                    'total' => $found['total'],
+                    'data' => array_values($found['tickets']->map(fn ($ticket): array => [
+                        'id' => $ticket->id,
+                        'number' => $ticket->ticket_number,
+                        'title' => $ticket->title,
+                        'status' => $ticket->status->value,
+                    ])->all()),
+                ];
+            },
+            // Équipes et membres du dialogue « Nouveau ticket » : lus seulement pour qui peut créer (Q56 §4).
+            'teamOptions' => fn (): array => $user->can('createTicket', $current)
+                ? $this->tickets->teamOptions($teamOptions->handle(), $perimeter->teamIds())
+                : [],
+            // Fiches proposées par « Lier à un client » (Q54 §3) et par le champ Client du ticket (Q55 §2) : lues à la demande.
+            'customerOptions' => Inertia::optional(fn (): array => $user->hasPermission(Permission::CustomersManage) || $user->hasPermission(Permission::TicketsCreate)
                 ? $search->handle($request->query('recherche_client'))
                 : []),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).

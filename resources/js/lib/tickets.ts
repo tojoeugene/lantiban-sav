@@ -1,4 +1,5 @@
-import type { NamedRef, TicketTeamOption } from '@/types';
+import type { NamedRef, ThreadMessage, TicketTeamOption } from '@/types';
+import { MessageDirection } from '@/types/enums.generated';
 
 /** Valeur du menu « Agent » quand personne n'est choisi (Q55 §2). */
 export const NO_AGENT = 'none';
@@ -44,4 +45,58 @@ export function agentChoices(
 
 export function agentAfterTeamChange(): null {
     return null;
+}
+
+/**
+ * Équipe présélectionnée quand le ticket part d'une conversation (Q56 §4) :
+ * celle de la conversation si elle est proposée, sinon celle de Q55 §2.
+ */
+export function defaultTeamForConversation(
+    options: readonly TicketTeamOption[],
+    conversationTeamId: number | null,
+): number | null {
+    if (
+        conversationTeamId !== null &&
+        options.some((option) => option.id === conversationTeamId)
+    ) {
+        return conversationTeamId;
+    }
+
+    return defaultTeamId(options);
+}
+
+/**
+ * Client proposé pour un ticket créé depuis des messages (Q56 §4) : la fiche
+ * commune quand chaque message entrant choisi a un auteur lié à exactement
+ * une fiche, la même pour tous. Une réponse ne compte pas ; sans message
+ * entrant, aucun client.
+ */
+export function proposedCustomer(
+    messages: readonly Pick<ThreadMessage, 'direction' | 'senderCustomers'>[],
+): NamedRef | null {
+    const incoming = messages.filter(
+        (message) => message.direction === MessageDirection.Incoming,
+    );
+
+    if (incoming.length === 0) {
+        return null;
+    }
+
+    let common: NamedRef | null = null;
+
+    for (const message of incoming) {
+        const [only, ...others] = message.senderCustomers;
+
+        if (only === undefined || others.length > 0) {
+            return null;
+        }
+
+        if (common !== null && common.id !== only.id) {
+            return null;
+        }
+
+        common = only;
+    }
+
+    return common;
 }
