@@ -30,7 +30,7 @@ class ReplyController extends Controller
             ? Message::query()->whereKey($request->integer('reply_to'))->first()
             : null;
 
-        $reply->handle($user, $request->conversation(), $request->string('content')->value(), $quoted);
+        $reply->handle($user, $request->conversation(), $request->string('content')->value(), $quoted, $request->outgoingFile());
 
         return back(fallback: route('conversations.show', $conversation));
     }

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Conversations;
 use App\Http\Requests\Conversations\Concerns\ResolvesVisibleConversation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
 
 /**
  * Note interne (F08). Le périmètre se résout d'abord (404), puis la politique
@@ -29,7 +30,23 @@ class NoteRequest extends FormRequest
         return [
             // Le middleware TrimStrings transforme une saisie blanche en null.
             'content' => ['required', 'string', 'max:4096'],
+            // Une note ne porte jamais de fichier (Q48 §7, INV-2).
+            'file' => ['prohibited'],
         ];
+    }
+
+    /**
+     * Un fichier, quel que soit le champ qui le porte, refuse la note.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($this->allFiles() !== [] && ! $validator->errors()->has('file')) {
+                $validator->errors()->add('file', 'Une note ne peut pas porter de fichier.');
+            }
+        }];
     }
 
     /**
@@ -41,6 +58,7 @@ class NoteRequest extends FormRequest
             'content.required' => 'Saisissez une note.',
             'content.string' => 'Saisissez une note.',
             'content.max' => 'La note ne doit pas dépasser 4 096 caractères.',
+            'file.prohibited' => 'Une note ne peut pas porter de fichier.',
         ];
     }
 }

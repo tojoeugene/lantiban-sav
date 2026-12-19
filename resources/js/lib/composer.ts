@@ -32,6 +32,11 @@ export function composerModes(can: {
     return modes;
 }
 
+// Une note n'envoie jamais de fichier (Q48 §7) : « Joindre » n'existe que pour la réponse.
+export function composerAllowsAttachment(mode: ComposerMode): boolean {
+    return mode === 'reply';
+}
+
 export function composerCopy(mode: ComposerMode, title: string): ComposerCopy {
     if (mode === 'note') {
         return {

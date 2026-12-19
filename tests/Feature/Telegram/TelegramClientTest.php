@@ -389,3 +389,80 @@ it('hides the token when Guzzle itself throws an error that embeds the address',
 
     $this->fail('The download should have failed.');
 });
+
+it('sends a document as multipart with flat fields and returns its file id', function () {
+    $uploads = captureUploads();
+    fakeTelegram(['sendDocument' => 'sendDocument.ok']);
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, 'PDF-BYTES');
+    rewind($stream);
+
+    $sent = app(TelegramClient::class)->sendDocument(CLIENT_TEST_TOKEN, -1001234, $stream, 'facture.pdf', 'Légende', 12, 42);
+
+    expect($sent)->toBe(['message_id' => 558, 'date' => 1797600060, 'file_id' => 'OUT-DOC-1'])
+        ->and($uploads)->toHaveCount(1)
+        ->and($uploads[0]['method'])->toBe('sendDocument')
+        ->and($uploads[0]['fields']['chat_id'])->toBe('-1001234')
+        ->and($uploads[0]['fields']['caption'])->toBe('Légende')
+        ->and($uploads[0]['fields']['message_thread_id'])->toBe('12')
+        ->and($uploads[0]['fields']['disable_content_type_detection'])->toBe('true')
+        ->and(json_decode($uploads[0]['fields']['reply_parameters'], true))->toBe(['message_id' => 42, 'allow_sending_without_reply' => true])
+        ->and($uploads[0]['filename'])->toBe('facture.pdf')
+        ->and($uploads[0]['body'])->toContain('PDF-BYTES');
+});
+
+it('sends a photo without the optional fields and keeps the largest size as file id', function () {
+    $uploads = captureUploads();
+    fakeTelegram(['sendPhoto' => 'sendPhoto.ok']);
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, 'PNG-BYTES');
+    rewind($stream);
+
+    $sent = app(TelegramClient::class)->sendPhoto(CLIENT_TEST_TOKEN, 5550001, $stream, 'pixel.png', '');
+
+    expect($sent)->toBe(['message_id' => 557, 'date' => 1797600030, 'file_id' => 'OUT-PHOTO-L'])
+        ->and($uploads[0]['fields'])->toBe(['chat_id' => '5550001']);
+});
+
+it('returns no file id when Telegram sends none back, and rejects an answer without a message', function () {
+    Http::fake([
+        '*/sendDocument' => Http::sequence()
+            ->push(['ok' => true, 'result' => ['message_id' => 9, 'date' => 1797600000]])
+            ->push(['ok' => true, 'result' => []]),
+    ]);
+
+    $first = app(TelegramClient::class)->sendDocument(CLIENT_TEST_TOKEN, 5550001, fopen('php://memory', 'r'), 'a.pdf');
+    expect($first['file_id'])->toBeNull();
+
+    expect(fn () => app(TelegramClient::class)->sendDocument(CLIENT_TEST_TOKEN, 5550001, fopen('php://memory', 'r'), 'a.pdf'))
+        ->toThrow(fn (TelegramApiException $e) => $e->description === 'invalid response' && $e->isUncertain());
+});
+
+it('hides the address and the token when an upload fails in transport', function (Throwable $failure) {
+    Http::fake(fn () => throw $failure);
+
+    try {
+        app(TelegramClient::class)->sendDocument(CLIENT_TEST_TOKEN, 5550001, fopen('php://memory', 'r'), 'a.pdf');
+        $this->fail('TelegramApiException expected.');
+    } catch (TelegramApiException $e) {
+        expect($e->getPrevious())->toBeNull()
+            ->and($e->isUncertain())->toBeTrue()
+            ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org');
+    }
+})->with([
+    'connection' => [fn () => new ConnectionException('cURL error 28: Operation timed out for https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/sendDocument')],
+    'other transport error' => [fn () => new RuntimeException('boom https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/sendDocument')],
+]);
+
+it('turns a stray request into a LogicException without the address or the token', function () {
+    // Aucune simulation : la garde `preventStrayRequests()` des tests refuse l'appel.
+    try {
+        app(TelegramClient::class)->sendDocument(CLIENT_TEST_TOKEN, 5550001, fopen('php://memory', 'r'), 'a.pdf');
+        $this->fail('LogicException expected.');
+    } catch (LogicException $e) {
+        expect($e)->not->toBeInstanceOf(TelegramApiException::class)
+            ->and($e->getPrevious())->toBeNull()
+            ->and($e->getMessage())->toBe('Stray Telegram request')
+            ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org');
+    }
+});

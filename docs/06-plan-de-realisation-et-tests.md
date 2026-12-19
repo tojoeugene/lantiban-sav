@@ -183,6 +183,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Type de fichier non pris en charge.
 - Aperçu d'une image servi en ligne seulement à un utilisateur autorisé ; récupération en échec affichée sans bloquer la conversation (Q42).
 - Récupération d'un fichier reçu : mise en file `default` après la réception, sans appel à Telegram pour une pièce jointe déjà traitée ; `too_large` sans `getFile` au-delà de la limite annoncée ; `failed` après 3 tentatives, erreur et journaux sans token ni adresse ; type lu dans le contenu (une image SVG ou un fichier HTML ne s'affiche jamais en ligne) ; nom du fichier téléchargé nettoyé ; accès refusé (404) par rôle et par équipe sur le téléchargement et l'aperçu (Q47).
+- Fichier envoyé : image JPEG en `sendPhoto`, PDF, document Word et PNG de 12 Mo en `sendDocument`, avec la légende ; exécutable renommé `.pdf`, deux fichiers, légende de 1 025 caractères et fichier de 21 Mo refusés sans message ni fichier stocké ; note avec fichier refusée sans appel à Telegram ; refus de Telegram puis « Réessayer » qui renvoie le même fichier ; fichier absent du disque : échec `file_missing` sans appel ; identifiant de fichier Telegram enregistré ; fichier envoyé téléchargeable par l'équipe, 404 pour une autre équipe ; journaux sans contenu, nom, légende ni token (Q48).
 
 ## 3. Tests techniques obligatoires
 

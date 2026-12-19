@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { formatFileSize } from './attachments';
+import {
+    attachmentLimitLabel,
+    attachmentSizeError,
+    formatFileSize,
+} from './attachments';
 
 describe('formatFileSize', () => {
     it('has no size when it is unknown', () => {
@@ -21,5 +25,26 @@ describe('formatFileSize', () => {
 
     it('drops the decimal of a round number of megabytes', () => {
         expect(formatFileSize(35_651_584)).toBe('34 Mo');
+    });
+});
+
+describe('attachmentSizeError', () => {
+    it('accepts a file of exactly the limit', () => {
+        expect(attachmentSizeError(20 * 1_048_576, 20)).toBeNull();
+    });
+
+    it('refuses a file one byte over the limit, with the limit in the text', () => {
+        expect(attachmentSizeError(20 * 1_048_576 + 1, 20)).toBe(
+            'Le fichier dépasse 20 Mo.',
+        );
+        expect(attachmentSizeError(1_048_577, 1)).toBe(
+            'Le fichier dépasse 1 Mo.',
+        );
+    });
+});
+
+describe('attachmentLimitLabel', () => {
+    it('states the limit under the attach button', () => {
+        expect(attachmentLimitLabel(20)).toBe('20 Mo maximum');
     });
 });

@@ -3,8 +3,9 @@
 namespace App\Domain\Telegram;
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Http;
+use LogicException;
 use Throwable;
 
 /**
@@ -15,6 +16,9 @@ use Throwable;
 class TelegramClient
 {
     private const BASE_URL = 'https://api.telegram.org';
+
+    /** Attente de la réponse de Telegram à l'envoi d'un fichier, en secondes (Q48 §5). */
+    private const UPLOAD_TIMEOUT_SECONDS = 60;
 
     /** Durée maximale d'un téléchargement, en secondes (le job a 80 s). */
     private const DOWNLOAD_DEADLINE_SECONDS = 55;
@@ -109,6 +113,125 @@ class TelegramClient
         }
 
         return ['message_id' => $result['message_id'], 'date' => $result['date']];
+    }
+
+    /**
+     * Envoie une image comme photo (Q48 §4). Le fichier se lit en flux ; la
+     * légende ne part que si elle est renseignée.
+     *
+     * @param  resource  $file  flux du fichier, ouvert en lecture
+     * @return array{message_id: int, date: int, file_id: string|null}
+     *
+     * @throws TelegramApiException
+     */
+    public function sendPhoto(
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] int $chatId,
+        #[\SensitiveParameter] $file,
+        #[\SensitiveParameter] string $filename,
+        #[\SensitiveParameter] ?string $caption = null,
+        ?int $threadId = null,
+        ?int $replyToMessageId = null,
+    ): array {
+        return $this->sendFile('sendPhoto', 'photo', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId);
+    }
+
+    /**
+     * Envoie un fichier comme document, sans que Telegram le convertisse en
+     * vidéo ou en GIF (Q48 §4).
+     *
+     * @param  resource  $file  flux du fichier, ouvert en lecture
+     * @return array{message_id: int, date: int, file_id: string|null}
+     *
+     * @throws TelegramApiException
+     */
+    public function sendDocument(
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] int $chatId,
+        #[\SensitiveParameter] $file,
+        #[\SensitiveParameter] string $filename,
+        #[\SensitiveParameter] ?string $caption = null,
+        ?int $threadId = null,
+        ?int $replyToMessageId = null,
+    ): array {
+        return $this->sendFile('sendDocument', 'document', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId);
+    }
+
+    /**
+     * @param  resource  $file
+     * @return array{message_id: int, date: int, file_id: string|null}
+     *
+     * @throws TelegramApiException
+     */
+    private function sendFile(
+        string $method,
+        string $field,
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] int $chatId,
+        #[\SensitiveParameter] $file,
+        #[\SensitiveParameter] string $filename,
+        #[\SensitiveParameter] ?string $caption,
+        ?int $threadId,
+        ?int $replyToMessageId,
+    ): array {
+        // Un corps multipart n'a que des valeurs textuelles : jamais de tableau,
+        // que Laravel prendrait pour la définition d'une partie.
+        $params = ['chat_id' => (string) $chatId]
+            + ($caption !== null && $caption !== '' ? ['caption' => $caption] : [])
+            + ($threadId !== null ? ['message_thread_id' => (string) $threadId] : [])
+            + ($replyToMessageId !== null ? ['reply_parameters' => json_encode(['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true], JSON_THROW_ON_ERROR)] : [])
+            + ($method === 'sendDocument' ? ['disable_content_type_detection' => 'true'] : []);
+
+        $result = $this->call($token, $method, $params, self::UPLOAD_TIMEOUT_SECONDS, ['field' => $field, 'contents' => $file, 'filename' => $filename]);
+
+        if (! is_int($result['message_id'] ?? null) || ! is_int($result['date'] ?? null)) {
+            // Telegram a répondu « ok » sans message : l'issue est inconnue.
+            throw new TelegramApiException($method, null, 'invalid response');
+        }
+
+        return ['message_id' => $result['message_id'], 'date' => $result['date'], 'file_id' => self::sentFileId($result)];
+    }
+
+    /**
+     * Identifiant du fichier envoyé : pour une photo, celui de la plus grande
+     * taille (à égalité, la dernière) ; sinon le premier trouvé parmi les types
+     * que Telegram peut rendre. Absent n'est pas une erreur.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private static function sentFileId(array $result): ?string
+    {
+        $photos = $result['photo'] ?? null;
+
+        if (is_array($photos)) {
+            $best = null;
+            $bestArea = -1;
+
+            foreach ($photos as $size) {
+                if (! is_array($size) || ! is_string($size['file_id'] ?? null)) {
+                    continue;
+                }
+
+                $area = (is_int($size['width'] ?? null) ? $size['width'] : 0) * (is_int($size['height'] ?? null) ? $size['height'] : 0);
+
+                if ($area >= $bestArea) {
+                    $best = $size['file_id'];
+                    $bestArea = $area;
+                }
+            }
+
+            return $best;
+        }
+
+        foreach (['document', 'animation', 'video', 'audio'] as $key) {
+            $media = $result[$key] ?? null;
+
+            if (is_array($media) && is_string($media['file_id'] ?? null)) {
+                return $media['file_id'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -208,22 +331,34 @@ class TelegramClient
     /**
      * @param  array<string, mixed>  $params
      * @param  int  $httpTimeout  secondes avant abandon de la requête HTTP
+     * @param  array{field: string, contents: resource, filename: string}|null  $upload  fichier joint (corps multipart)
      * @return array<string, mixed>
      *
      * @throws TelegramApiException
      */
-    private function call(#[\SensitiveParameter] string $token, string $method, #[\SensitiveParameter] array $params = [], int $httpTimeout = 10): array
+    private function call(#[\SensitiveParameter] string $token, string $method, #[\SensitiveParameter] array $params = [], int $httpTimeout = 10, #[\SensitiveParameter] ?array $upload = null): array
     {
         try {
-            $response = Http::acceptJson()
+            $request = Http::acceptJson()
                 ->timeout($httpTimeout)
-                ->connectTimeout(5)
-                ->post(self::BASE_URL.'/bot'.$token.'/'.$method, $params);
+                ->connectTimeout(5);
+
+            if ($upload !== null) {
+                $request = $request->attach($upload['field'], $upload['contents'], $upload['filename']);
+            }
+
+            $response = $request->post(self::BASE_URL.'/bot'.$token.'/'.$method, $params);
         } catch (ConnectionException $e) {
             // Le message de l'exception contient l'adresse (donc le token) : il
             // ne sert qu'à classer l'erreur, jamais stocké ni journalisé.
             throw new TelegramApiException($method, null, 'connection failed', notSent: self::connectionNeverEstablished($e->getMessage()));
-        } catch (RequestException) {
+        } catch (StrayRequestException) {
+            // Garde des tests (`Http::preventStrayRequests()`) : une erreur de programmation, pas
+            // une panne réseau. Son message contient l'adresse, donc le token : il n'est pas repris.
+            throw new LogicException('Stray Telegram request');
+        } catch (Throwable) {
+            // Tout autre échec de transport : son message peut contenir l'adresse, donc le
+            // token ; l'issue est inconnue.
             throw new TelegramApiException($method, null, 'connection failed');
         }
 

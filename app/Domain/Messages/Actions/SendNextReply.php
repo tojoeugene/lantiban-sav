@@ -3,16 +3,21 @@
 namespace App\Domain\Messages\Actions;
 
 use App\Domain\Messages\Enums\MessageDirection;
+use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Enums\SendFailure;
 use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Messages\Events\MessageSendFailed;
 use App\Domain\Messages\Events\MessageSent;
+use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Messages\SendThrottle;
 use App\Domain\Telegram\TelegramApiException;
 use App\Domain\Telegram\TelegramClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Envoie la plus ancienne réponse en attente d'un chat (R10, Q27, Q45). Appelé
@@ -47,7 +52,7 @@ class SendNextReply
             ->where('direction', MessageDirection::Outgoing)
             ->where('send_status', SendStatus::Pending)
             ->orderBy('id')
-            ->with(['conversation', 'replyTo', 'chat.bot'])
+            ->with(['conversation', 'replyTo', 'chat.bot', 'attachments'])
             ->first();
 
         if ($head === null) {
@@ -68,42 +73,76 @@ class SendNextReply
             return 0;
         }
 
-        // Lu avant la réservation : un échec de déchiffrement ne doit pas laisser
-        // une réponse réservée, que la reprise lirait comme « envoi incertain ».
-        $token = $chat->bot->token();
+        // Le fichier est ouvert avant la réservation : un disque en erreur ne doit
+        // pas laisser une réponse réservée, que la reprise lirait comme « envoi
+        // incertain » (Q48 §6).
+        $attachment = $head->message_type === MessageType::Text ? null : $head->attachments->first();
+        $stream = null;
 
-        $claimed = Message::query()
-            ->whereKey($head->id)
-            ->where('send_status', SendStatus::Pending)
-            ->whereNull('send_attempted_at')
-            ->update(['send_attempted_at' => now()]);
+        if ($head->message_type !== MessageType::Text) {
+            $stream = $attachment?->storage_path !== null ? $this->openStored($attachment->storage_path) : null;
 
-        if ($claimed === 0) {
-            return 0;
+            if ($stream === null) {
+                $this->fail($head, SendFailure::FileMissing, null, null);
+
+                return 0;
+            }
         }
 
         try {
-            $sent = $this->telegram->sendMessage(
-                $token,
-                $chat->telegram_chat_id,
-                (string) $head->content,
-                $head->conversation->telegram_message_thread_id,
-                $head->replyTo?->telegram_message_id,
-            );
-        } catch (TelegramApiException $e) {
-            return $this->handleFailure($head, $e);
+            // Lu avant la réservation : un échec de déchiffrement ne doit pas laisser
+            // une réponse réservée, que la reprise lirait comme « envoi incertain ».
+            $token = $chat->bot->token();
+
+            $claimed = Message::query()
+                ->whereKey($head->id)
+                ->where('send_status', SendStatus::Pending)
+                ->whereNull('send_attempted_at')
+                ->update(['send_attempted_at' => now()]);
+
+            if ($claimed === 0) {
+                return 0;
+            }
+
+            try {
+                $thread = $head->conversation->telegram_message_thread_id;
+                $quoted = $head->replyTo?->telegram_message_id;
+                $filename = (string) $attachment?->downloadName();
+
+                $sent = match (true) {
+                    $stream !== null && $head->message_type === MessageType::Photo => $this->telegram->sendPhoto(
+                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted,
+                    ),
+                    $stream !== null => $this->telegram->sendDocument(
+                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted,
+                    ),
+                    default => $this->telegram->sendMessage($token, $chat->telegram_chat_id, (string) $head->content, $thread, $quoted),
+                };
+            } catch (TelegramApiException $e) {
+                return $this->handleFailure($head, $e);
+            }
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
         }
 
-        Message::query()
-            ->whereKey($head->id)
-            ->where('send_status', SendStatus::Pending)
-            ->update([
-                'send_status' => SendStatus::Sent,
-                'telegram_message_id' => $sent['message_id'],
-                'telegram_date' => CarbonImmutable::createFromTimestampUTC($sent['date']),
-                'error_message' => null,
-                'send_failure' => null,
-            ]);
+        DB::transaction(function () use ($head, $attachment, $sent): void {
+            Message::query()
+                ->whereKey($head->id)
+                ->where('send_status', SendStatus::Pending)
+                ->update([
+                    'send_status' => SendStatus::Sent,
+                    'telegram_message_id' => $sent['message_id'],
+                    'telegram_date' => CarbonImmutable::createFromTimestampUTC($sent['date']),
+                    'error_message' => null,
+                    'send_failure' => null,
+                ]);
+
+            if ($attachment !== null && ($sent['file_id'] ?? null) !== null) {
+                Attachment::query()->whereKey($attachment->id)->update(['telegram_file_id' => $sent['file_id'], 'updated_at' => now()]);
+            }
+        });
 
         $this->throttle->forget($head->id);
         MessageSent::dispatch($head->id, $head->conversation_id);
@@ -137,6 +176,20 @@ class SendNextReply
     public function abandonMessage(Message $message): void
     {
         $this->fail($message, SendFailure::Unreachable, null, null);
+    }
+
+    /**
+     * Ouvre le fichier stocké en lecture ; nul s'il a disparu ou ne se lit pas.
+     *
+     * @return resource|null
+     */
+    private function openStored(string $path): mixed
+    {
+        try {
+            return Storage::disk('attachments')->readStream($path);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function handleFailure(Message $message, TelegramApiException $e): int

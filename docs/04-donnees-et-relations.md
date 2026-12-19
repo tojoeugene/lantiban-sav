@@ -151,14 +151,14 @@ Un participant Telegram peut exister sans fiche client. Ne pas créer automatiqu
 - sender_user_id nullable
 - direction : incoming, outgoing, internal
 - message_type : `text`, `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation`, `sticker`, `location`, `venue`, `contact`, `poll`, `dice`, `unsupported` pour tout autre contenu (Q40)
-- content nullable : le texte, sinon la légende ; vide pour un message sans l'un ni l'autre (Q40)
+- content nullable : le texte, sinon la légende ; vide pour un message sans l'un ni l'autre (Q40). Une réponse avec fichier a pour type `photo` ou `document`, selon la façon dont elle part, et son texte (1 024 caractères au plus) est la légende, éventuellement vide (Q48)
 - reply_to_message_id nullable
 - telegram_date nullable
 - edited_at nullable : date Telegram de la dernière modification (R13) ; une modification ne remplace que `content` et `edited_at` (Q35, Q40)
 - send_status nullable : pending, sent, failed
 - send_attempted_at nullable : date du premier appel à Telegram ; un envoi repris avec cette date renseignée n'est pas renvoyé (Q27)
 - error_message nullable : pour un envoi refusé, la description d'origine de Telegram ; l'interface affiche un texte français (Q41) ; vide pour un envoi incertain (Q45)
-- send_failure nullable : motif d'un envoi en échec, qui choisit le texte français : `bot_blocked`, `chat_not_found`, `refused`, `uncertain`, `unreachable` (Q45)
+- send_failure nullable : motif d'un envoi en échec, qui choisit le texte français : `bot_blocked`, `chat_not_found`, `refused`, `uncertain`, `unreachable` (Q45), et `file_missing` quand le fichier joint n'est plus sur le disque au moment de l'envoi (Q48)
 - raw_payload JSONB nullable : l'objet message tel que reçu à l'enregistrement, inchangé par une modification (Q40)
 - timestamps
 - contrainte unique telegram_chat_id + telegram_message_id (Q38) ; les valeurs nulles restent distinctes : notes internes et réponses en attente
@@ -184,6 +184,8 @@ Une réponse confirmée par Telegram reçoit `telegram_message_id` et `telegram_
 Un message reçu de type `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation` ou `sticker` a au plus une pièce jointe, créée `pending` avec `telegram_file_id` et, quand Telegram les fournit, `original_name`, `mime_type` et `size` ; d'une photo, seule la plus grande taille est gardée. `storage_path` reste vide jusqu'au téléchargement (Lot 3, R29). Un fichier envoyé par un agent est la pièce jointe de sa réponse, stockée avant l'envoi au statut `stored` ; une réponse porte au plus un fichier et une note aucun (Q42). Un message de type fichier sans identifiant de fichier exploitable est enregistré avec son type mais sans pièce jointe ; pour une photo, on retient la plus grande surface, et à surface égale la dernière taille ; seules les valeurs de type chaîne ou entier sont conservées pour le nom, le type MIME et la taille (Q40).
 
 Au passage à `stored`, `storage_path` reçoit le chemin `{année}/{mois}/{uuid}` sur le disque privé `attachments`, sans nom d'origine ; `mime_type` et `size` sont remplacés par le type lu dans le contenu du fichier stocké et par sa taille réelle. `too_large` et `failed` ne stockent aucun fichier. Le statut `unsupported` n'est attribué par aucun traitement en V1 (Q47).
+
+Un fichier envoyé par un agent est écrit sur le disque privé avant la transaction qui enregistre la réponse et sa pièce jointe `stored` (`storage_path`, nom d'origine, type lu dans le contenu, taille réelle, `telegram_file_id` vide) ; si la transaction échoue, le fichier est effacé. Quand Telegram accepte l'envoi, `telegram_file_id` reçoit l'identifiant de fichier renvoyé, celui de la plus grande taille pour une photo (Q48).
 
 ### Tickets
 

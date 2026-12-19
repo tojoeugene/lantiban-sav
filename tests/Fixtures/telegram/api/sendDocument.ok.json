@@ -1,0 +1,1 @@
+{"ok":true,"result":{"message_id":558,"from":{"id":7100000001,"is_bot":true,"first_name":"Lantiban SAV","username":"LantibanSAV_bot"},"chat":{"id":5550001,"first_name":"Client","type":"private"},"date":1797600060,"document":{"file_name":"facture.pdf","mime_type":"application/pdf","file_id":"OUT-DOC-1","file_unique_id":"U-DOC-1","file_size":512},"caption":"Voici la facture"}}

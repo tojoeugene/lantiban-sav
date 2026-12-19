@@ -7,6 +7,8 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Conversations\Queries\ListConversations;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Messages\Models\Attachment;
+use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
 use App\Http\Presenters\Conversations\ConversationPresenter;
 use App\Http\Presenters\Conversations\MessagePresenter;
@@ -72,6 +74,8 @@ class ConversationController extends Controller
                 'hasPrevious' => $window['hasPrevious'],
                 'blocks' => $blocks,
             ],
+            // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
+            'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],
         ]);
     }
 

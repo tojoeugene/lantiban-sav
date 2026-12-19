@@ -21,7 +21,7 @@ class MessagePresenter
      * @return array{
      *     id: int, direction: string, type: string, author: string, sentAt: string, editedAt: string|null,
      *     content: string|null, notice: string|null,
-     *     sendStatus: string|null, sendError: string|null, quotable: bool,
+     *     sendStatus: string|null, sendError: string|null, retryable: bool, quotable: bool,
      *     replyTo: array{author: string, excerpt: string}|null,
      *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null, previewable: bool, notice: string|null}>
      * }
@@ -42,6 +42,8 @@ class MessagePresenter
             'notice' => $this->notice($message, $content),
             'sendStatus' => $message->direction === MessageDirection::Outgoing ? $message->send_status?->value : null,
             'sendError' => $this->sendError($message),
+            // « Réessayer » n'a pas de sens quand le fichier a disparu du disque : il faut le joindre à une nouvelle réponse (Q48 §6).
+            'retryable' => $message->send_failure !== SendFailure::FileMissing,
             // Un message se cite s'il porte un identifiant Telegram : une note ou une réponse en attente non (Q41 §4).
             'quotable' => $message->direction !== MessageDirection::Internal && $message->telegram_message_id !== null,
             'replyTo' => $quoted === null ? null : [

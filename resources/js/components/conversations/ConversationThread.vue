@@ -16,6 +16,7 @@ import type { ComposerMode } from '@/lib/composer';
 import { groupByDay } from '@/lib/thread';
 import { retry } from '@/routes/conversations/replies';
 import type {
+    AttachmentRules,
     ConversationDetail,
     ConversationThreadData,
     ThreadMessage,
@@ -28,6 +29,7 @@ import { ConversationKindLabels } from '@/types/enums.generated';
 const props = defineProps<{
     conversation: ConversationDetail;
     thread: ConversationThreadData;
+    attachmentRules?: AttachmentRules;
     contextOpen: boolean;
 }>();
 
@@ -278,6 +280,7 @@ function initials(title: string): string {
             :key="conversation.id"
             :conversation="conversation"
             :can="conversation.can"
+            :attachment-rules="attachmentRules"
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"

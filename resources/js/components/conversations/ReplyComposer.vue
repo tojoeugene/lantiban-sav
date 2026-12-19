@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { Lock, Send, X } from '@lucide/vue';
+import { Lock, Paperclip, Send, X } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { composerCopy, composerModes, nextComposerMode } from '@/lib/composer';
+import {
+    attachmentLimitLabel,
+    attachmentSizeError,
+    formatFileSize,
+} from '@/lib/attachments';
+import {
+    composerAllowsAttachment,
+    composerCopy,
+    composerModes,
+    nextComposerMode,
+} from '@/lib/composer';
 import type { ComposerMode } from '@/lib/composer';
 import { store as storeNote } from '@/routes/conversations/notes';
 import { store } from '@/routes/conversations/replies';
-import type { ThreadMessage } from '@/types';
+import type { AttachmentRules, ThreadMessage } from '@/types';
 
 // Composeur (F07, F08) : « Répondre sur Telegram » et « Note interne ». Chaque
 // onglet garde son propre brouillon ; le texte reste dans le champ tant que
-// l'enregistrement échoue. La citation vient du fil et ne concerne que la
-// réponse.
+// l'enregistrement échoue, le fichier joint aussi (Q48 §10). La citation vient
+// du fil ; citation et fichier ne concernent que la réponse.
 const props = defineProps<{
     conversation: { id: number; title: string };
     quote: ThreadMessage | null;
     can: { reply: boolean; addNote: boolean };
+    attachmentRules?: AttachmentRules;
 }>();
 
 const emit = defineEmits<{
@@ -29,13 +40,22 @@ const emit = defineEmits<{
 const modes = computed(() => composerModes(props.can));
 const mode = ref<ComposerMode>(modes.value[0] ?? 'reply');
 
-const replyForm = useForm<{ content: string; reply_to: number | null }>({
+const replyForm = useForm<{
+    content: string;
+    reply_to: number | null;
+    file: File | null;
+}>({
     content: '',
     reply_to: null,
+    file: null,
 });
 const noteForm = useForm<{ content: string }>({ content: '' });
 
 const replyField = ref<InstanceType<typeof Textarea> | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
+const attachButton = ref<InstanceType<typeof Button> | null>(null);
+// Refus local, dès la sélection : le fichier n'est pas gardé.
+const fileError = ref<string | null>(null);
 const noteField = ref<InstanceType<typeof Textarea> | null>(null);
 
 const copy = computed(() => composerCopy(mode.value, props.conversation.title));
@@ -49,6 +69,42 @@ const quoteExcerpt = computed(
 );
 
 const tabIcons = { reply: Send, note: Lock } as const;
+
+const canAttach = computed(
+    () =>
+        composerAllowsAttachment(mode.value) &&
+        props.attachmentRules !== undefined,
+);
+
+function chooseFile(): void {
+    fileInput.value?.click();
+}
+
+function onFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    // Le même fichier doit pouvoir être rechoisi après l'avoir retiré.
+    input.value = '';
+
+    if (file === null || props.attachmentRules === undefined) {
+        return;
+    }
+
+    const error = attachmentSizeError(file.size, props.attachmentRules.maxSizeMb);
+
+    fileError.value = error;
+    replyForm.clearErrors('file');
+    replyForm.file = error === null ? file : null;
+}
+
+function removeFile(): void {
+    replyForm.file = null;
+    fileError.value = null;
+    replyForm.clearErrors('file');
+    // Le bouton retiré emportait le focus : on le rend à « Joindre ».
+    void nextTick(() => attachButton.value?.$el?.focus());
+}
 
 // Citer un message ramène à la réponse.
 watch(
@@ -74,6 +130,7 @@ function submitReply(): void {
             preserveScroll: true,
             onSuccess: () => {
                 replyForm.reset();
+                fileError.value = null;
                 emit('clear-quote');
                 emit('sent');
             },
@@ -220,6 +277,65 @@ defineExpose({ focus });
                 @keydown.meta.enter.prevent="submitReply"
             />
             <InputError :message="replyForm.errors.content" />
+
+            <div v-if="canAttach && attachmentRules" class="flex flex-col gap-1.5">
+                <input
+                    ref="fileInput"
+                    type="file"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    :accept="attachmentRules.accept"
+                    data-test="reply-file-input"
+                    @change="onFileChange"
+                />
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button
+                        ref="attachButton"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-test="attach-file"
+                        @click="chooseFile"
+                    >
+                        <Paperclip :stroke-width="1.75" />
+                        Joindre
+                    </Button>
+                    <span class="text-xs text-muted-foreground">
+                        {{ attachmentLimitLabel(attachmentRules.maxSizeMb) }}
+                    </span>
+                    <span
+                        v-if="replyForm.file"
+                        class="inline-flex min-w-0 items-center gap-1.5 rounded-md border bg-muted/60 py-0.5 pr-1 pl-2 text-xs"
+                        data-test="composer-file"
+                    >
+                        <Paperclip
+                            class="size-3.5 shrink-0"
+                            :stroke-width="1.75"
+                            aria-hidden="true"
+                        />
+                        <span class="min-w-0 truncate font-medium">
+                            {{ replyForm.file.name }}
+                        </span>
+                        <span class="shrink-0 text-muted-foreground">
+                            {{ formatFileSize(replyForm.file.size) }}
+                        </span>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            class="size-6"
+                            aria-label="Retirer le fichier"
+                            title="Retirer le fichier"
+                            data-test="remove-file"
+                            @click="removeFile"
+                        >
+                            <X :stroke-width="1.75" />
+                        </Button>
+                    </span>
+                </div>
+                <InputError :message="fileError ?? replyForm.errors.file" />
+            </div>
         </div>
 
         <div

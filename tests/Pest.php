@@ -16,12 +16,14 @@ use Database\Factories\ConversationFactory;
 use Database\Factories\TelegramChatFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\Mime\MimeTypes;
 use Tests\TestCase;
 
 /*
@@ -37,6 +39,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature', 'Unit');
+
+// Les fichiers temporaires des téléversements de test sont effacés après chaque test.
+pest()->afterEach(function () {
+    tempFile();
+})->in('Feature', 'Unit');
 
 /*
 |--------------------------------------------------------------------------
@@ -444,3 +451,98 @@ dataset('attachment roles', [
     'observer' => ['observer', 200],
     'intervenant' => ['intervenant', 404],
 ]);
+
+/**
+ * Fichier téléversé à partir de `tests/Fixtures/files/{fixture}`, sous le nom
+ * `$as` (celui du navigateur, qui n'a aucun rôle dans le contrôle du type). Le
+ * type annoncé est volontairement celui du nom, pour vérifier que seul le
+ * contenu compte. `$padTo` complète par des `\0` après l'image : les octets
+ * magiques et les dimensions ne changent pas.
+ */
+function uploadedFixture(string $fixture, ?string $as = null, int $padTo = 0): UploadedFile
+{
+    $bytes = (string) file_get_contents(base_path("tests/Fixtures/files/{$fixture}"));
+
+    if ($padTo > strlen($bytes)) {
+        $bytes .= str_repeat("\0", $padTo - strlen($bytes));
+    }
+
+    $name = $as ?? $fixture;
+
+    return new UploadedFile(tempFile($bytes), $name, MimeTypes::getDefault()->getMimeTypes(pathinfo($name, PATHINFO_EXTENSION))[0] ?? null, null, true);
+}
+
+/**
+ * PNG réduit à sa signature et à son bloc IHDR : suffit à `finfo` et à
+ * `getimagesize` pour lire le type et les dimensions.
+ */
+function pngOfSize(int $width, int $height): string
+{
+    $header = 'IHDR'.pack('NNCCCCC', $width, $height, 8, 6, 0, 0, 0);
+
+    return "\x89PNG\r\n\x1a\n".pack('N', 13).$header.pack('N', crc32($header));
+}
+
+/**
+ * Enregistre les envois de fichier (`sendPhoto`, `sendDocument`) au moment de
+ * l'appel : le flux du fichier est fermé juste après, le corps multipart n'est
+ * plus lisible ensuite. À appeler avant `fakeTelegram`. Chaque entrée porte la
+ * méthode, les champs textuels (`chat_id`, `caption`…), le nom du fichier et le
+ * corps brut.
+ *
+ * @return ArrayObject<int, array{method: string, fields: array<string, string>, filename: string|null, body: string}>
+ */
+function captureUploads(): ArrayObject
+{
+    $captured = new ArrayObject;
+
+    Http::fake(function (Request $request) use ($captured) {
+        if (preg_match('#/(sendPhoto|sendDocument)$#', $request->url(), $matches) !== 1) {
+            return null;
+        }
+
+        $fields = [];
+        $filename = null;
+
+        foreach ($request->data() as $part) {
+            if (! is_array($part)) {
+                continue;
+            }
+
+            if (is_string($part['contents'] ?? null)) {
+                $fields[(string) $part['name']] = $part['contents'];
+            } else {
+                $filename = $part['filename'] ?? null;
+            }
+        }
+
+        $captured->append(['method' => $matches[1], 'fields' => $fields, 'filename' => $filename, 'body' => $request->body()]);
+
+        return null;
+    });
+
+    return $captured;
+}
+
+/**
+ * Crée un fichier temporaire de test contenant `$bytes` et retourne son chemin ;
+ * sans argument, efface ceux du test en cours (appelé après chaque test).
+ */
+function tempFile(?string $bytes = null): string
+{
+    static $paths = [];
+
+    if ($bytes === null) {
+        foreach ($paths as $path) {
+            @unlink($path);
+        }
+        $paths = [];
+
+        return '';
+    }
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'sav');
+    file_put_contents($path, $bytes);
+
+    return $paths[] = $path;
+}

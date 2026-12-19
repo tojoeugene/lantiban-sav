@@ -17,3 +17,18 @@ export function formatFileSize(bytes: number | null): string | null {
 
     return `${megabytes.format(bytes / 1_048_576)} Mo`;
 }
+
+// Fichier joint à une réponse (Q48 §2, §10) : le composeur refuse dès la sélection ;
+// le serveur revérifie. 1 Mo = 1 048 576 octets, comme côté serveur.
+export function attachmentSizeError(
+    size: number,
+    maxSizeMb: number,
+): string | null {
+    return size > maxSizeMb * 1_048_576
+        ? `Le fichier dépasse ${maxSizeMb} Mo.`
+        : null;
+}
+
+export function attachmentLimitLabel(maxSizeMb: number): string {
+    return `${maxSizeMb} Mo maximum`;
+}

@@ -3,16 +3,23 @@
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Actions\SendNextReply;
+use App\Domain\Messages\Enums\MessageType;
+use App\Domain\Messages\Enums\SendFailure;
 use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Messages\Exceptions\SendFailed;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Telegram\Models\TelegramBot;
 use App\Jobs\Telegram\SendPendingMessages;
+use Database\Factories\AttachmentFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * INV-4 : ni le token, ni l'adresse de l'API, ni le texte de la réponse, ni
@@ -145,4 +152,79 @@ it('releases the chat lock even when the action throws', function () {
     }
 
     expect(Cache::lock(SendPendingMessages::lockKey(1), 5)->get())->toBeTrue();
+});
+
+/**
+ * Conversation dont le bot a un token connu, avec une réponse `pending` qui porte
+ * un fichier, une légende et un nom secrets.
+ *
+ * @return array{0: Conversation, 1: Message}
+ */
+function secretFileReply(): array
+{
+    Storage::fake('attachments');
+    $conversation = outboundConversation(bot: TelegramBot::factory()->create(['token_encrypted' => '7100000003:TEST-upload-secret']));
+    $path = '2026/12/'.Str::uuid();
+    Storage::disk('attachments')->put($path, 'SECRET-FILE-BYTES');
+    $reply = Message::factory()->for($conversation)->outgoing(User::factory()->admin()->create())->pending()
+        ->create(['message_type' => MessageType::Document, 'content' => 'Légende secrète']);
+    AttachmentFactory::new()->stored($path)->create(['message_id' => $reply->id, 'original_name' => 'nom-secret.pdf', 'mime_type' => 'application/pdf', 'telegram_file_id' => null]);
+
+    return [$conversation, $reply];
+}
+
+function expectNoUploadSecret(string $text): void
+{
+    expect($text)
+        ->not->toContain('7100000003')
+        ->not->toContain('TEST-upload-secret')
+        ->not->toContain('api.telegram.org')
+        ->not->toContain('SECRET-FILE-BYTES')
+        ->not->toContain('nom-secret')
+        ->not->toContain('Légende secrète')
+        ->not->toContain('OUT-DOC-1');
+}
+
+function storedUploadTraces(ArrayObject $logs): string
+{
+    return outboundLoggedText($logs)
+        .json_encode(DB::table('failed_jobs')->get()->all())
+        .json_encode(DB::table('messages')->pluck('error_message')->all())
+        .json_encode(DB::table('activity_logs')->pluck('details')->all());
+}
+
+it('leaks nothing of an accepted file send, though the file id is stored', function () {
+    $logs = captureOutboundLogs();
+    [$conversation, $reply] = secretFileReply();
+    fakeTelegram(['sendDocument' => 'sendDocument.ok']);
+
+    runSendJob($conversation->telegram_chat_id);
+
+    // Le fichier est bien parti et l'identifiant de fichier est gardé en base (seul endroit permis).
+    expect($reply->fresh()->send_status)->toBe(SendStatus::Sent)
+        ->and(DB::table('attachments')->value('telegram_file_id'))->toBe('OUT-DOC-1');
+    expectNoUploadSecret(storedUploadTraces($logs));
+});
+
+it('leaks nothing on the failure paths of a file send: 5xx, refusal and no answer', function () {
+    $logs = captureOutboundLogs();
+    [$conversation, $reply] = secretFileReply();
+    $this->freezeTime();
+    fakeTelegram(['sendDocument' => 'sendMessage.server_error']);
+
+    foreach ([5, 30, 120, 0] as $delay) {
+        runSendJob($conversation->telegram_chat_id);
+        $this->travel($delay)->seconds();
+    }
+    expect($reply->fresh()->send_failure)->toBe(SendFailure::Unreachable);
+
+    // Un délai dépassé sur l'envoi suivant, dont l'adresse (avec le token) est dans l'exception d'origine.
+    $second = Message::factory()->for($conversation)->outgoing(User::factory()->admin()->create())->pending()
+        ->create(['message_type' => MessageType::Document, 'content' => 'Légende secrète']);
+    AttachmentFactory::new()->stored(DB::table('attachments')->value('storage_path'))->create(['message_id' => $second->id, 'original_name' => 'nom-secret.pdf', 'mime_type' => 'application/pdf', 'telegram_file_id' => null]);
+    Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out for https://api.telegram.org/bot7100000003:TEST-upload-secret/sendDocument'));
+    runSendJob($conversation->telegram_chat_id);
+
+    expect($second->fresh()->send_failure)->toBe(SendFailure::Uncertain);
+    expectNoUploadSecret(storedUploadTraces($logs));
 });

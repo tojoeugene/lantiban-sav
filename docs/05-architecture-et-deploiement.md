@@ -153,6 +153,8 @@ Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai r
 
 **Erreurs et limitation (Q45) :** le job d'envoi tourne sous un verrou Redis par chat et envoie une réponse à la fois, la plus ancienne en attente. Une erreur temporaire (5xx, ou connexion à Telegram impossible à établir) efface `send_attempted_at` et repousse le chat de 5 s, 30 s puis 120 s ; à la quatrième erreur, la réponse passe `failed` (`send_failure = unreachable`). Une erreur sans réponse de Telegram (délai de réponse dépassé, connexion coupée) passe `failed` « Envoi incertain » (`uncertain`), sans nouvel appel. Un 429 efface `send_attempted_at`, ne compte pas comme une tentative et retient tous les envois du bot pendant `retry_after`. Un refus 4xx passe `failed` avec `bot_blocked` (403), `chat_not_found` ou `refused`, et la description de Telegram. Le service `queue-telegram` lit déjà `telegram-outbound` avant `telegram-inbound` (§7).
 
+**Fichiers envoyés (Q48) :** le contrôleur vérifie le fichier (un seul, taille, type lu par `finfo`) et le texte, écrit le fichier sur le disque privé `attachments`, puis enregistre la réponse et sa pièce jointe `stored` dans une transaction ; le fichier est effacé si elle échoue. Le job d'envoi choisit la méthode selon le type du message : `sendMessage` (texte), `sendPhoto` (photo) ou `sendDocument` (document, avec `disable_content_type_detection`). Il ouvre le fichier sur le disque avant de réserver l'envoi : un fichier absent met la réponse en échec (`file_missing`) sans appel. L'envoi d'un fichier attend la réponse de Telegram 60 s ; le job et le verrou du chat sont dimensionnés pour cette durée (job 80 s, sous le `retry_after` de 90 s de Redis ; verrou 90 s). Telegram ayant accepté, `attachments.telegram_file_id` reçoit l'identifiant de fichier renvoyé.
+
 ## 6. Temps réel
 
 Utiliser Reverb uniquement pour informer l'interface des nouveaux messages, réponses envoyées, changements d'affectation et notifications internes.
@@ -203,7 +205,7 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 - adresse publique de base des webhooks Telegram : `TELEGRAM_WEBHOOK_BASE_URL` (vide : `APP_URL`). Le webhook de chaque bot est `{base}/webhooks/telegram/{id du bot}` ; le secret webhook est propre à chaque bot, chiffré en base (`telegram_bots.webhook_secret`), jamais en configuration (Q37).
 - fuseau horaire de l'application : `APP_TIMEZONE=UTC` pour le stockage et `APP_DISPLAY_TIMEZONE=Indian/Antananarivo` pour l'affichage (R20, Q16).
 - chemin de stockage privé des pièces jointes : `ATTACHMENT_STORAGE_PATH` (vide : `storage/app/attachments`, hors du dossier public) (Q47).
-- taille maximale des pièces jointes : `ATTACHMENT_MAX_SIZE_MB=20` (R29).
+- taille maximale des pièces jointes : `ATTACHMENT_MAX_SIZE_MB=20` (R29). Les réglages PHP `upload_max_filesize` et `post_max_size` (25 Mo, `docker/app/php.ini`) et la taille de requête du serveur web de production restent au-dessus de cette limite, pour que le serveur réponde lui-même « Le fichier dépasse 20 Mo. » (Q48).
 - préfixe des numéros de ticket : `TICKET_NUMBER_PREFIX=SAV` (R28).
 
 Ne jamais versionner le fichier `.env` de production.
@@ -225,6 +227,7 @@ Ne jamais versionner le fichier `.env` de production.
 - Vérification du type et de la taille des fichiers, sur leur contenu.
 - Aperçu en ligne réservé aux images JPEG, PNG, WebP et GIF, par la route contrôlée du téléchargement ; tout autre fichier est servi en téléchargement (Q42).
 - Fichier reçu : type lu dans le contenu, taille vérifiée pendant le téléchargement ; téléchargement en `application/octet-stream` sous le nom d'origine nettoyé, avec `X-Content-Type-Options: nosniff` et `Cache-Control: private, no-store` ; l'adresse de téléchargement de Telegram, qui contient le token, n'est jamais enregistrée, journalisée ni renvoyée au navigateur (Q47).
+- Fichier envoyé : taille vérifiée avant toute écriture sur le disque, type lu dans le contenu par `finfo` dans une liste fermée (jamais l'extension ni le type annoncé par le navigateur), stocké sous un nom `uuid` sans extension, envoyé à Telegram sous le nom d'origine nettoyé ; ni le contenu, ni le nom, ni la légende, ni l'identifiant de fichier Telegram dans les journaux ; une note interne ne porte jamais de fichier (Q48).
 - Logs sans tokens ni secrets.
 - Sauvegardes hors du VPS.
 
