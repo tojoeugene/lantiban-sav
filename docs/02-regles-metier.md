@@ -79,6 +79,8 @@ Ne pas inventer d'autres statuts ou priorités.
 
 Un ticket peut porter une **échéance** facultative. « En retard » n'est pas un statut : c'est un état calculé, vrai quand l'échéance est passée et que le statut n'est ni résolu ni fermé (Q23). L'échéance est passée à partir de 00:00 le lendemain, dans le fuseau d'affichage (R20, Q29).
 
+Toute transition entre les cinq statuts est permise. Passer à « Résolu » renseigne la date de résolution, passer à « Fermé » la date de fermeture ; revenir à « Nouveau », « Ouvert » ou « En attente » efface les deux. Une valeur déjà en place ne change rien et n'entre pas à l'historique (Q52).
+
 ## R16 — Affectation
 Une conversation et un ticket peuvent être affectés à une équipe et à un agent. L'agent affecté doit appartenir à l'équipe choisie. Si cette règle ne peut pas être respectée, l'enregistrement est refusé avec une explication.
 
@@ -90,6 +92,8 @@ Les droits sont contrôlés côté serveur pour chaque lecture et chaque modific
 Les limites de visibilité par rôle et par équipe doivent être appliquées de façon cohérente aux conversations, tickets, pièces jointes, notifications et canaux temps réel. S'abonner au canal d'une conversation demande de pouvoir la voir ; au canal des conversations d'une équipe, l'accès global ou la permission de voir les conversations et l'appartenance à l'équipe ; au canal personnel, d'en être le titulaire. Un compte désactivé et l'intervenant sont toujours refusés (Q21, Q49).
 
 **Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
+
+**Messages liés (Q21, Q53) :** tout utilisateur qui voit un ticket lit ses messages liés et leurs pièces jointes, même sans voir leur conversation ; le lien vers la conversation et le rappel d'un message cité non lié n'apparaissent qu'à qui peut les voir.
 
 **Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 
@@ -166,7 +170,7 @@ Chaque bot a une équipe par défaut. Une nouvelle conversation reçue par ce bo
 Le compteur de non lus est porté par la conversation et commun à tous les utilisateurs. Il augmente à chaque message entrant et revient à zéro lorsqu'un utilisateur autorisé ouvre la conversation ou y répond (Q12). Tout utilisateur qui peut voir la conversation compte, observateur compris ; une note ne change pas le compteur (Q41, Q43). Un rechargement en direct du fil déjà ouvert n'est pas une ouverture et ne remet pas le compteur à zéro (Q49).
 
 ## R28 — Numéro de ticket
-Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13).
+Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<préfixe>-<numéro sur 6 chiffres>`, par exemple `SAV-000123`. Le préfixe est réglé par `TICKET_NUMBER_PREFIX`, `SAV` par défaut. Deux tickets ne peuvent pas recevoir le même numéro, même s'ils sont créés en même temps (Q13). Un numéro pris par une création annulée n'est jamais réutilisé : la suite peut avoir des trous (Q51).
 
 ## R29 — Pièces jointes : tailles et types
 - Fichiers reçus : chaque message portant un fichier reçoit une pièce jointe au statut `pending` avec la référence Telegram du fichier (une photo : sa plus grande taille) (Q40) ; téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
@@ -181,5 +185,9 @@ L'application garde toujours au moins un administrateur actif. Un administrateur
 ## R31 — Messages et tickets
 Un ticket peut être lié à des messages d'une seule conversation : celle d'où il a été créé. Des messages de cette conversation peuvent être ajoutés plus tard à un ticket existant (Q18). Un même message peut être lié à plusieurs tickets (Q19). Un ticket créé sans conversation n'est lié à aucun message (Q20). Ne jamais créer de ticket automatiquement à la réception d'un message.
 
+Seuls les messages entrants et les réponses se lient à un ticket, jamais une note interne ; un lien ne se retire pas en V1. Une pastille ou un ticket de la conversation n'apparaît qu'à qui voit ce ticket (Q51).
+
 ## R32 — Commentaires internes de ticket
 Chaque ticket porte un fil de commentaires internes, visibles par tous ceux qui voient le ticket. Un commentaire n'est jamais envoyé à Telegram et ne passe jamais par la file d'envoi. Il peut mentionner un collègue (R18). Chaque commentaire est historisé (F18) (Q24).
+
+Un commentaire est un texte de 1 à 4 096 caractères, sans fichier ; il ne se modifie ni ne se supprime en V1 et ne change ni le statut, ni l'échéance, ni l'affectation du ticket (Q52).

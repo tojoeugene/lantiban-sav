@@ -77,6 +77,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Construire le tableau de bord, avec « Mes tâches », « Mes conversations » et « Mes demandes ».
 - Construire l'écran Charge de l'équipe (Q22).
 - Notifier le demandeur d'un ticket à chaque changement de statut (Q25).
+- Diffuser en direct les événements de ticket sur `team.{id}.tickets` et `user.{id}` (Q53).
 
 **Validation :** vérifier les droits, les notifications, les affectations, la persistance des tags et les chiffres de la charge de l'équipe.
 
@@ -167,6 +168,12 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Ticket en retard : échéance passée et statut ni résolu ni fermé ; plus en retard une fois résolu (Q23). Un ticket dû le 10 n'est pas en retard le 10 à 23:59, heure de Madagascar, et l'est le 11 à 00:00 (Q29).
 - Commentaire interne : visible par ceux qui voient le ticket, aucun appel Telegram (Q24).
 - Un intervenant voit les messages liés à son ticket, change son statut et le commente ; il ne peut pas créer de ticket (Q21).
+- Création refusée sans titre ou sans équipe, ou avec un responsable hors de l'équipe ; ticket créé « Résolu » avec sa date de résolution ; une note interne ne se lie à aucun ticket ; plus de 50 messages refusés ; messages déjà liés ignorés (Q51).
+- Pastilles et « Tickets de cette conversation » limités aux tickets visibles par l'utilisateur (Q51).
+- Toute transition de statut permise ; dates de résolution et de fermeture renseignées puis effacées ; statut déjà en place sans ligne d'historique ; historique affiché dans le ticket (Q52).
+- Commentaire vide ou de plus de 4 096 caractères refusé ; commentaire du demandeur hors de l'équipe du ticket accepté (Q52).
+- Vues Mes tickets, Mes demandes, Mon équipe, Non affectés et Tous, combinées aux filtres, limitées au périmètre ; compteur de navigation des tickets ouverts de l'utilisateur (Q53).
+- Un superviseur d'une autre équipe voit les messages liés au ticket sans lien vers la conversation ; le rappel d'un message cité non lié est omis ; la pièce jointe d'un message lié se télécharge, celle d'un message non lié renvoie 404 (Q53).
 - Le demandeur reçoit une notification au changement de statut (Q25).
 - Charge de l'équipe : les nombres correspondent aux tickets en base, limités aux équipes du superviseur (Q22).
 
@@ -176,6 +183,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Association d'un participant à un client.
 - Plusieurs identités Telegram associées à un client.
 - Fiche client visible par tous ; conversations et tickets liés filtrés selon le périmètre (Q04).
+- Fiche sans nom refusée ; lien déjà existant refusé ; lien retiré sans supprimer le participant ; intervenant et observateur en lecture seule ; client proposé à la création d'un ticket seulement si tous les auteurs choisis mènent à la même fiche (Q50).
 
 ### Fichiers
 - Téléchargement par un utilisateur autorisé.

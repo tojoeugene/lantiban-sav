@@ -408,6 +408,7 @@ Contrats partagés entre epics. Aucun fichier n'existe encore : chaque contrat n
 | Supervision (Horizon ou non), certificats TLS, rotation des journaux | E06 | Au refinement d'E06 |
 | Passage à 4 vCPU / 8 Go | E06 | Sur mesure réelle de charge |
 | Fermeture côté serveur d'une connexion Reverb d'un compte désactivé (en plus de `SessionTerminated`) | E03 | Story du temps réel |
+| Diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}` (E04 les publie sans les diffuser, Q53) | E05 | Story des notifications ou des affectations |
 | Préproduction, seuil d'alerte disque, contrôle du scheduler | E06 | Au refinement d'E06 |
 
 ## Open questions

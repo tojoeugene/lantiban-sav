@@ -126,6 +126,8 @@ Le bot est un participant (`is_bot`) : sa présence dans un chat est sa ligne de
 
 Un participant Telegram peut exister sans fiche client. Ne pas créer automatiquement une fiche client complète à partir d'un simple message.
 
+`name` obligatoire (255 caractères au plus, sans unicité), `email` au format d'une adresse, `phone` 50 caractères au plus, `notes` 4 096 caractères au plus. Une identité peut être liée à plusieurs fiches ; un lien se retire (ligne supprimée de `customer_identities`, action inscrite à l'historique) ; une fiche n'est jamais supprimée en V1 (Q50).
+
 ### Conversations et messages
 
 **conversations**
@@ -202,9 +204,11 @@ Un fichier envoyé par un agent est écrit sur le disque privé avant la transac
 - assigned_user_id nullable
 - created_by : le demandeur ; le ticket reste dans son périmètre (R17, Q25)
 - due_at nullable : échéance (type `date`), « en retard » calculé, jamais stocké, à partir de 00:00 le lendemain dans le fuseau d'affichage (R15, Q23, Q29)
-- resolved_at nullable
-- closed_at nullable
+- resolved_at nullable : renseigné au passage à « Résolu », effacé au retour à nouveau, ouvert ou en attente (Q52)
+- closed_at nullable : renseigné au passage à « Fermé », effacé au retour à nouveau, ouvert ou en attente (Q52)
 - timestamps
+
+`title` obligatoire, 200 caractères au plus ; `description` 10 000 caractères au plus ; `team_id` obligatoire à la création ; le numéro vient d'une séquence PostgreSQL lue dans la transaction de création, et une création annulée laisse un trou dans la suite (Q51).
 
 **ticket_messages**
 - id
@@ -213,6 +217,7 @@ Un fichier envoyé par un agent est écrit sur le disque privé avant la transac
 - contrainte unique ticket_id + message_id
 - un même message peut figurer dans plusieurs tickets (Q19)
 - le message doit appartenir à la conversation du ticket (`tickets.conversation_id`), vérifié par le serveur ; aucun message pour un ticket sans conversation (R31, Q18, Q20)
+- seulement des messages `incoming` ou `outgoing`, jamais `internal` ; une ligne n'est jamais supprimée en V1 (Q51)
 
 **ticket_comments** (Q24)
 - id
@@ -222,6 +227,8 @@ Un fichier envoyé par un agent est écrit sur le disque privé avant la transac
 - timestamps
 
 Commentaires internes du ticket, jamais envoyés à Telegram (R32). Les mentions internes d'un commentaire suivent R18 et créent une notification.
+
+`body` : texte de 1 à 4 096 caractères ; un commentaire n'est ni modifié ni supprimé en V1 (Q52).
 
 **ticket_assignments**
 - id
@@ -287,6 +294,8 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - created_at
 
 Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45). Une note donne `message.note_added` (sujet : la note, la conversation dans `details`) ; un changement de statut ou de priorité donne `conversation.closed`, `conversation.reopened` ou `conversation.priority_changed` (sujet : la conversation, `details` = `{"from": …, "to": …}`, valeurs des enums) ; une valeur déjà en place et la réouverture automatique par un message entrant n'écrivent aucune ligne (Q46).
+
+Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50).
 
 **canned_responses**
 - id
