@@ -24,7 +24,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 
 RUN groupadd --gid "${GID}" app \
     && useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash app \
-    && mkdir -p /var/www/html/vendor /var/www/html/node_modules \
+    && mkdir -p /var/www/html/vendor /var/www/html/node_modules /var/www/html/storage/app/attachments \
     && chown -R app:app /var/www/html
 
 COPY docker/app/php.ini /usr/local/etc/php/conf.d/zz-sav.ini

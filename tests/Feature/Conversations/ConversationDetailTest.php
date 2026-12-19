@@ -223,6 +223,8 @@ it('shows a pending file without exposing its Telegram reference', function () {
             'name' => 'routeur.jpg',
             'mimeType' => 'image/jpeg',
             'size' => 4096,
+            'previewable' => false,
+            'notice' => 'Récupération du fichier…',
         ]])
         ->and($body)->not->toContain('SECRET-FILE-ID-123456')
         ->and($body)->not->toContain('private/secret/path.jpg')

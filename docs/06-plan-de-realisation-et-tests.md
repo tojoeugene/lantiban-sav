@@ -182,6 +182,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Fichier envoyé de plus de 20 Mo : refusé avec un message clair.
 - Type de fichier non pris en charge.
 - Aperçu d'une image servi en ligne seulement à un utilisateur autorisé ; récupération en échec affichée sans bloquer la conversation (Q42).
+- Récupération d'un fichier reçu : mise en file `default` après la réception, sans appel à Telegram pour une pièce jointe déjà traitée ; `too_large` sans `getFile` au-delà de la limite annoncée ; `failed` après 3 tentatives, erreur et journaux sans token ni adresse ; type lu dans le contenu (une image SVG ou un fichier HTML ne s'affiche jamais en ligne) ; nom du fichier téléchargé nettoyé ; accès refusé (404) par rôle et par équipe sur le téléchargement et l'aperçu (Q47).
 
 ## 3. Tests techniques obligatoires
 

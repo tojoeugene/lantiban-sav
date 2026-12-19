@@ -2,7 +2,10 @@
 
 use App\Domain\Telegram\TelegramApiException;
 use App\Domain\Telegram\TelegramClient;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Response as PsrResponse;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -249,3 +252,140 @@ it('tells a connection that never opened from one that may have reached Telegram
     'reset' => ['cURL error 56: Recv failure: Connection reset by peer', false],
     'ssl' => ['cURL error 35: SSL connect error', false],
 ]);
+
+it('returns the download path and size of a file', function () {
+    fakeTelegram(['getFile' => 'getFile.pixel']);
+
+    $file = app(TelegramClient::class)->getFile(CLIENT_TEST_TOKEN, 'PHOTO-FILE-L');
+
+    expect($file)->toBe(['file_path' => 'photos/file_1.jpg', 'file_size' => 70]);
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.telegram.org/bot'.CLIENT_TEST_TOKEN.'/getFile'
+        && $request['file_id'] === 'PHOTO-FILE-L');
+});
+
+it('rejects a getFile answer without a safe file path', function (mixed $path) {
+    Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['file_id' => 'F', 'file_path' => $path]])]);
+
+    expect(fn () => app(TelegramClient::class)->getFile(CLIENT_TEST_TOKEN, 'F'))
+        ->toThrow(TelegramApiException::class, 'Telegram getFile failed: invalid response');
+})->with([
+    'missing' => [null],
+    'dot dot' => ['photos/../../etc/passwd'],
+    'query string' => ['photos/file.jpg?x=1'],
+    'scheme' => ['https://evil.example/x'],
+    'not a string' => [42],
+]);
+
+it('streams a download into the target and counts the bytes', function () {
+    fakeTelegramFile(['pixel.png']);
+    $target = fopen('php://temp', 'w+b');
+
+    $bytes = app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $target);
+
+    rewind($target);
+    expect($bytes)->toBe(70)
+        ->and(stream_get_contents($target))->toBe(file_get_contents(base_path('tests/Fixtures/files/pixel.png')));
+});
+
+it('stops reading one byte past the limit', function () {
+    Http::fake(['https://api.telegram.org/file/*' => Http::response(str_repeat('a', 5000))]);
+    $target = fopen('php://temp', 'w+b');
+
+    $bytes = app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $target);
+
+    expect($bytes)->toBe(1001)
+        ->and(ftell($target))->toBe(1001);
+});
+
+it('reads nothing when Content-Length is already over the limit', function () {
+    Http::fake(['https://api.telegram.org/file/*' => Http::response('abc', 200, ['Content-Length' => '5000'])]);
+    $target = fopen('php://temp', 'w+b');
+
+    $bytes = app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $target);
+
+    expect($bytes)->toBe(1001)
+        ->and(ftell($target))->toBe(0);
+});
+
+it('reports a download error without the address or the token', function (int|string $failure, ?int $code, string $description) {
+    Http::fake(['https://api.telegram.org/file/*' => is_int($failure)
+        ? Http::response('error', $failure)
+        : fn () => throw new ConnectionException('cURL error 6: https://api.telegram.org/file/bot'.CLIENT_TEST_TOKEN.'/photos/file_1.jpg')]);
+    $logs = captureLogs();
+    $target = fopen('php://temp', 'w+b');
+
+    try {
+        app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $target);
+    } catch (TelegramApiException $e) {
+        expect($e->errorCode)->toBe($code)
+            ->and($e->description)->toBe($description)
+            ->and($e->getPrevious())->toBeNull()
+            ->and($e->getMessage())->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org')->not->toContain('photos/file_1');
+        expect(json_encode($logs->getArrayCopy(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain(CLIENT_TEST_TOKEN);
+
+        return;
+    }
+
+    $this->fail('The download should have failed.');
+})->with([
+    'status 500' => [500, 500, 'download failed'],
+    'status 404' => [404, 404, 'download failed'],
+    'connection' => ['connection', null, 'connection failed'],
+]);
+
+it('gives up a download that runs past the wall-clock deadline', function () {
+    $inner = Utils::streamFor(str_repeat('a', 4 * 1_048_576));
+    // Chaque lecture « dure » 30 s sur l'horloge simulée : aucune attente réelle.
+    $slow = FnStream::decorate($inner, ['read' => function (int $length) use ($inner): string {
+        $this->travel(30)->seconds();
+
+        return $inner->read($length);
+    }]);
+    Http::fake(['https://api.telegram.org/file/*' => fn () => Create::promiseFor(new PsrResponse(200, [], $slow))]);
+    $target = fopen('php://temp', 'w+b');
+
+    try {
+        app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 20 * 1_048_576, $target);
+    } catch (TelegramApiException $e) {
+        expect($e->description)->toBe('timeout')
+            ->and($e->errorCode)->toBeNull()
+            ->and($e->getPrevious())->toBeNull()
+            ->and(ftell($target))->toBeLessThan(4 * 1_048_576);
+
+        return;
+    }
+
+    $this->fail('The download should have timed out.');
+});
+
+it('fails a download that cannot be fully written', function () {
+    fakeTelegramFile(['pixel.png']);
+    $readOnly = fopen('php://memory', 'rb');
+
+    expect(fn () => app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $readOnly))
+        ->toThrow(TelegramApiException::class);
+});
+
+it('hides the token when Guzzle itself throws an error that embeds the address', function () {
+    $url = 'https://api.telegram.org/file/bot'.CLIENT_TEST_TOKEN.'/photos/file_1.jpg';
+    Http::fake(['https://api.telegram.org/file/*' => fn () => throw new GuzzleHttp\Exception\RequestException(
+        "Error creating resource: [url] {$url}",
+        new GuzzleHttp\Psr7\Request('GET', $url),
+    )]);
+    $logs = captureLogs();
+    $target = fopen('php://temp', 'w+b');
+
+    try {
+        app(TelegramClient::class)->downloadFile(CLIENT_TEST_TOKEN, 'photos/file_1.jpg', 1000, $target);
+    } catch (TelegramApiException $e) {
+        expect($e->description)->toBe('connection failed')
+            ->and($e->getPrevious())->toBeNull()
+            ->and($e->getMessage())->not->toContain(CLIENT_TEST_TOKEN)
+            ->and($e->getTraceAsString())->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org')
+            ->and(json_encode($logs->getArrayCopy(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain(CLIENT_TEST_TOKEN);
+
+        return;
+    }
+
+    $this->fail('The download should have failed.');
+});

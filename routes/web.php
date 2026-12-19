@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserActivationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ConversationStateController;
 use App\Http\Controllers\DashboardController;
@@ -72,6 +73,16 @@ Route::middleware('auth')->group(function () {
                 ->name('conversations.priority.update');
         });
     });
+
+    // Fichiers reçus (F19, Q47 §6) : aucun `can:` ici. L'accès est celui de
+    // `Attachment::visibleTo` (permission de voir les conversations et périmètre,
+    // R17) ; tout refus est un 404, l'intervenant compris jusqu'au Lot 4 (INV-1).
+    Route::get('/pieces-jointes/{attachment}', [AttachmentController::class, 'download'])
+        ->where('attachment', '[0-9]{1,18}')
+        ->name('attachments.download');
+    Route::get('/pieces-jointes/{attachment}/apercu', [AttachmentController::class, 'preview'])
+        ->where('attachment', '[0-9]{1,18}')
+        ->name('attachments.preview');
 
     // Administration des comptes et des équipes (F02, R17) : permission
     // `users.manage`, jamais un nom de rôle (INV-1).

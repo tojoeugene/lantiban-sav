@@ -19,4 +19,12 @@ return [
         'webhook_base_url' => env('TELEGRAM_WEBHOOK_BASE_URL') ?: env('APP_URL'),
     ],
 
+    /*
+     * Fichiers reçus (Q47) : limite de taille en Mo (1 Mo = 1 048 576 octets).
+     * Le dossier de stockage se règle dans le disque « attachments » (config/filesystems.php).
+     */
+    'attachments' => [
+        'max_size_mb' => max(1, (int) env('ATTACHMENT_MAX_SIZE_MB', 20)),
+    ],
+
 ];

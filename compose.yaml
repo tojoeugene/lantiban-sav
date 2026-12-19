@@ -15,6 +15,9 @@ x-app: &app
     - .:/var/www/html
     - vendor:/var/www/html/vendor
     - node_modules:/var/www/html/node_modules
+    # Pièces jointes reçues hors du dossier monté : sous Windows, le montage
+    # refuse `chmod()`, que le disque privé applique à chaque fichier écrit.
+    - attachments:/var/www/html/storage/app/attachments
     # Vues Blade compilées hors du dossier monté : sous Windows, le montage
     # refuse `touch()`, que Blade utilise sur chaque vue compilée.
     - type: tmpfs
@@ -65,6 +68,16 @@ services:
       app:
         condition: service_healthy
 
+  # Worker de la file `default` : récupération des fichiers reçus (Q47).
+  # Après une modification PHP : `docker compose restart queue-default`.
+  queue-default:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=1"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+
   postgres:
     image: postgres:18
     environment:
@@ -93,5 +106,6 @@ services:
 volumes:
   vendor:
   node_modules:
+  attachments:
   postgres:
   redis:

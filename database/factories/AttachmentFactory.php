@@ -36,4 +36,27 @@ class AttachmentFactory extends Factory
     {
         return $this->state(fn (): array => ['status' => AttachmentStatus::Pending]);
     }
+
+    /**
+     * Fichier récupéré : le test dépose ses octets sur le disque `attachments`
+     * (ou son faux) au même chemin.
+     */
+    public function stored(string $path): static
+    {
+        return $this->state(fn (): array => ['status' => AttachmentStatus::Stored, 'storage_path' => $path]);
+    }
+
+    public function tooLarge(): static
+    {
+        return $this->state(fn (): array => ['status' => AttachmentStatus::TooLarge, 'storage_path' => null]);
+    }
+
+    public function failed(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => AttachmentStatus::Failed,
+            'storage_path' => null,
+            'error_message' => 'Telegram getFile failed (500): Internal Server Error',
+        ]);
+    }
 }

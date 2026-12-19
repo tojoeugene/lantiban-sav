@@ -84,6 +84,8 @@ export type MessageAttachment = {
     name: string | null;
     mimeType: string | null;
     size: number | null;
+    previewable: boolean;
+    notice: string | null;
 };
 
 export type ThreadMessage = {
