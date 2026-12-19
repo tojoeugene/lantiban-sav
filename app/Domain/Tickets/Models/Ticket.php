@@ -150,4 +150,21 @@ class Ticket extends Model
             ->orWhere('tickets.assigned_user_id', $user->id)
             ->orWhere('tickets.created_by', $user->id));
     }
+
+    /**
+     * Tickets « en retard » (Q29, AD-15, INV-5) : échéance avant aujourd'hui,
+     * jour calendaire du fuseau d'affichage, et ni résolu ni fermé. Seul
+     * calcul de « en retard » : jamais une colonne ni une copie côté client.
+     *
+     * @param  Builder<Ticket>  $query
+     */
+    #[Scope]
+    protected function overdue(Builder $query): void
+    {
+        $today = CarbonImmutable::now((string) config('sav.display_timezone'))->toDateString();
+
+        $query->whereNotNull('tickets.due_at')
+            ->where('tickets.due_at', '<', $today)
+            ->whereNotIn('tickets.status', [TicketStatus::Resolved->value, TicketStatus::Closed->value]);
+    }
 }

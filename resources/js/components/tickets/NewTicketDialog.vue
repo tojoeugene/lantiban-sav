@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { router, useForm, usePage } from '@inertiajs/vue3';
-import { useDebounceFn } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import CustomerPicker from '@/components/tickets/CustomerPicker.vue';
 import {
     agentAfterTeamChange,
     agentChoices,
@@ -79,22 +79,10 @@ const form = useForm<{
 });
 
 const page = usePage();
-const search = ref('');
+const picker = useTemplateRef<InstanceType<typeof CustomerPicker>>('picker');
 const customerName = ref<string | null>(null);
 
 const agents = computed(() => agentChoices(props.teamOptions, form.team_id));
-
-// Le texte cherché passe par un rechargement partiel de `customerOptions` : ni
-// route JSON, ni changement de l'adresse du navigateur (comme « Lier à un client »).
-function loadOptions(): void {
-    router.reload({
-        only: ['customerOptions'],
-        data: { recherche_client: search.value.trim() || undefined },
-        preserveUrl: true,
-    });
-}
-
-const loadOptionsDebounced = useDebounceFn(loadOptions, 250);
 
 watch(
     () => props.open,
@@ -108,21 +96,13 @@ watch(
         form.team_id = props.source
             ? defaultTeamForConversation(props.teamOptions, props.source.teamId)
             : defaultTeamId(props.teamOptions);
-        search.value = '';
         const proposed = props.source ? proposedCustomer(props.source.messages) : null;
 
         form.customer_id = proposed?.id ?? null;
         customerName.value = proposed?.name ?? null;
-        loadOptions();
     },
     { immediate: true },
 );
-
-watch(search, () => {
-    if (props.open) {
-        void loadOptionsDebounced();
-    }
-});
 
 // Changer d'équipe remet « Personne en particulier » (Q55 §2).
 watch(
@@ -131,11 +111,6 @@ watch(
         form.assigned_user_id = agentAfterTeamChange();
     },
 );
-
-function chooseCustomer(customer: CustomerOption | null): void {
-    form.customer_id = customer?.id ?? null;
-    customerName.value = customer?.name ?? null;
-}
 
 function setTeam(value: unknown): void {
     form.team_id = Number(value);
@@ -163,7 +138,7 @@ function submit(): void {
                     emit('created');
                 },
                 // Une erreur de validation recharge la page sans les fiches proposées.
-                onError: loadOptions,
+                onError: () => picker.value?.reload(),
             },
         );
 }
@@ -240,58 +215,14 @@ function submit(): void {
                     <InputError :message="form.errors.description" />
                 </div>
 
-                <div class="flex flex-col gap-[5px]">
-                    <Label for="ticket-customer-search" class="text-[13px] font-semibold">
-                        Client
-                    </Label>
-                    <p class="text-[13px]" data-test="ticket-customer">
-                        {{ customerName ?? 'Aucun' }}
-                    </p>
-                    <Input
-                        id="ticket-customer-search"
-                        v-model="search"
-                        autocomplete="off"
-                        placeholder="Rechercher un client"
-                        data-test="ticket-customer-search"
-                    />
-                    <ul
-                        v-if="customerOptions"
-                        class="flex max-h-40 flex-col overflow-y-auto rounded-lg border"
-                        data-test="ticket-customer-options"
-                    >
-                        <li class="border-b last:border-b-0">
-                            <button
-                                type="button"
-                                class="w-full px-3 py-1.5 text-left hover:bg-accent"
-                                :aria-pressed="form.customer_id === null"
-                                @click="chooseCustomer(null)"
-                            >
-                                Aucun
-                            </button>
-                        </li>
-                        <li
-                            v-for="option in customerOptions"
-                            :key="option.id"
-                            class="border-b last:border-b-0"
-                        >
-                            <button
-                                type="button"
-                                class="w-full px-3 py-1.5 text-left hover:bg-accent"
-                                :aria-pressed="form.customer_id === option.id"
-                                @click="chooseCustomer(option)"
-                            >
-                                <span class="font-semibold">{{ option.name }}</span>
-                                <span
-                                    v-if="option.email"
-                                    class="ml-2 text-xs text-muted-foreground"
-                                >
-                                    {{ option.email }}
-                                </span>
-                            </button>
-                        </li>
-                    </ul>
-                    <InputError :message="form.errors.customer_id" />
-                </div>
+                <CustomerPicker
+                    ref="picker"
+                    v-model:customer-id="form.customer_id"
+                    v-model:customer-name="customerName"
+                    :customer-options="customerOptions"
+                    :active="open"
+                    :error="form.errors.customer_id"
+                />
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="flex flex-col gap-[5px]">

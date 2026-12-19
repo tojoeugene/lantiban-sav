@@ -28,6 +28,8 @@ export type TicketDetail = TicketRow & {
     hasConversation: boolean;
     // Conversation que l'utilisateur voit ; nul sinon (Q56 §8).
     conversationId: number | null;
+    // « En retard » calculé par le serveur au chargement (Q57 §4, AD-15).
+    overdue: boolean;
 };
 
 export type TicketTeamOption = {
@@ -40,6 +42,21 @@ export type TicketTeamOption = {
 
 export type TicketsCan = {
     create: boolean;
+};
+
+// Droits du détail, de la politique du ticket (permission et périmètre).
+export type TicketDetailCan = {
+    update: boolean;
+    changeStatus: boolean;
+};
+
+// Ligne de « Historique » : la phrase est construite par le serveur (Q57 §6).
+export type TicketHistoryEntry = {
+    id: number;
+    author: string | null;
+    sentence: string;
+    // Instant ISO 8601 UTC.
+    at: string;
 };
 
 // Pastille d'un message du fil : un ticket visible lié au message (Q56 §6).

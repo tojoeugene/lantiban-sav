@@ -1,21 +1,38 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Pencil } from '@lucide/vue';
+import { ref } from 'vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
+import EditTicketDialog from '@/components/tickets/EditTicketDialog.vue';
 import LinkedMessages from '@/components/tickets/LinkedMessages.vue';
+import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
+import TicketStatusMenu from '@/components/tickets/TicketStatusMenu.vue';
+import { Button } from '@/components/ui/button';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
 import { show as showCustomer } from '@/routes/customers';
 import { show as showConversation } from '@/routes/conversations';
 import { index } from '@/routes/tickets';
-import type { ThreadMessage, TicketDetail } from '@/types';
+import type {
+    CustomerOption,
+    ThreadMessage,
+    TicketDetail,
+    TicketDetailCan,
+    TicketHistoryEntry,
+} from '@/types';
 import { TicketPriorityLabels } from '@/types/enums.generated';
 
 defineProps<{
     ticket: TicketDetail;
     linkedMessages: ThreadMessage[];
+    history: TicketHistoryEntry[];
+    can: TicketDetailCan;
+    // Fiches proposées par le champ Client de « Modifier » ; absentes tant que le serveur n'a pas répondu.
+    customerOptions?: CustomerOption[];
 }>();
 
 const page = usePage();
+const editing = ref(false);
 </script>
 
 <template>
@@ -28,25 +45,36 @@ const page = usePage();
             </Link>
         </p>
 
-        <header class="mb-4">
-            <span class="font-mono text-muted-foreground" data-test="ticket-number">
-                {{ ticket.number }}
-            </span>
-            <h1
-                class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
-                data-test="ticket-title"
-            >
-                {{ ticket.title }}
-            </h1>
-            <p v-if="ticket.conversationId !== null" class="mt-1">
-                <Link
-                    :href="showConversation(ticket.conversationId)"
-                    class="text-primary hover:underline"
-                    data-test="ticket-conversation-link"
+        <header class="mb-4 flex items-start justify-between gap-3">
+            <div>
+                <span class="font-mono text-muted-foreground" data-test="ticket-number">
+                    {{ ticket.number }}
+                </span>
+                <h1
+                    class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
+                    data-test="ticket-title"
                 >
-                    Voir dans la conversation
-                </Link>
-            </p>
+                    {{ ticket.title }}
+                </h1>
+                <p v-if="ticket.conversationId !== null" class="mt-1">
+                    <Link
+                        :href="showConversation(ticket.conversationId)"
+                        class="text-primary hover:underline"
+                        data-test="ticket-conversation-link"
+                    >
+                        Voir dans la conversation
+                    </Link>
+                </p>
+            </div>
+            <Button
+                v-if="can.update"
+                variant="outline"
+                data-test="edit-ticket"
+                @click="editing = true"
+            >
+                <Pencil />
+                Modifier
+            </Button>
         </header>
 
         <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
@@ -105,6 +133,8 @@ const page = usePage();
                         Ticket sans conversation
                     </p>
                 </section>
+
+                <TicketHistory :entries="history" />
             </div>
 
             <section class="rounded-lg border bg-card" aria-labelledby="details">
@@ -116,7 +146,14 @@ const page = usePage();
                 </h2>
                 <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 px-4 py-3">
                     <dt class="text-muted-foreground">Statut</dt>
-                    <dd><TicketStatusBadge :status="ticket.status" /></dd>
+                    <dd>
+                        <TicketStatusMenu
+                            v-if="can.changeStatus"
+                            :ticket-id="ticket.id"
+                            :status="ticket.status"
+                        />
+                        <TicketStatusBadge v-else :status="ticket.status" />
+                    </dd>
                     <dt class="text-muted-foreground">Priorité</dt>
                     <dd>
                         <PriorityIndicator
@@ -136,6 +173,13 @@ const page = usePage();
                     <dt class="text-muted-foreground">Échéance</dt>
                     <dd data-test="ticket-due">
                         {{ formatDueDate(ticket.dueAt) || '—' }}
+                        <span
+                            v-if="ticket.overdue"
+                            class="ml-1.5 font-semibold text-destructive"
+                            data-test="ticket-overdue"
+                        >
+                            En retard
+                        </span>
                     </dd>
                     <dt class="text-muted-foreground">Client</dt>
                     <dd data-test="ticket-customer">
@@ -165,5 +209,12 @@ const page = usePage();
                 </dl>
             </section>
         </div>
+
+        <EditTicketDialog
+            v-if="can.update"
+            v-model:open="editing"
+            :ticket="ticket"
+            :customer-options="customerOptions"
+        />
     </div>
 </template>

@@ -18,6 +18,7 @@ it('gives the detail of a ticket without conversation (E04-REQ-22)', function ()
         ->createdAt(Carbon::parse('2026-12-10 07:30:00', 'UTC'))
         ->create(['title' => 'Livrer 5 comptes pub', 'description' => 'Détail', 'due_at' => '2026-12-12', 'ticket_number' => 'SAV-000007']);
     $this->actingAs($data['users']['agent']);
+    $this->travelTo('2026-12-11 08:00:00 UTC');
 
     $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->assertJsonPath('component', 'tickets/Show')->json('props.ticket');
 
@@ -30,6 +31,7 @@ it('gives the detail of a ticket without conversation (E04-REQ-22)', function ()
         'dueAt' => '2026-12-12',
         'team' => ['id' => $data['teams']['Support']->id, 'name' => 'Support'],
         'assignee' => ['id' => $data['users']['agent']->id, 'name' => 'Hery R.'],
+        'overdue' => false,
         'description' => 'Détail',
         'customer' => ['id' => $customer->id, 'name' => 'Boutique Analakely'],
         'requester' => ['id' => $data['users']['supervisor']->id, 'name' => 'Sophie Superviseur'],
@@ -105,4 +107,36 @@ it('gives a ticket without conversation no linked message and no conversation id
 
     expect($props['linkedMessages'])->toBe([])
         ->and($props['ticket']['conversationId'])->toBeNull();
+});
+
+it('sends the edit rights from the policy, by permission and perimeter (E04-REQ-44)', function (string $role, bool $update, bool $changeStatus) {
+    $data = ticketPerimeter();
+    $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->create();
+    $this->actingAs($data['users'][$role]);
+
+    $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
+
+    expect($props['can'])->toBe(['update' => $update, 'changeStatus' => $changeStatus])
+        ->and(array_keys($props))->toContain('history', 'linkedMessages', 'ticket');
+})->with([
+    'admin' => ['admin', true, true],
+    'supervisor' => ['supervisor', true, true],
+    'agent' => ['agent', true, true],
+    'intervenant' => ['intervenant', false, true],
+    'observer' => ['observer', false, false],
+]);
+
+it('proposes customers to the edit dialog only to who can edit, on demand (E04-REQ-43)', function () {
+    $data = ticketPerimeter();
+    CustomerFactory::new()->create(['name' => 'Boutique Analakely']);
+    $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->create();
+
+    $this->actingAs($data['users']['agent']);
+    $withOptions = test()->get(route('tickets.show', $ticket).'?recherche_client=Analakely', [...inertiaHeaders(), 'X-Inertia-Partial-Component' => 'tickets/Show', 'X-Inertia-Partial-Data' => 'customerOptions'])->json('props.customerOptions');
+
+    $this->actingAs($data['users']['observer']);
+    $withoutRight = test()->get(route('tickets.show', $ticket).'?recherche_client=Analakely', [...inertiaHeaders(), 'X-Inertia-Partial-Component' => 'tickets/Show', 'X-Inertia-Partial-Data' => 'customerOptions'])->json('props.customerOptions');
+
+    expect(array_column($withOptions, 'name'))->toBe(['Boutique Analakely'])
+        ->and($withoutRight)->toBe([]);
 });

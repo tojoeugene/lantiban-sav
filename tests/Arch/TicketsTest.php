@@ -3,6 +3,8 @@
 use App\Domain\Realtime\BroadcastRealtimeEvents;
 use App\Domain\Tickets\Events\TicketCreated;
 use App\Domain\Tickets\Events\TicketMessagesAdded;
+use App\Domain\Tickets\Events\TicketStatusChanged;
+use App\Domain\Tickets\Events\TicketUpdated;
 use App\Domain\Tickets\Models\Ticket;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Events\Dispatcher;
@@ -129,4 +131,46 @@ it('writes ticket links through the linker only, never through the relation (R31
     }
 
     expect($offenders)->toBe([]);
+});
+
+it('dispatches TicketUpdated and TicketStatusChanged after commit, with ids and values only, and does not broadcast them (Q53 §6, Q57 §8)', function () {
+    $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
+    $parameters = fn (string $class): array => array_map(
+        fn (ReflectionParameter $parameter): string => $parameter->getName(),
+        (new ReflectionClass($class))->getConstructor()?->getParameters() ?? [],
+    );
+
+    foreach ([TicketUpdated::class, TicketStatusChanged::class] as $event) {
+        expect(class_implements($event))->toContain(ShouldDispatchAfterCommit::class)
+            ->and(array_keys($listened))->not->toContain($event);
+    }
+
+    expect($parameters(TicketUpdated::class))->toBe(['ticketId', 'fields'])
+        ->and($parameters(TicketStatusChanged::class))->toBe(['ticketId', 'from', 'to']);
+});
+
+it('calculates "overdue" only in Ticket::overdue(), never stored nor compared elsewhere (AD-15)', function () {
+    $migrations = [];
+    foreach (glob(dirname(__DIR__, 2).'/database/migrations/*.php') ?: [] as $file) {
+        if (str_contains((string) file_get_contents($file), 'overdue')) {
+            $migrations[] = basename($file);
+        }
+    }
+
+    $comparers = array_keys(array_filter(
+        appSources(),
+        fn (string $source): bool => preg_match('/due_at[\'"]?\s*,\s*[\'"]</', $source) === 1 || preg_match('/due_at\s*</', $source) === 1,
+    ));
+
+    expect($migrations)->toBe([])
+        ->and($comparers)->toBe(['app/Domain/Tickets/Models/Ticket.php']);
+});
+
+it('keeps ticket edits behind permission and perimeter policies, without role names (INV-1)', function () {
+    $policy = (string) file_get_contents(dirname(__DIR__, 2).'/app/Policies/TicketPolicy.php');
+
+    expect($policy)->toContain('Permission::TicketsUpdate')
+        ->and($policy)->toContain('Permission::TicketsChangeStatus')
+        ->and($policy)->toContain('visibleTo(')
+        ->and($policy)->not->toContain('RoleName');
 });

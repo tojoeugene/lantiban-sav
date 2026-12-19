@@ -79,7 +79,7 @@ Ne pas inventer d'autres statuts ou priorités.
 
 Un ticket peut porter une **échéance** facultative. « En retard » n'est pas un statut : c'est un état calculé, vrai quand l'échéance est passée et que le statut n'est ni résolu ni fermé (Q23). L'échéance est passée à partir de 00:00 le lendemain, dans le fuseau d'affichage (R20, Q29).
 
-Toute transition entre les cinq statuts est permise. Passer à « Résolu » renseigne la date de résolution, passer à « Fermé » la date de fermeture ; revenir à « Nouveau », « Ouvert » ou « En attente » efface les deux. Une valeur déjà en place ne change rien et n'entre pas à l'historique (Q52).
+Toute transition entre les cinq statuts est permise. Passer à « Résolu » renseigne la date de résolution, passer à « Fermé » la date de fermeture ; revenir à « Nouveau », « Ouvert » ou « En attente » efface les deux. Une valeur déjà en place ne change rien et n'entre pas à l'historique (Q52). Passer à « Résolu » efface aussi la date de fermeture ; passer à « Fermé » garde la date de résolution, vide si le ticket n'a jamais été résolu (Q57).
 
 ## R16 — Affectation
 Une conversation et un ticket peuvent être affectés à une équipe et à un agent. L'agent affecté doit appartenir à l'équipe choisie. Si cette règle ne peut pas être respectée, l'enregistrement est refusé avec une explication.
