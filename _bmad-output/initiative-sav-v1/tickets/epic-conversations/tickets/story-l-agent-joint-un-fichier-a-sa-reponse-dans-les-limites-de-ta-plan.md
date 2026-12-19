@@ -3,7 +3,7 @@ title: "L'agent joint un fichier à sa réponse, dans les limites de taille et d
 type: feature
 ticket: '5'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '794ceb532f79cafed8b2e425ff1f0d4018860811'
 route: full
 route_source: auto
