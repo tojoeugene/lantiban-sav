@@ -131,6 +131,8 @@ Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchar
 
 Les images JPEG, PNG, WebP et GIF s'affichent en aperçu dans le fil, servies par la même route contrôlée ; les autres fichiers s'affichent en carte avec « Télécharger » (Q42).
 
+Seul un utilisateur qui voit le message (permission et périmètre, R17) télécharge le fichier ou son aperçu ; pour tout autre, comme pour un fichier non récupéré, la réponse est « introuvable ». Le fichier téléchargé porte son nom d'origine nettoyé et n'est jamais interprété par le navigateur ; seul un contenu reconnu comme image JPEG, PNG, WebP ou GIF s'affiche en ligne (Q47).
+
 ## R20 — Dates
 Les dates sont enregistrées en UTC et affichées dans le fuseau horaire configuré pour l'application. La date Telegram d'origine est conservée.
 
@@ -169,7 +171,7 @@ Le numéro de ticket est séquentiel, préfixé et jamais remis à zéro : `<pr�
 ## R29 — Pièces jointes : tailles et types
 - Fichiers reçus : chaque message portant un fichier reçoit une pièce jointe au statut `pending` avec la référence Telegram du fichier (une photo : sa plus grande taille) (Q40) ; téléchargés en arrière-plan à la réception, jusqu'à 20 Mo (limite de téléchargement de la Bot API), puis stockés en privé. Au-delà, le message s'affiche avec la mention « fichier trop volumineux pour être récupéré » et la conversation n'est pas bloquée.
 - Fichiers envoyés par les agents : 20 Mo maximum. Types autorisés : images, PDF, documents bureautiques, audio et vidéo courants (Q10) ; liste exacte, vérifiée sur le contenu du fichier : JPEG, PNG, WebP, GIF, PDF, Word, Excel, PowerPoint, OpenDocument, texte, CSV, MP3, M4A, OGG, MP4 et MOV. Une réponse porte au plus un fichier ; le texte saisi devient sa légende (1 024 caractères au plus) ; les images JPEG, PNG et WebP de 10 Mo au plus partent comme photo, les autres fichiers comme document. Le fichier envoyé est stocké en privé comme un fichier reçu. Une note interne ne porte pas de fichier (Q42).
-- Récupération d'un fichier reçu : 3 tentatives au plus, puis statut `failed` et la mention « Le fichier n'a pas pu être récupéré. », sans bloquer la conversation (Q42).
+- Récupération d'un fichier reçu : 3 tentatives au plus, puis statut `failed` et la mention « Le fichier n'a pas pu être récupéré. », sans bloquer la conversation (Q42). La récupération part dès la réception ; une limitation de Telegram (429) ne compte pas comme une tentative. La limite se règle par `ATTACHMENT_MAX_SIZE_MB` ; un fichier qui la dépasse à l'annonce, à `getFile` ou au téléchargement passe `too_large` sans être stocké. Le type et la taille enregistrés sont ceux du fichier stocké. Aucun fichier n'est supprimé en V1 (Q47).
 
 ## R30 — Désactivation d'un compte
 La désactivation d'un compte ferme immédiatement ses sessions ouvertes et coupe son accès aux canaux temps réel (Q17).

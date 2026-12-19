@@ -1,0 +1,19 @@
+// Taille d'un fichier en français (Q47 §7) : « 512 o », « 220 Ko », « 1,2 Mo ».
+// Nulle quand la taille est inconnue.
+const megabytes = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+
+export function formatFileSize(bytes: number | null): string | null {
+    if (bytes === null) {
+        return null;
+    }
+
+    if (bytes < 1024) {
+        return `${bytes} o`;
+    }
+
+    if (bytes < 1_048_576) {
+        return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    }
+
+    return `${megabytes.format(bytes / 1_048_576)} Mo`;
+}

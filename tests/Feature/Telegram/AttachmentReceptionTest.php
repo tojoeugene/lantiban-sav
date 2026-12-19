@@ -6,8 +6,10 @@ use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Models\TelegramChat;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 const AT_SECRET = 'attachment-secret-0123456789';
 
@@ -17,6 +19,7 @@ function attachmentSend(string $fixture, ?Closure $tweak = null): void
 }
 
 beforeEach(function () {
+    Queue::fake([FetchTelegramAttachment::class]);
     $this->attBot = telegramBotWithSecret(AT_SECRET);
 });
 

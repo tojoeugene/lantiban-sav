@@ -179,6 +179,8 @@ Le nombre de workers doit être réglable par configuration. Éviter de lancer u
 
 **Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Un processus par service suffit pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour).
 
+**Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
+
 ## 8. Environnement VPS
 
 Base recommandée :
@@ -200,7 +202,7 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 - paramètres Reverb.
 - adresse publique de base des webhooks Telegram : `TELEGRAM_WEBHOOK_BASE_URL` (vide : `APP_URL`). Le webhook de chaque bot est `{base}/webhooks/telegram/{id du bot}` ; le secret webhook est propre à chaque bot, chiffré en base (`telegram_bots.webhook_secret`), jamais en configuration (Q37).
 - fuseau horaire de l'application : `APP_TIMEZONE=UTC` pour le stockage et `APP_DISPLAY_TIMEZONE=Indian/Antananarivo` pour l'affichage (R20, Q16).
-- chemin de stockage privé des pièces jointes.
+- chemin de stockage privé des pièces jointes : `ATTACHMENT_STORAGE_PATH` (vide : `storage/app/attachments`, hors du dossier public) (Q47).
 - taille maximale des pièces jointes : `ATTACHMENT_MAX_SIZE_MB=20` (R29).
 - préfixe des numéros de ticket : `TICKET_NUMBER_PREFIX=SAV` (R28).
 
@@ -222,6 +224,7 @@ Ne jamais versionner le fichier `.env` de production.
 - Pièces jointes hors dossier public.
 - Vérification du type et de la taille des fichiers, sur leur contenu.
 - Aperçu en ligne réservé aux images JPEG, PNG, WebP et GIF, par la route contrôlée du téléchargement ; tout autre fichier est servi en téléchargement (Q42).
+- Fichier reçu : type lu dans le contenu, taille vérifiée pendant le téléchargement ; téléchargement en `application/octet-stream` sous le nom d'origine nettoyé, avec `X-Content-Type-Options: nosniff` et `Cache-Control: private, no-store` ; l'adresse de téléchargement de Telegram, qui contient le token, n'est jamais enregistrée, journalisée ni renvoyée au navigateur (Q47).
 - Logs sans tokens ni secrets.
 - Sauvegardes hors du VPS.
 

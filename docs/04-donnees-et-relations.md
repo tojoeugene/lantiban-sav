@@ -178,9 +178,12 @@ Une réponse confirmée par Telegram reçoit `telegram_message_id` et `telegram_
 - mime_type nullable
 - size nullable
 - status : pending, stored, too_large, unsupported, failed (R29)
+- error_message nullable : description du dernier échec de récupération, sans adresse, token, identifiant ni chemin de fichier Telegram ; jamais affichée (Q47)
 - timestamps
 
 Un message reçu de type `photo`, `document`, `video`, `audio`, `voice`, `video_note`, `animation` ou `sticker` a au plus une pièce jointe, créée `pending` avec `telegram_file_id` et, quand Telegram les fournit, `original_name`, `mime_type` et `size` ; d'une photo, seule la plus grande taille est gardée. `storage_path` reste vide jusqu'au téléchargement (Lot 3, R29). Un fichier envoyé par un agent est la pièce jointe de sa réponse, stockée avant l'envoi au statut `stored` ; une réponse porte au plus un fichier et une note aucun (Q42). Un message de type fichier sans identifiant de fichier exploitable est enregistré avec son type mais sans pièce jointe ; pour une photo, on retient la plus grande surface, et à surface égale la dernière taille ; seules les valeurs de type chaîne ou entier sont conservées pour le nom, le type MIME et la taille (Q40).
+
+Au passage à `stored`, `storage_path` reçoit le chemin `{année}/{mois}/{uuid}` sur le disque privé `attachments`, sans nom d'origine ; `mime_type` et `size` sont remplacés par le type lu dans le contenu du fichier stocké et par sa taille réelle. `too_large` et `failed` ne stockent aucun fichier. Le statut `unsupported` n'est attribué par aucun traitement en V1 (Q47).
 
 ### Tickets
 

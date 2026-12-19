@@ -5,6 +5,7 @@ namespace App\Domain\Telegram;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * Seul point d'appel de la Bot API (AD-6). L'adresse d'appel contient le
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Http;
 class TelegramClient
 {
     private const BASE_URL = 'https://api.telegram.org';
+
+    /** Durée maximale d'un téléchargement, en secondes (le job a 80 s). */
+    private const DOWNLOAD_DEADLINE_SECONDS = 55;
 
     /**
      * Types d'updates demandés au webhook et à `getUpdates`, définis une seule
@@ -105,6 +109,100 @@ class TelegramClient
         }
 
         return ['message_id' => $result['message_id'], 'date' => $result['date']];
+    }
+
+    /**
+     * Référence de téléchargement d'un fichier reçu : chemin chez Telegram et,
+     * s'il est connu, taille en octets. Le chemin entre dans l'adresse de
+     * téléchargement (donc avec le token) : il ne sort jamais de ce client.
+     *
+     * @return array{file_path: string, file_size: int|null}
+     *
+     * @throws TelegramApiException
+     */
+    public function getFile(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $fileId): array
+    {
+        $result = $this->call($token, 'getFile', ['file_id' => $fileId]);
+
+        $path = $result['file_path'] ?? null;
+
+        // Le chemin sert à construire une adresse : rien d'autre que des
+        // caractères de chemin, et jamais de remontée de dossier.
+        if (! is_string($path) || preg_match('#^[A-Za-z0-9_./-]+$#', $path) !== 1 || str_contains($path, '..')) {
+            throw new TelegramApiException('getFile', null, 'invalid response');
+        }
+
+        $size = $result['file_size'] ?? null;
+
+        return ['file_path' => $path, 'file_size' => is_int($size) ? $size : null];
+    }
+
+    /**
+     * Télécharge un fichier en flux vers `$target` sans jamais lire plus de
+     * `$maxBytes + 1` octets. Retourne le nombre d'octets lus : au-delà de
+     * `$maxBytes`, le fichier dépasse la limite et la lecture s'est arrêtée.
+     *
+     * @param  resource  $target  flux ouvert en écriture
+     *
+     * @throws TelegramApiException
+     */
+    public function downloadFile(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $filePath, int $maxBytes, $target): int
+    {
+        try {
+            $response = Http::withOptions(['stream' => true])
+                ->timeout(60)
+                ->connectTimeout(5)
+                ->get(self::BASE_URL.'/file/bot'.$token.'/'.$filePath);
+        } catch (Throwable) {
+            // Le message de toute exception de transport (Laravel ou Guzzle) contient
+            // l'adresse, donc le token : aucune n'est conservée.
+            throw new TelegramApiException('downloadFile', null, 'connection failed');
+        }
+
+        if (! $response->successful()) {
+            throw new TelegramApiException('downloadFile', $response->status(), 'download failed');
+        }
+
+        $length = $response->header('Content-Length');
+
+        if (is_numeric($length) && (int) $length > $maxBytes) {
+            // Taille annoncée au-delà de la limite : rien n'est lu.
+            return $maxBytes + 1;
+        }
+
+        $read = 0;
+        // Le délai de Guzzle n'est qu'un délai d'inactivité entre deux lectures : sans
+        // échéance, un flux lent ne finirait jamais.
+        $deadline = now()->addSeconds(self::DOWNLOAD_DEADLINE_SECONDS);
+
+        try {
+            $body = $response->toPsrResponse()->getBody();
+
+            while ($read <= $maxBytes && ! $body->eof()) {
+                if (now()->greaterThan($deadline)) {
+                    throw new TelegramApiException('downloadFile', null, 'timeout');
+                }
+
+                $chunk = $body->read(min(1_048_576, $maxBytes + 1 - $read));
+
+                if ($chunk === '') {
+                    break;
+                }
+
+                if (fwrite($target, $chunk) !== strlen($chunk)) {
+                    // Disque plein : un fichier tronqué ne doit pas être rangé.
+                    throw new TelegramApiException('downloadFile', null, 'write failed');
+                }
+
+                $read += strlen($chunk);
+            }
+        } catch (TelegramApiException $e) {
+            throw $e;
+        } catch (Throwable) {
+            throw new TelegramApiException('downloadFile', null, 'connection failed');
+        }
+
+        return $read;
     }
 
     /**

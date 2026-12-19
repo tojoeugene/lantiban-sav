@@ -4,11 +4,16 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Telegram\Enums\UpdateStatus;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramUpdate;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 
 const LOG_SECRET = 'log-safety-secret-0123456789';
+
+beforeEach(function () {
+    Queue::fake([FetchTelegramAttachment::class]);
+});
 
 /**
  * Tout ce qui a été journalisé : message, contexte et exceptions en texte.
@@ -67,7 +72,7 @@ it('logs nothing sensitive when processing fails three times', function () {
     Conversation::created(fn () => throw new RuntimeException('boom'));
 
     for ($run = 0; $run < 6; $run++) {
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
+        runQueueWorkerOnce('telegram-inbound');
         $this->travel(1)->minutes();
     }
 
@@ -112,7 +117,7 @@ it('logs no group or member content when a group update fails three times', func
     postTelegramUpdate($bot, telegramUpdate('group_text_revendeurs'), LOG_SECRET)->assertOk();
 
     for ($run = 0; $run < 6; $run++) {
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
+        runQueueWorkerOnce('telegram-inbound');
         $this->travel(1)->minutes();
     }
 
@@ -148,7 +153,7 @@ it('logs no caption or file reference when a file update fails three times', fun
     Conversation::created(fn () => throw new RuntimeException('boom'));
 
     for ($run = 0; $run < 3; $run++) {
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
+        runQueueWorkerOnce('telegram-inbound');
         $this->travel(1)->minutes();
     }
 

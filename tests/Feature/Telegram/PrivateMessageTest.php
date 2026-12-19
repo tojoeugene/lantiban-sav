@@ -13,13 +13,19 @@ use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Telegram\Models\TelegramUpdate;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 const PM_SECRET = 'private-message-secret-0123456789';
+
+beforeEach(function () {
+    Queue::fake([FetchTelegramAttachment::class]);
+});
 
 function sendUpdate(TelegramBot $bot, string $fixture): void
 {

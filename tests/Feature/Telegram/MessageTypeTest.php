@@ -5,10 +5,13 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
+use App\Jobs\Telegram\FetchTelegramAttachment;
+use Illuminate\Support\Facades\Queue;
 
 const MT_SECRET = 'message-type-secret-0123456789';
 
 beforeEach(function () {
+    Queue::fake([FetchTelegramAttachment::class]);
     $this->typeBot = telegramBotWithSecret(MT_SECRET);
 });
 

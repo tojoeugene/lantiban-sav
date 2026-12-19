@@ -3,16 +3,24 @@
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
+use App\Domain\Messages\Enums\MessageType;
+use App\Domain\Messages\Models\Attachment;
+use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use App\Jobs\Telegram\SendPendingMessages;
+use Database\Factories\AttachmentFactory;
 use Database\Factories\ConversationFactory;
 use Database\Factories\TelegramChatFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -167,14 +175,31 @@ function receiveTelegramUpdate(TelegramBot $bot, string $fixture, ?Closure $twea
 }
 
 /**
- * Fait tourner le vrai worker 3 fois (file `database`), en avançant l'horloge
- * au-delà du délai entre deux tentatives.
+ * Fait tourner une fois le vrai worker (file `database`) sur une file. Un
+ * `Queue::fake([…])` partiel a remplacé le gestionnaire de files : le worker
+ * lirait la fausse file, vide. On remet donc le vrai gestionnaire ; les jobs
+ * non simulés y avaient déjà été poussés.
  */
-function runWorkerThreeTimes(): void
+function runQueueWorkerOnce(string $queue): void
+{
+    if (Queue::isFake()) {
+        Queue::clearResolvedInstance('queue');
+        app()->forgetInstance('queue');
+        app()->forgetInstance('queue.worker');
+    }
+
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => $queue, '--once' => true]);
+}
+
+/**
+ * Fait tourner le vrai worker 3 fois (file `database`), en avançant l'horloge
+ * au-delà du délai entre deux tentatives (60 s au plus pour les fichiers).
+ */
+function runWorkerThreeTimes(string $queue = 'telegram-inbound'): void
 {
     for ($run = 0; $run < 3; $run++) {
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-inbound', '--once' => true]);
-        test()->travel(1)->minutes();
+        runQueueWorkerOnce($queue);
+        test()->travel(2)->minutes();
     }
 }
 
@@ -345,3 +370,77 @@ function putPriority(Conversation $conversation, mixed $value): TestResponse
 {
     return test()->put(route('conversations.priority.update', $conversation), ['priority' => $value]);
 }
+
+/**
+ * Simule le téléchargement des fichiers (`https://api.telegram.org/file/…`)
+ * depuis `tests/Fixtures/files/`. Une chaîne sert ce fichier en 200, un entier
+ * est un code d'erreur ; la dernière réponse se répète. Une adresse hors
+ * `/file/` n'est pas simulée (`fakeTelegram` s'en charge).
+ *
+ * @param  list<string|int>  $responses
+ */
+function fakeTelegramFile(array $responses): void
+{
+    $queue = array_values($responses);
+
+    Http::fake(function (Request $request) use (&$queue) {
+        if (! str_starts_with($request->url(), 'https://api.telegram.org/file/')) {
+            return null;
+        }
+
+        $next = count($queue) > 1 ? array_shift($queue) : $queue[0];
+
+        return is_int($next)
+            ? Http::response('error', $next)
+            : Http::response((string) file_get_contents(base_path("tests/Fixtures/files/{$next}")), 200);
+    });
+}
+
+/**
+ * Message entrant de la conversation avec une pièce jointe `stored` dont les
+ * octets (`tests/Fixtures/files/{fixture}`) sont sur le disque `attachments`
+ * (le faux disque du test). Le type enregistré vient du contenu, comme en
+ * production.
+ *
+ * @param  array<string, mixed>  $attributes  attributs de la pièce jointe, prioritaires
+ */
+function storedAttachment(Conversation $conversation, string $fixture, array $attributes = []): Attachment
+{
+    $bytes = (string) file_get_contents(base_path("tests/Fixtures/files/{$fixture}"));
+    $path = $attributes['storage_path'] ?? '2026/12/'.Str::uuid();
+    $message = Message::factory()->for($conversation)->ofType(MessageType::Document, null)->create();
+
+    Storage::disk('attachments')->put($path, $bytes);
+
+    return AttachmentFactory::new()->stored($path)->create([
+        'message_id' => $message->id,
+        'original_name' => $fixture,
+        'mime_type' => (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes) ?: 'application/octet-stream',
+        'size' => strlen($bytes),
+        ...$attributes,
+    ]);
+}
+
+/**
+ * Exécute une fois le job de récupération d'une pièce jointe, avec les
+ * interactions de file simulées : `assertReleased(n)` dit l'attente demandée.
+ */
+function runFetchJob(int $attachmentId): FetchTelegramAttachment
+{
+    $job = (new FetchTelegramAttachment($attachmentId))->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+
+    return $job;
+}
+
+/**
+ * Comptes qui téléchargent un fichier stocké de S-open (200) et ceux qui
+ * reçoivent 404, selon R17 et Q47 §6 : l'intervenant n'a aucun accès avant le Lot 4.
+ */
+dataset('attachment roles', [
+    'admin' => ['admin', 200],
+    'supervisor' => ['supervisor', 200],
+    'agent' => ['agent', 200],
+    'observer' => ['observer', 200],
+    'intervenant' => ['intervenant', 404],
+]);

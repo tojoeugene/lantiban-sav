@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters\Conversations;
 
+use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Enums\SendFailure;
@@ -22,7 +23,7 @@ class MessagePresenter
      *     content: string|null, notice: string|null,
      *     sendStatus: string|null, sendError: string|null, quotable: bool,
      *     replyTo: array{author: string, excerpt: string}|null,
-     *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null}>
+     *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null, previewable: bool, notice: string|null}>
      * }
      */
     public function present(Message $message): array
@@ -54,6 +55,8 @@ class MessagePresenter
                     'name' => $attachment->original_name,
                     'mimeType' => $attachment->mime_type,
                     'size' => $attachment->size,
+                    'previewable' => $attachment->isPreviewable(),
+                    'notice' => $this->attachmentNotice($attachment),
                 ])
                 ->all()),
         ];
@@ -83,6 +86,21 @@ class MessagePresenter
         }
 
         return ($message->send_failure ?? SendFailure::Uncertain)->notice($message->error_message);
+    }
+
+    /**
+     * Texte français d'une pièce jointe non disponible (Q47 §7), nul si le fichier
+     * est stocké. Jamais le message d'erreur technique.
+     */
+    private function attachmentNotice(Attachment $attachment): ?string
+    {
+        return match ($attachment->status) {
+            AttachmentStatus::Stored => null,
+            AttachmentStatus::Pending => 'Récupération du fichier…',
+            AttachmentStatus::TooLarge => 'Fichier trop volumineux pour être récupéré (limite '.Attachment::maxSizeMb().' Mo).',
+            AttachmentStatus::Failed => "Le fichier n'a pas pu être récupéré.",
+            AttachmentStatus::Unsupported => 'Fichier non pris en charge. À consulter dans Telegram.',
+        };
     }
 
     /**

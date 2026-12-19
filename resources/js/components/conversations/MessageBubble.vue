@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Check, CircleAlert, Clock, Lock, Paperclip, Reply } from '@lucide/vue';
+import { Check, CircleAlert, Clock, Lock, Reply } from '@lucide/vue';
 import { computed } from 'vue';
+import AttachmentCard from '@/components/conversations/AttachmentCard.vue';
 import { Button } from '@/components/ui/button';
 import { INTERNAL_NOTE_LABEL } from '@/lib/composer';
 import { formatFull, formatTime } from '@/lib/dates';
@@ -8,14 +9,14 @@ import { sendStatusView } from '@/lib/sendStatus';
 import { cn } from '@/lib/utils';
 import type { ThreadMessage } from '@/types';
 import {
-    AttachmentStatus,
-    AttachmentStatusLabels,
     MessageDirection,
+    MessageTypeLabels,
     SendStatus,
 } from '@/types/enums.generated';
 
 // Un message du fil : entrant à gauche, réponse à droite, note interne au
-// centre en jaune (DESIGN.md). Les fichiers ne se téléchargent pas encore.
+// centre en jaune (DESIGN.md). Les fichiers reçus s'affichent
+// avant la légende et se téléchargent (Q47).
 // Une réponse montre son statut d'envoi ; en échec, « Réessayer » et le motif.
 const props = defineProps<{
     message: ThreadMessage;
@@ -156,6 +157,13 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
             </p>
         </div>
 
+        <AttachmentCard
+            v-for="attachment in message.attachments"
+            :key="attachment.id"
+            :attachment="attachment"
+            :type-label="MessageTypeLabels[message.type]"
+        />
+
         <p
             v-if="message.content"
             class="break-words whitespace-pre-wrap"
@@ -177,30 +185,5 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
         >
             {{ message.sendError }}
         </p>
-
-        <div
-            v-for="attachment in message.attachments"
-            :key="attachment.id"
-            class="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
-            data-test="attachment-card"
-        >
-            <Paperclip
-                class="size-4 shrink-0 text-muted-foreground"
-                :stroke-width="1.75"
-                aria-hidden="true"
-            />
-            <span class="min-w-0">
-                <span class="block truncate font-medium">
-                    {{ attachment.name ?? 'Fichier' }}
-                </span>
-                <span class="block text-xs text-muted-foreground">
-                    {{
-                        attachment.status === AttachmentStatus.Pending
-                            ? 'Récupération du fichier…'
-                            : AttachmentStatusLabels[attachment.status]
-                    }}
-                </span>
-            </span>
-        </div>
     </div>
 </template>

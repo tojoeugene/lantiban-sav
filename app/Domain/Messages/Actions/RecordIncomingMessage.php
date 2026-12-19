@@ -13,7 +13,9 @@ use App\Domain\Messages\TelegramContent;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramParticipant;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Enregistre un message entrant dans la conversation de sa discussion
@@ -75,14 +77,18 @@ class RecordIncomingMessage
             ->where('telegram_message_id', $telegramMessageId)
             ->firstOrFail();
 
-        // Référence du fichier seulement : rien n'est téléchargé (Q40 §3).
+        // Référence du fichier seulement : la récupération est un job lancé après la
+        // validation de la transaction, la réception n'appelle jamais Telegram (AD-9, Q47 §1).
         $file = TelegramContent::file($message, $type);
+        $fetchId = null;
 
         if ($file !== null) {
-            Attachment::query()->forceCreate($file + [
+            $attachment = Attachment::query()->forceCreate($file + [
                 'message_id' => $stored->id,
                 'status' => AttachmentStatus::Pending,
             ]);
+
+            $fetchId = $attachment->id;
         }
 
         // Une seule instruction SQL : compteur, réouverture (R25) et date du
@@ -98,6 +104,17 @@ class RecordIncomingMessage
         ]);
 
         MessageReceived::dispatch($stored->id, $conversation->id);
+
+        if ($fetchId !== null) {
+            // Après la validation et après `MessageReceived` : une file indisponible ne
+            // doit ni faire échouer la réception ni l'empêcher. La pièce jointe reste
+            // `pending` ; `sav:fetch-pending-attachments` la remet en file (Q47 §1).
+            // Bloc, pas flèche : le job est mis en file à la destruction du `PendingDispatch`,
+            // qui doit se produire dans le `rescue`.
+            DB::afterCommit(static fn () => rescue(static function () use ($fetchId): void {
+                FetchTelegramAttachment::dispatch($fetchId);
+            }, report: true));
+        }
 
         return $stored;
     }

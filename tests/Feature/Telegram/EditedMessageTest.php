@@ -12,9 +12,11 @@ use App\Domain\Telegram\Models\TelegramChat;
 use App\Domain\Telegram\Models\TelegramChatMember;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Telegram\Models\TelegramUpdate;
+use App\Jobs\Telegram\FetchTelegramAttachment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 const ED_SECRET = 'edited-message-secret-0123456789';
 
@@ -24,6 +26,7 @@ function editedSend(string $fixture, ?Closure $tweak = null): void
 }
 
 beforeEach(function () {
+    Queue::fake([FetchTelegramAttachment::class]);
     $this->editBot = telegramBotWithSecret(ED_SECRET);
 });
 
@@ -405,4 +408,12 @@ it('never calls Telegram while editing messages', function () {
     editedSend('private_photo_caption_edited');
 
     Http::assertNothingSent();
+});
+
+it('queues the fetch of a file carried by an edit whose original is unknown', function () {
+    editedSend('private_photo_caption_edited');
+
+    $attachment = Message::query()->sole()->attachments()->sole();
+    Queue::assertPushed(FetchTelegramAttachment::class, 1);
+    Queue::assertPushedOn('default', FetchTelegramAttachment::class, fn (FetchTelegramAttachment $job): bool => $job->attachmentId === $attachment->id);
 });

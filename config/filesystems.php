@@ -47,6 +47,17 @@ return [
             'report' => false,
         ],
 
+        // Fichiers reçus de Telegram (Q47) : disque privé, hors du dossier public,
+        // jamais servi directement ; seules les routes de pièces jointes y lisent.
+        'attachments' => [
+            'driver' => 'local',
+            'root' => env('ATTACHMENT_STORAGE_PATH') ?: storage_path('app/attachments'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
