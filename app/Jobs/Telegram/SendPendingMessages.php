@@ -25,6 +25,9 @@ use Throwable;
  * `$tries = 0`. Un `release` ne fait rien sur la file `sync` des tests, alors
  * qu'un nouvel envoi différé s'y exécuterait sans fin.
  *
+ * Le verrou (90 s) et le délai du job (80 s) couvrent l'envoi d'un fichier, pour lequel
+ * Telegram dispose de 60 s : le verrou ne doit pas expirer avant la fin du job.
+ *
  * Un worker tué en plein envoi laisse la réponse `pending` avec sa date de
  * tentative : le job qui revient la passe en échec « incertain » au lieu de la
  * renvoyer (R10, Q27).
@@ -42,8 +45,8 @@ class SendPendingMessages implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** @var list<int> */
     public array $backoff = [5, 30, 120];
 
-    /** Inférieur au `retry_after` de Redis (90 s). */
-    public int $timeout = 30;
+    /** Inférieur au `retry_after` de Redis (90 s) ; supérieur aux 60 s d'attente de Telegram pour un fichier (Q48 §5). */
+    public int $timeout = 80;
 
     /** Durée du verrou d'unicité, en secondes. */
     public int $uniqueFor = 600;
@@ -80,7 +83,7 @@ class SendPendingMessages implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public function handle(SendNextReply $send): void
     {
-        $lock = Cache::lock(self::lockKey($this->chatId), 60);
+        $lock = Cache::lock(self::lockKey($this->chatId), 90);
 
         if (! $lock->get()) {
             // Un autre job du même chat envoie : on repasse juste après.

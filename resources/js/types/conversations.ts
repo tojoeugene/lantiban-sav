@@ -99,9 +99,16 @@ export type ThreadMessage = {
     notice: string | null;
     sendStatus: SendStatus | null;
     sendError: string | null;
+    retryable: boolean;
     quotable: boolean;
     replyTo: { author: string; excerpt: string } | null;
     attachments: MessageAttachment[];
+};
+
+// Limites du fichier joint à une réponse, envoyées avec le fil (Q48 §2, §3).
+export type AttachmentRules = {
+    maxSizeMb: number;
+    accept: string;
 };
 
 export type ConversationThreadData = {

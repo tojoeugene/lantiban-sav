@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    composerAllowsAttachment,
     composerCopy,
     composerModes,
     INTERNAL_NOTE_LABEL,
@@ -83,5 +84,12 @@ describe('nextComposerMode', () => {
         expect(nextComposerMode([...both], 'reply', 'a')).toBeNull();
         expect(nextComposerMode(['note'], 'reply', 'ArrowRight')).toBeNull();
         expect(nextComposerMode([], 'reply', 'Home')).toBeNull();
+    });
+});
+
+describe('composerAllowsAttachment', () => {
+    it('offers a file on a reply only, never on an internal note', () => {
+        expect(composerAllowsAttachment('reply')).toBe(true);
+        expect(composerAllowsAttachment('note')).toBe(false);
     });
 });

@@ -259,3 +259,20 @@ it('never logs the note text', function () {
     $logged = collect($logs)->map(fn ($log): string => $log->message.json_encode($log->context))->implode("\n");
     expect($logged)->not->toContain('4417');
 });
+
+it('refuses a note that carries a file, whatever the field, and stores nothing', function (array $files) {
+    Queue::fake();
+    Http::fake();
+    $data = conversationPerimeter();
+    $this->actingAs($data['users']['agent']);
+
+    storeNote($data['conversations']['S-open'], ['content' => 'Note', ...$files])
+        ->assertSessionHasErrors(['file' => 'Une note ne peut pas porter de fichier.']);
+
+    expect(Message::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+    Http::assertNothingSent();
+})->with([
+    'file' => [fn () => ['file' => uploadedFixture('facture.pdf')]],
+    'another field' => [fn () => ['piece' => uploadedFixture('facture.pdf')]],
+]);

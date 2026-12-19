@@ -118,7 +118,7 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
                     aria-hidden="true"
                 />
                 {{ statusView.label }}
-                <template v-if="failed && canReply">
+                <template v-if="failed && canReply && message.retryable">
                     ·
                     <button
                         type="button"

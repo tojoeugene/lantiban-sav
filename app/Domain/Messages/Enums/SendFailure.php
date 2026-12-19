@@ -11,6 +11,7 @@ enum SendFailure: string
 {
     case BotBlocked = 'bot_blocked';
     case ChatNotFound = 'chat_not_found';
+    case FileMissing = 'file_missing';
     case Refused = 'refused';
     case Uncertain = 'uncertain';
     case Unreachable = 'unreachable';
@@ -23,6 +24,7 @@ enum SendFailure: string
         return match ($this) {
             self::BotBlocked => 'Le bot ne peut plus écrire dans cette discussion.',
             self::ChatNotFound => 'Discussion introuvable sur Telegram.',
+            self::FileMissing => 'Le fichier joint est introuvable. Joignez-le à une nouvelle réponse.',
             self::Refused => "Telegram a refusé l'envoi : ".($description ?? ''),
             self::Uncertain => 'Envoi incertain : vérifiez dans Telegram avant de réessayer',
             self::Unreachable => 'Telegram ne répond pas. Réessayez plus tard.',

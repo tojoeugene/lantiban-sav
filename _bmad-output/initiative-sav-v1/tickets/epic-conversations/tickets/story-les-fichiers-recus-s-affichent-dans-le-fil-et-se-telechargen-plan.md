@@ -3,7 +3,7 @@ title: "Les fichiers reçus s'affichent dans le fil et se téléchargent seuleme
 type: feature
 ticket: '4'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: dce923bc34e63ff9e78dd9fc9cc97e4c3b525928
 route: full
 route_source: auto

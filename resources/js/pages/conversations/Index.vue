@@ -11,6 +11,7 @@ import ConversationThread from '@/components/conversations/ConversationThread.vu
 import { Button } from '@/components/ui/button';
 import { index, show } from '@/routes/conversations';
 import type {
+    AttachmentRules,
     ConversationDetail,
     ConversationFilterOptions,
     ConversationFilters,
@@ -30,6 +31,7 @@ const props = defineProps<{
     filterOptions: ConversationFilterOptions;
     conversation: ConversationDetail | null;
     thread: ConversationThreadData | null;
+    attachmentRules?: AttachmentRules;
 }>();
 
 // Clés d'URL des filtres (ConversationFilters::KEY_*) : l'URL est partageable.
@@ -270,6 +272,7 @@ watch(
                 ref="threadView"
                 :conversation="conversation"
                 :thread="thread"
+                :attachment-rules="attachmentRules"
                 :context-open="contextOpen"
                 @toggle-context="toggleContext"
             />
