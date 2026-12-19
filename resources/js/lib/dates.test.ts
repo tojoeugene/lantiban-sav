@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     dayKey,
     formatDayLabel,
+    formatDueDate,
     formatFull,
     formatRelative,
     formatTime,
@@ -128,5 +129,20 @@ describe('formatDayLabel', () => {
     it('returns an empty string for an invalid date', () => {
         expect(formatDayLabel('pas une date', TZ, NOW)).toBe('');
         expect(formatDayLabel(DATE, 'Pas/UnFuseau', NOW)).toBe('');
+    });
+});
+
+describe('formatDueDate', () => {
+    it('shows the full date of a day, never shifted by a timezone', () => {
+        expect(formatDueDate('2026-12-12')).toBe('12 déc. 2026');
+        expect(formatDueDate('2026-01-01')).toBe('1 janv. 2026');
+    });
+
+    it('returns an empty string for a missing or invalid date', () => {
+        expect(formatDueDate(null)).toBe('');
+        expect(formatDueDate('')).toBe('');
+        expect(formatDueDate('2026-02-30')).toBe('');
+        expect(formatDueDate('12/12/2026')).toBe('');
+        expect(formatDueDate('2026-12-12T10:00:00Z')).toBe('');
     });
 });

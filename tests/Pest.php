@@ -19,6 +19,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -589,6 +590,65 @@ function authorizeChannel(string $channel): TestResponse
  * « Créer un client ou lier une identité Telegram ».
  */
 dataset('customer manage roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Jeu de données « tickets » de la story 4.2 : équipes Support, Direction et
+ * Logistique ; un compte par rôle (l'administrateur sans équipe ; superviseur,
+ * agent « Hery R. », observateur et intervenant dans Support) ; « Mamy »
+ * (superviseur) et un compte désactivé dans Direction.
+ *
+ * @return array{users: array<string, User>, teams: array<string, Team>}
+ */
+function ticketPerimeter(): array
+{
+    $support = Team::query()->create(['name' => 'Support']);
+    $direction = Team::query()->create(['name' => 'Direction']);
+    $logistique = Team::query()->create(['name' => 'Logistique']);
+
+    $users = [
+        'admin' => User::factory()->admin()->create(['name' => 'Admin Test']),
+        'supervisor' => User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Sophie Superviseur']),
+        'agent' => User::factory()->withRole(RoleName::Agent)->create(['name' => 'Hery R.']),
+        'observer' => User::factory()->withRole(RoleName::Observer)->create(['name' => 'Olivia Observatrice']),
+        'intervenant' => User::factory()->withRole(RoleName::Intervenant)->create(['name' => 'Ivan Intervenant']),
+        'mamy' => User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Mamy']),
+        'inactive' => User::factory()->withRole(RoleName::Agent)->inactive()->create(['name' => 'Ancien Agent']),
+    ];
+
+    foreach (['supervisor', 'agent', 'observer', 'intervenant'] as $name) {
+        $support->members()->attach($users[$name]);
+    }
+    foreach (['mamy', 'inactive'] as $name) {
+        $direction->members()->attach($users[$name]);
+    }
+
+    return [
+        'users' => $users,
+        'teams' => ['Support' => $support, 'Direction' => $direction, 'Logistique' => $logistique],
+    ];
+}
+
+/**
+ * Remet la séquence des numéros de ticket à 1. Une séquence PostgreSQL ignore
+ * l'annulation de la transaction de test : à appeler avant chaque test qui
+ * vérifie un numéro.
+ */
+function resetTicketNumbers(): void
+{
+    DB::select("select setval('ticket_number_seq', 1, false)");
+}
+
+/**
+ * Comptes qui peuvent créer un ticket (302) et ceux qui ne le peuvent pas
+ * (403), selon R17 : permission « Créer un ticket ».
+ */
+dataset('ticket create roles', [
     'admin' => ['admin', 302],
     'supervisor' => ['supervisor', 302],
     'agent' => ['agent', 302],

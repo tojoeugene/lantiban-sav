@@ -208,7 +208,7 @@ Un fichier envoyé par un agent est écrit sur le disque privé avant la transac
 - closed_at nullable : renseigné au passage à « Fermé », effacé au retour à nouveau, ouvert ou en attente (Q52)
 - timestamps
 
-`title` obligatoire, 200 caractères au plus ; `description` 10 000 caractères au plus ; `team_id` obligatoire à la création ; le numéro vient d'une séquence PostgreSQL lue dans la transaction de création, et une création annulée laisse un trou dans la suite (Q51).
+`title` obligatoire, 200 caractères au plus ; `description` 10 000 caractères au plus ; `team_id` obligatoire à la création ; le numéro vient d'une séquence PostgreSQL lue dans la transaction de création, et une création annulée laisse un trou dans la suite (Q51). Une seule séquence (`ticket_number_seq`) sert tous les préfixes ; `ticket_number` garde le préfixe en vigueur à la création ; un ticket créé « Résolu » reçoit `resolved_at`, créé « Fermé » seulement `closed_at` ; `team_id` et `assigned_user_id` ne sont écrits que par le service d'affectation (Q55).
 
 **ticket_messages**
 - id
@@ -248,7 +248,7 @@ Commentaires internes du ticket, jamais envoyés à Telegram (R32). Les mentions
 - assigned_at
 - unassigned_at nullable
 
-Les deux tables d'affectation ont la même structure et sont alimentées par un seul service d'affectation partagé (`app/Domain/Assignments`). Chaque affectation est aussi enregistrée dans `activity_logs` (F18).
+Les deux tables d'affectation ont la même structure et sont alimentées par un seul service d'affectation partagé (`app/Domain/Assignments`). Chaque affectation est aussi enregistrée dans `activity_logs` (F18). La création d'un ticket écrit sa première ligne `ticket_assignments`, même sans responsable (`user_id` vide), avec le créateur dans `assigned_by` (Q55).
 
 ### Tags, mentions et suivi
 
@@ -295,7 +295,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 
 Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à son enregistrement et `message.retried` à sa relance, avec la conversation dans `details`, jamais le texte du message. Aucune ligne n'est modifiée ni supprimée (R21, Q45). Une note donne `message.note_added` (sujet : la note, la conversation dans `details`) ; un changement de statut ou de priorité donne `conversation.closed`, `conversation.reopened` ou `conversation.priority_changed` (sujet : la conversation, `details` = `{"from": …, "to": …}`, valeurs des enums) ; une valeur déjà en place et la réouverture automatique par un message entrant n'écrivent aucune ligne (Q46).
 
-Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50) : sujet la fiche ; `customer.updated` porte les noms des champs modifiés (`{"fields": ["phone"]}`), jamais leurs valeurs, et une modification sans changement n'écrit rien ; un lien porte `{"participant_id": …}` (Q54).
+Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52) ; `ticket.created` n'a pas de détail, `ticket.assigned` porte `{"team_id": …, "user_id": …}` (Q55). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50) : sujet la fiche ; `customer.updated` porte les noms des champs modifiés (`{"fields": ["phone"]}`), jamais leurs valeurs, et une modification sans changement n'écrit rien ; un lien porte `{"participant_id": …}` (Q54).
 
 **canned_responses**
 - id

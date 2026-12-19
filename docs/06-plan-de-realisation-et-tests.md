@@ -170,6 +170,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Un intervenant voit les messages liés à son ticket, change son statut et le commente ; il ne peut pas créer de ticket (Q21).
 - Création refusée sans titre ou sans équipe, ou avec un responsable hors de l'équipe ; ticket créé « Résolu » avec sa date de résolution ; une note interne ne se lie à aucun ticket ; plus de 50 messages refusés ; messages déjà liés ignorés (Q51).
 - Pastilles et « Tickets de cette conversation » limités aux tickets visibles par l'utilisateur (Q51).
+- Création refusée sans rien enregistrer ni consommer de numéro (titre de 201 caractères, priorité inconnue, échéance `2026-02-30`) ; ticket créé « Fermé » avec sa seule date de fermeture ; préfixe changé sans renuméroter (`TST-000003`) ; `ticket.created` puis `ticket.assigned` et une ligne `ticket_assignments` même sans responsable ; « Tickets liés » de la fiche client limités au périmètre (Q55).
 - Toute transition de statut permise ; dates de résolution et de fermeture renseignées puis effacées ; statut déjà en place sans ligne d'historique ; historique affiché dans le ticket (Q52).
 - Commentaire vide ou de plus de 4 096 caractères refusé ; commentaire du demandeur hors de l'équipe du ticket accepté (Q52).
 - Vues Mes tickets, Mes demandes, Mon équipe, Non affectés et Tous, combinées aux filtres, limitées au périmètre ; compteur de navigation des tickets ouverts de l'utilisateur (Q53).

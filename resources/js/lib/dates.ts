@@ -197,3 +197,32 @@ export function formatDayLabel(
         dateStyle: 'full',
     }).format(date);
 }
+
+/**
+ * Échéance d'un ticket (Q23, Q55 §6) : une date sans heure `AAAA-MM-JJ`,
+ * affichée en date complète « 12 déc. 2026 ». Jamais décalée par le fuseau
+ * d'affichage (INV-5) : le jour est lu tel quel, formaté en UTC. Chaîne vide
+ * pour une date absente ou invalide.
+ */
+export function formatDueDate(date: string | null | undefined): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? '');
+
+    if (!match) {
+        return '';
+    }
+
+    const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const value = new Date(Date.UTC(year, month - 1, day));
+
+    // Refuse « 2026-02-30 » : le calendrier le ferait glisser au 2 mars.
+    if (value.getUTCFullYear() !== year || value.getUTCMonth() !== month - 1 || value.getUTCDate() !== day) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(value);
+}

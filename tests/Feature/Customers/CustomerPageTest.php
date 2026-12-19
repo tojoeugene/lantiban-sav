@@ -5,6 +5,7 @@ use App\Domain\Customers\Models\Customer;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use Database\Factories\TelegramChatFactory;
+use Database\Factories\TicketFactory;
 use Illuminate\Support\Carbon;
 
 /**
@@ -94,4 +95,47 @@ it('caps the related conversations at 50, most recent first', function () {
 
     expect($conversations)->toHaveCount(50)
         ->and($conversations[0]['lastMessageAt'])->toBe('2026-02-25T00:00:00Z');
+});
+
+it('lists the tickets of the customer within the perimeter, newest first (E04-REQ-22)', function () {
+    $data = ticketPerimeter();
+    $customer = Customer::factory()->create();
+    $older = TicketFactory::new()->inTeam($data['teams']['Support'])->forCustomer($customer)
+        ->createdAt(Carbon::parse('2026-12-01', 'UTC'))->create();
+    $newer = TicketFactory::new()->inTeam($data['teams']['Support'])->forCustomer($customer)
+        ->assignedTo($data['users']['agent'])->createdAt(Carbon::parse('2026-12-02', 'UTC'))->create();
+    TicketFactory::new()->inTeam($data['teams']['Logistique'])->forCustomer($customer)->create();
+    TicketFactory::new()->inTeam($data['teams']['Support'])->create();
+    $this->actingAs($data['users']['agent']);
+
+    $tickets = inertiaGet(route('customers.show', $customer))->assertOk()->json('props.tickets');
+
+    expect(array_column($tickets, 'id'))->toBe([$newer->id, $older->id])
+        ->and($tickets[0])->toBe([
+            'id' => $newer->id,
+            'number' => $newer->ticket_number,
+            'title' => $newer->title,
+            'status' => 'new',
+            'priority' => 'normal',
+            'dueAt' => null,
+            'team' => ['id' => $data['teams']['Support']->id, 'name' => 'Support'],
+            'assignee' => ['id' => $data['users']['agent']->id, 'name' => 'Hery R.'],
+        ]);
+});
+
+it('shows all the tickets of the customer to the administrator, and caps them at 50', function () {
+    $data = ticketPerimeter();
+    $customer = Customer::factory()->create();
+    TicketFactory::new()->count(52)->inTeam($data['teams']['Logistique'])->forCustomer($customer)->create();
+    $this->actingAs($data['users']['admin']);
+
+    expect(inertiaGet(route('customers.show', $customer))->assertOk()->json('props.tickets'))->toHaveCount(50);
+});
+
+it('gives an empty ticket list to a customer without ticket', function () {
+    $data = ticketPerimeter();
+    $customer = Customer::factory()->create();
+    $this->actingAs($data['users']['agent']);
+
+    expect(inertiaGet(route('customers.show', $customer))->assertOk()->json('props.tickets'))->toBe([]);
 });

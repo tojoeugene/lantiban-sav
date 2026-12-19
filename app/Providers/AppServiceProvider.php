@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Realtime\BroadcastRealtimeEvents;
+use App\Domain\Tickets\Models\Ticket;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             'conversation' => Conversation::class,
             'customer' => Customer::class,
             'message' => Message::class,
+            'ticket' => Ticket::class,
         ]);
     }
 
