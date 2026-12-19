@@ -86,6 +86,9 @@ class ConversationPresenter
             'update' => $user->can('update', $conversation),
             // Lier le participant à une fiche client (F12, R17) : permission seule, pas de périmètre.
             'linkCustomer' => $user->hasPermission(Permission::CustomersManage),
+            // Créer un ticket ou y ajouter des messages (F09, R17) : permission et périmètre de la conversation.
+            'createTicket' => $user->can('createTicket', $conversation),
+            'attachMessages' => $user->can('attachMessages', $conversation),
         ];
 
         return [

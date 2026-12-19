@@ -2,10 +2,12 @@
 
 namespace App\Domain\Tickets\Models;
 
+use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
@@ -18,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Ticket SAV (F09, R28). L'équipe et le responsable ne s'écrivent que par le
@@ -43,6 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read User|null $assignee
  * @property-read Customer|null $customer
  * @property-read User $requester
+ * @property-read Conversation|null $conversation
  */
 #[Fillable(['ticket_number', 'customer_id', 'title', 'description', 'status', 'priority', 'due_at', 'created_by', 'resolved_at', 'closed_at'])]
 #[UseFactory(TicketFactory::class)]
@@ -97,6 +101,25 @@ class Ticket extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<Conversation, $this>
+     */
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
+    }
+
+    /**
+     * Messages liés (R31, Q56) : jamais une note interne, tous de la
+     * conversation du ticket. Les liens s'écrivent par `TicketMessageLinks`.
+     *
+     * @return BelongsToMany<Message, $this>
+     */
+    public function messages(): BelongsToMany
+    {
+        return $this->belongsToMany(Message::class, 'ticket_messages');
     }
 
     /**

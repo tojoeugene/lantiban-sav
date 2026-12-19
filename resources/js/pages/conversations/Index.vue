@@ -19,7 +19,9 @@ import type {
     ConversationPagination,
     ConversationRow,
     ConversationThreadData,
+    ConversationTicketList,
     CustomerOption,
+    TicketTeamOption,
 } from '@/types';
 
 const threadView = ref<InstanceType<typeof ConversationThread> | null>(null);
@@ -36,6 +38,8 @@ const props = defineProps<{
     attachmentRules?: AttachmentRules;
     conversationChannel?: string;
     customerOptions?: CustomerOption[];
+    conversationTickets?: ConversationTicketList;
+    teamOptions?: TicketTeamOption[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -186,6 +190,15 @@ function onKeydown(event: KeyboardEvent): void {
     ) {
         event.preventDefault();
         threadView.value?.focusComposer('note');
+    } else if (event.key === 's' || event.key === 'S') {
+        // Sans effet sans le droit de créer un ticket ou d'y ajouter des messages (Q56 §2).
+        event.preventDefault();
+        threadView.value?.openSelection();
+    } else if (event.key === 't' || event.key === 'T') {
+        event.preventDefault();
+        threadView.value?.createFromSelection();
+    } else if (event.key === 'Escape') {
+        threadView.value?.closeSelection();
     }
 }
 
@@ -282,11 +295,15 @@ watch(
                 :thread="thread"
                 :attachment-rules="attachmentRules"
                 :context-open="contextOpen"
+                :conversation-tickets="conversationTickets"
+                :team-options="teamOptions"
+                :customer-options="customerOptions"
                 @toggle-context="toggleContext"
             />
             <ContextPanel
                 v-if="contextOpen"
                 :conversation="conversation"
+                :conversation-tickets="conversationTickets"
                 :customer-options="customerOptions"
             />
         </template>

@@ -64,7 +64,7 @@ class TicketPresenter
     /**
      * @return array<string, mixed>
      */
-    public function detail(Ticket $ticket): array
+    public function detail(Ticket $ticket, ?int $conversationId = null): array
     {
         return [
             ...$this->row($ticket),
@@ -73,6 +73,8 @@ class TicketPresenter
             'requester' => $this->user($ticket->requester),
             'createdAt' => $ticket->created_at->toIso8601ZuluString(),
             'hasConversation' => $ticket->conversation_id !== null,
+            // Conversation que l'utilisateur voit (permission et périmètre), sinon nul (Q56 §8).
+            'conversationId' => $conversationId,
         ];
     }
 

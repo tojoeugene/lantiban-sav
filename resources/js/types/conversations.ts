@@ -1,3 +1,4 @@
+import type { TicketBadge } from '@/types/tickets';
 import type {
     AttachmentStatus,
     ConversationKind,
@@ -83,6 +84,8 @@ export type ConversationDetail = {
         addNote: boolean;
         update: boolean;
         linkCustomer: boolean;
+        createTicket: boolean;
+        attachMessages: boolean;
     };
 };
 
@@ -110,6 +113,10 @@ export type ThreadMessage = {
     retryable: boolean;
     quotable: boolean;
     replyTo: { author: string; excerpt: string } | null;
+    // Pastilles : tickets visibles liés au message, par numéro (Q56 §6).
+    tickets: TicketBadge[];
+    // Fiches liées à l'auteur d'un message entrant, pour proposer le client (Q56 §4).
+    senderCustomers: NamedRef[];
     attachments: MessageAttachment[];
 };
 

@@ -1,18 +1,28 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { CircleAlert, PanelRight } from '@lucide/vue';
+import { CircleAlert, ListChecks, PanelRight } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import ConversationActions from '@/components/conversations/ConversationActions.vue';
 import MessageBubble from '@/components/conversations/MessageBubble.vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import ReplyComposer from '@/components/conversations/ReplyComposer.vue';
+import SelectionBar from '@/components/conversations/SelectionBar.vue';
 import StatusPill from '@/components/conversations/StatusPill.vue';
+import AddToTicketDialog from '@/components/tickets/AddToTicketDialog.vue';
+import NewTicketDialog from '@/components/tickets/NewTicketDialog.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
 import { failedReplyCount, failureBannerText, showFailureBanner } from '@/lib/sendStatus';
 import type { ComposerMode } from '@/lib/composer';
+import {
+    inThreadOrder,
+    isSelectable,
+    keepPresent,
+    MAX_SELECTION,
+    toggleSelected,
+} from '@/lib/selection';
 import {
     countAnnounceable,
     groupByDay,
@@ -25,7 +35,10 @@ import type {
     AttachmentRules,
     ConversationDetail,
     ConversationThreadData,
+    ConversationTicketList,
+    CustomerOption,
     ThreadMessage,
+    TicketTeamOption,
 } from '@/types';
 import { ConversationKindLabels } from '@/types/enums.generated';
 
@@ -38,6 +51,9 @@ const props = defineProps<{
     thread: ConversationThreadData;
     attachmentRules?: AttachmentRules;
     contextOpen: boolean;
+    conversationTickets?: ConversationTicketList;
+    teamOptions?: TicketTeamOption[];
+    customerOptions?: CustomerOption[];
 }>();
 
 const emit = defineEmits<{
@@ -53,6 +69,91 @@ const retryingId = ref<number | null>(null);
 
 const days = computed(() =>
     groupByDay(props.thread.messages, page.props.app.displayTimezone),
+);
+
+// Mode sélection (Q56 §2) : cocher des messages pour créer un ticket ou les
+// ajouter à un ticket existant. Il se ferme au changement de conversation ;
+// un rechargement du fil (messages précédents, temps réel) garde les cases
+// cochées encore présentes.
+const selecting = ref(false);
+const selected = ref<Set<number>>(new Set());
+const createIds = ref<number[] | null>(null);
+const createOpen = ref(false);
+const attachOpen = ref(false);
+
+const canSelect = computed(
+    () =>
+        props.conversation.can.createTicket ||
+        props.conversation.can.attachMessages,
+);
+const selectedMessages = computed(() =>
+    inThreadOrder(props.thread.messages, selected.value),
+);
+const createMessages = computed(() =>
+    inThreadOrder(props.thread.messages, new Set(createIds.value ?? [])),
+);
+const capReached = computed(() => selected.value.size >= MAX_SELECTION);
+
+function openSelection(): void {
+    if (canSelect.value) {
+        selecting.value = true;
+    }
+}
+
+function closeSelection(): void {
+    selecting.value = false;
+    selected.value = new Set();
+    createOpen.value = false;
+    attachOpen.value = false;
+    createIds.value = null;
+}
+
+function toggleSelection(): void {
+    if (selecting.value) {
+        closeSelection();
+    } else {
+        openSelection();
+    }
+}
+
+function toggleMessage(id: number): void {
+    selected.value = toggleSelected(selected.value, id);
+}
+
+// Ouvre la création avec les messages cochés, ou avec un seul message (action rapide).
+function createFromSelection(): void {
+    if (
+        selecting.value &&
+        selected.value.size > 0 &&
+        props.conversation.can.createTicket
+    ) {
+        createIds.value = selectedMessages.value.map((message) => message.id);
+        createOpen.value = true;
+    }
+}
+
+function createFromMessage(message: ThreadMessage): void {
+    createIds.value = [message.id];
+    createOpen.value = true;
+}
+
+function attachSelection(): void {
+    if (selected.value.size > 0) {
+        attachOpen.value = true;
+    }
+}
+
+function onTicketCreated(): void {
+    closeSelection();
+}
+
+watch(
+    () => props.thread.messages,
+    (messages) => {
+        if (selected.value.size > 0) {
+            selected.value = keepPresent(selected.value, messages);
+        }
+    },
 );
 
 const failedCount = computed(() => failedReplyCount(props.thread.messages));
@@ -73,6 +174,7 @@ watch(
     () => props.conversation.id,
     () => {
         quoted.value = null;
+        closeSelection();
         void nextTick(scrollToBottom);
     },
 );
@@ -188,6 +290,9 @@ function retryReply(message: ThreadMessage): void {
 
 defineExpose({
     focusComposer: (mode?: ComposerMode) => composer.value?.focus(mode),
+    openSelection,
+    closeSelection,
+    createFromSelection,
 });
 
 // « Afficher les messages précédents » : recharge le seul fil avec un bloc de
@@ -268,6 +373,19 @@ function initials(title: string): string {
                         </span>
                     </p>
                 </div>
+                <Button
+                    v-if="canSelect"
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    title="Sélectionner des messages ( S )"
+                    :aria-pressed="selecting"
+                    data-test="toggle-selection"
+                    @click="toggleSelection"
+                >
+                    <ListChecks :stroke-width="1.75" />
+                    Sélectionner des messages
+                </Button>
                 <Button
                     type="button"
                     variant="ghost"
@@ -363,6 +481,13 @@ function initials(title: string): string {
                         :time-zone="page.props.app.displayTimezone"
                         :can-reply="conversation.can.reply"
                         :retrying="retryingId === message.id"
+                        :selecting="selecting"
+                        :selectable="isSelectable(message)"
+                        :selected="selected.has(message.id)"
+                        :select-disabled="capReached && !selected.has(message.id)"
+                        :can-create-ticket="conversation.can.createTicket"
+                        @toggle-select="toggleMessage(message.id)"
+                        @create-ticket="createFromMessage(message)"
                         @retry="retryReply(message)"
                         @quote="quote(message)"
                     />
@@ -381,6 +506,17 @@ function initials(title: string): string {
             </Button>
         </div>
 
+        <SelectionBar
+            v-if="selecting"
+            :count="selected.size"
+            :can-create="conversation.can.createTicket"
+            :can-attach="conversation.can.attachMessages"
+            :ticket-total="conversationTickets?.total ?? 0"
+            @create="createFromSelection"
+            @attach="attachSelection"
+            @cancel="closeSelection"
+        />
+
         <ReplyComposer
             v-if="conversation.can.reply || conversation.can.addNote"
             ref="composer"
@@ -391,6 +527,27 @@ function initials(title: string): string {
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"
+        />
+
+        <NewTicketDialog
+            v-if="conversation.can.createTicket"
+            v-model:open="createOpen"
+            :team-options="teamOptions ?? []"
+            :customer-options="customerOptions"
+            :source="{
+                conversationId: conversation.id,
+                messages: createMessages,
+                teamId: conversation.team?.id ?? null,
+            }"
+            @created="onTicketCreated"
+        />
+        <AddToTicketDialog
+            v-if="conversation.can.attachMessages"
+            v-model:open="attachOpen"
+            :conversation-id="conversation.id"
+            :message-ids="selectedMessages.map((message) => message.id)"
+            :tickets="conversationTickets?.data ?? []"
+            @added="closeSelection"
         />
     </section>
 </template>

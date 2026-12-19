@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters\Conversations;
 
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
@@ -9,6 +10,7 @@ use App\Domain\Messages\Enums\SendFailure;
 use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Tickets\Models\Ticket;
 
 /**
  * Message du fil tel que le frontend le reçoit : un tableau explicite, jamais
@@ -18,15 +20,18 @@ use App\Domain\Messages\Models\Message;
 class MessagePresenter
 {
     /**
+     * @param  list<Ticket>  $tickets  pastilles : tickets visibles liés au message (Q56 §6)
      * @return array{
      *     id: int, direction: string, type: string, author: string, sentAt: string, editedAt: string|null,
      *     content: string|null, notice: string|null,
      *     sendStatus: string|null, sendError: string|null, retryable: bool, quotable: bool,
      *     replyTo: array{author: string, excerpt: string}|null,
+     *     tickets: list<array{id: int, number: string, status: string}>,
+     *     senderCustomers: list<array{id: int, name: string}>,
      *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null, previewable: bool, notice: string|null}>
      * }
      */
-    public function present(Message $message): array
+    public function present(Message $message, array $tickets = []): array
     {
         $content = trim((string) $message->content) !== '' ? $message->content : null;
         $quoted = $message->replyTo;
@@ -50,6 +55,13 @@ class MessagePresenter
                 'author' => $this->author($quoted),
                 'excerpt' => $quoted->preview(),
             ],
+            // Pastilles (Q56 §6) et fiches de l'auteur, pour proposer le client du ticket (Q56 §4).
+            'tickets' => array_map(fn (Ticket $ticket): array => [
+                'id' => $ticket->id,
+                'number' => $ticket->ticket_number,
+                'status' => $ticket->status->value,
+            ], $tickets),
+            'senderCustomers' => $this->senderCustomers($message),
             'attachments' => array_values($message->attachments
                 ->map(fn (Attachment $attachment): array => [
                     'id' => $attachment->id,
@@ -62,6 +74,25 @@ class MessagePresenter
                 ])
                 ->all()),
         ];
+    }
+
+    /**
+     * Fiches liées à l'auteur d'un message entrant, par nom : seulement quand
+     * elles sont chargées (`sender.customers`), jamais lues ici (Q56 §4).
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    private function senderCustomers(Message $message): array
+    {
+        $sender = $message->sender;
+
+        if ($message->direction !== MessageDirection::Incoming || $sender === null || ! $sender->relationLoaded('customers')) {
+            return [];
+        }
+
+        return array_values($sender->customers
+            ->map(fn (Customer $customer): array => ['id' => $customer->id, 'name' => $customer->name])
+            ->all());
     }
 
     /**

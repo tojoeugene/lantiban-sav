@@ -2,18 +2,25 @@
 import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import LinkCustomerDialog from '@/components/customers/LinkCustomerDialog.vue';
+import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { contextCustomerState } from '@/lib/customers';
 import { show as showCustomer } from '@/routes/customers';
 import { show as showParticipant } from '@/routes/participants';
-import type { ConversationDetail, CustomerOption } from '@/types';
+import { show as showTicket } from '@/routes/tickets';
+import type {
+    ConversationDetail,
+    ConversationTicketList,
+    CustomerOption,
+} from '@/types';
 
 // Panneau de contexte : l'interlocuteur d'une conversation privée et ses
 // fiches clients, le bot, le sujet et les membres présents d'un groupe
-// (Q44 §4, Q54 §6). Les tickets arrivent avec leur propre story.
+// (Q44 §4, Q54 §6), puis les tickets visibles de la conversation (Q56 §7).
 const props = defineProps<{
     conversation: ConversationDetail;
     customerOptions?: CustomerOption[];
+    conversationTickets?: ConversationTicketList;
 }>();
 
 const linkOpen = ref(false);
@@ -160,5 +167,30 @@ const customerState = computed(() =>
             </ul>
             <p v-else class="text-muted-foreground">Aucun membre connu.</p>
         </template>
+
+        <h3
+            class="mt-5 mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
+            data-test="panel-tickets-title"
+        >
+            Tickets de cette conversation ({{ conversationTickets?.total ?? 0 }})
+        </h3>
+        <ul
+            v-if="conversationTickets && conversationTickets.data.length > 0"
+            class="flex flex-col gap-2"
+            data-test="panel-tickets"
+        >
+            <li v-for="ticket in conversationTickets.data" :key="ticket.id">
+                <Link :href="showTicket(ticket.id)" class="flex flex-col gap-0.5 hover:underline">
+                    <span class="flex items-center gap-2">
+                        <span class="font-mono text-xs">{{ ticket.number }}</span>
+                        <TicketStatusBadge :status="ticket.status" />
+                    </span>
+                    <span class="truncate text-primary">{{ ticket.title }}</span>
+                </Link>
+            </li>
+        </ul>
+        <p v-else class="text-muted-foreground" data-test="panel-no-ticket">
+            Aucun ticket.
+        </p>
     </aside>
 </template>

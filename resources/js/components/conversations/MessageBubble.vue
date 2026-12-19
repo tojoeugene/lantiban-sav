@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Check, CircleAlert, Clock, Lock, Reply } from '@lucide/vue';
+import { Check, CircleAlert, Clock, Lock, Reply, Ticket } from '@lucide/vue';
 import { computed } from 'vue';
 import AttachmentCard from '@/components/conversations/AttachmentCard.vue';
+import TicketChip from '@/components/tickets/TicketChip.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { INTERNAL_NOTE_LABEL } from '@/lib/composer';
 import { formatFull, formatTime } from '@/lib/dates';
 import { sendStatusView } from '@/lib/sendStatus';
@@ -23,11 +25,20 @@ const props = defineProps<{
     timeZone: string;
     canReply?: boolean;
     retrying?: boolean;
+    // Mode sélection (Q56 §2) : case à cocher sur un message entrant ou une réponse.
+    selecting?: boolean;
+    selected?: boolean;
+    selectable?: boolean;
+    selectDisabled?: boolean;
+    // Action rapide « Créer un ticket à partir de ce message » (Q56 §3).
+    canCreateTicket?: boolean;
 }>();
 
 const emit = defineEmits<{
     retry: [];
     quote: [];
+    'toggle-select': [];
+    'create-ticket': [];
 }>();
 
 const statusView = computed(() =>
@@ -43,6 +54,7 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
         :class="
             cn(
                 'flex flex-col gap-1 border px-3 py-2',
+                selected && 'outline-2 outline-offset-1 outline-primary',
                 message.direction === MessageDirection.Incoming &&
                     'max-w-[70%] self-start rounded-xl rounded-tl-sm border-bubble-in-border bg-bubble-in',
                 message.direction === MessageDirection.Outgoing &&
@@ -55,6 +67,19 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
         data-test="message"
         :data-message-id="message.id"
     >
+        <div
+            v-if="selecting && selectable"
+            class="flex items-center gap-2 text-xs"
+        >
+            <Checkbox
+                :model-value="selected"
+                :disabled="selectDisabled"
+                aria-label="Sélectionner ce message"
+                data-test="select-message"
+                @update:model-value="emit('toggle-select')"
+            />
+        </div>
+
         <span
             v-if="message.direction === MessageDirection.Internal"
             class="flex items-center gap-1.5 text-xs font-semibold"
@@ -144,6 +169,19 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
             >
                 <Reply :stroke-width="1.75" />
             </Button>
+            <Button
+                v-if="canCreateTicket && !selecting && message.direction !== MessageDirection.Internal"
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                :class="cn('size-6 opacity-60 hover:opacity-100 focus-visible:opacity-100', !(canReply && message.quotable) && 'ml-auto')"
+                aria-label="Créer un ticket à partir de ce message"
+                title="Créer un ticket à partir de ce message"
+                data-test="quick-create-ticket"
+                @click="emit('create-ticket')"
+            >
+                <Ticket :stroke-width="1.75" />
+            </Button>
         </span>
 
         <div
@@ -185,5 +223,16 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
         >
             {{ message.sendError }}
         </p>
+        <div
+            v-if="message.tickets.length > 0"
+            class="flex flex-wrap gap-1"
+            data-test="ticket-chips"
+        >
+            <TicketChip
+                v-for="ticket in message.tickets"
+                :key="ticket.id"
+                :ticket="ticket"
+            />
+        </div>
     </div>
 </template>

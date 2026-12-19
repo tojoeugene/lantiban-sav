@@ -6,10 +6,12 @@ use App\Domain\Customers\Queries\SearchCustomers;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
-use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Actions\CreateTicket;
 use App\Domain\Tickets\Models\Ticket;
+use App\Domain\Tickets\Queries\LinkedMessages;
 use App\Domain\Tickets\Queries\ListTickets;
+use App\Domain\Tickets\Queries\TicketTeamOptions;
+use App\Http\Presenters\Conversations\MessagePresenter;
 use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Tickets\StoreTicketRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -25,9 +27,12 @@ use Inertia\Response;
  */
 class TicketController extends Controller
 {
-    public function __construct(private readonly TicketPresenter $presenter) {}
+    public function __construct(
+        private readonly TicketPresenter $presenter,
+        private readonly MessagePresenter $messages,
+    ) {}
 
-    public function index(Request $request, ListTickets $list, SearchCustomers $search): Response
+    public function index(Request $request, ListTickets $list, SearchCustomers $search, TicketTeamOptions $teamOptions): Response
     {
         $user = $this->user($request);
         $perimeter = Perimeter::for($user);
@@ -50,7 +55,7 @@ class TicketController extends Controller
             'tickets' => fn (): array => $this->presenter->page($page ??= $list->handle($user, $perimeter)),
             'can' => ['create' => $canCreate],
             // Équipes et membres du dialogue « Nouveau ticket » : lus seulement pour qui peut créer.
-            'teamOptions' => fn (): array => $canCreate ? $this->teamOptions($user) : [],
+            'teamOptions' => fn (): array => $canCreate ? $this->presenter->teamOptions($teamOptions->handle(), $perimeter->teamIds()) : [],
             // Fiches proposées par le champ Client (Q55 §2) : lues à la demande.
             'customerOptions' => Inertia::optional(fn (): array => $canCreate
                 ? $search->handle($request->query('recherche_client'))
@@ -58,17 +63,26 @@ class TicketController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $ticket): Response
+    public function show(Request $request, LinkedMessages $linked, string $ticket): Response
     {
         $user = $this->user($request);
+        $perimeter = Perimeter::for($user);
 
         $found = Ticket::query()
-            ->visibleTo($user, Perimeter::for($user))
-            ->with(['team:id,name', 'assignee:id,name', 'customer:id,name', 'requester:id,name'])
+            ->visibleTo($user, $perimeter)
+            ->with(['team:id,name', 'assignee:id,name', 'customer:id,name', 'requester:id,name', 'conversation'])
             ->findOrFail($ticket);
 
+        // « Voir dans la conversation » seulement à qui voit la conversation (Q56 §8).
+        $conversationId = $found->conversation !== null && $user->can('view', $found->conversation)
+            ? $found->conversation->id
+            : null;
+
         return Inertia::render('tickets/Show', [
-            'ticket' => $this->presenter->detail($found),
+            'ticket' => $this->presenter->detail($found, $conversationId),
+            'linkedMessages' => array_values($linked->handle($user, $perimeter, $found)
+                ->map(fn ($message): array => $this->messages->present($message))
+                ->all()),
         ]);
     }
 
@@ -85,20 +99,6 @@ class TicketController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Ticket {$ticket->ticket_number} créé."]);
 
         return to_route('tickets.show', $ticket);
-    }
-
-    /**
-     * @return list<array{id: int, name: string, mine: bool, members: list<array{id: int, name: string}>}>
-     */
-    private function teamOptions(User $user): array
-    {
-        $teams = Team::query()
-            ->with(['activeMembers' => fn ($members) => $members->orderBy('users.name')->orderBy('users.id')])
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
-
-        return $this->presenter->teamOptions($teams, Perimeter::for($user)->teamIds());
     }
 
     private function user(Request $request): User

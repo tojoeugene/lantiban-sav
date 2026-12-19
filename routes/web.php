@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ConversationStateController;
+use App\Http\Controllers\ConversationTicketController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerIdentityController;
 use App\Http\Controllers\DashboardController;
@@ -75,6 +76,20 @@ Route::middleware('auth')->group(function () {
             Route::put('/conversations/{conversation}/priorite', [ConversationStateController::class, 'updatePriority'])
                 ->where('conversation', '[0-9]{1,18}')
                 ->name('conversations.priority.update');
+        });
+
+        // Tickets depuis la conversation (F09, R31, Q56) : permission
+        // `tickets.create` ou `tickets.attach_messages` (403), puis périmètre de
+        // la conversation et du ticket (404), puis la saisie (422).
+        Route::middleware('can:tickets.create')->group(function () {
+            Route::post('/conversations/{conversation}/tickets', [ConversationTicketController::class, 'store'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.tickets.store');
+        });
+        Route::middleware('can:tickets.attach_messages')->group(function () {
+            Route::post('/conversations/{conversation}/tickets/{ticket}/messages', [ConversationTicketController::class, 'attachMessages'])
+                ->where(['conversation' => '[0-9]{1,18}', 'ticket' => '[0-9]{1,18}'])
+                ->name('conversations.tickets.messages.store');
         });
     });
 

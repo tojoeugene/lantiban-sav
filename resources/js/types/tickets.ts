@@ -26,6 +26,8 @@ export type TicketDetail = TicketRow & {
     requester: NamedRef | null;
     createdAt: string;
     hasConversation: boolean;
+    // Conversation que l'utilisateur voit ; nul sinon (Q56 §8).
+    conversationId: number | null;
 };
 
 export type TicketTeamOption = {
@@ -38,4 +40,24 @@ export type TicketTeamOption = {
 
 export type TicketsCan = {
     create: boolean;
+};
+
+// Pastille d'un message du fil : un ticket visible lié au message (Q56 §6).
+export type TicketBadge = {
+    id: number;
+    number: string;
+    status: TicketStatus;
+};
+
+// « Tickets de cette conversation » : le nombre visible et les 50 plus récents (Q56 §7).
+export type ConversationTicket = {
+    id: number;
+    number: string;
+    title: string;
+    status: TicketStatus;
+};
+
+export type ConversationTicketList = {
+    total: number;
+    data: ConversationTicket[];
 };
