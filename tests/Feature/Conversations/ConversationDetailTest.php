@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Telegram\Models\TelegramBot;
@@ -268,11 +269,11 @@ it('does not touch the updated_at of a conversation when it is marked read', fun
 it('describes a private participant and no members', function () {
     $data = conversationPerimeter();
     $this->actingAs($data['users']['agent']);
-    [$conversation] = privateConversation($data, ['first_name' => 'Andry', 'last_name' => 'Rakoto', 'username' => 'andry', 'telegram_user_id' => 5550001]);
+    [$conversation, $person] = privateConversation($data, ['first_name' => 'Andry', 'last_name' => 'Rakoto', 'username' => 'andry', 'telegram_user_id' => 5550001]);
 
     $props = detailProps($conversation);
 
-    expect($props['conversation']['participant'])->toBe(['name' => 'Andry Rakoto', 'username' => 'andry', 'telegramId' => 5550001])
+    expect($props['conversation']['participant'])->toBe(['id' => $person->id, 'name' => 'Andry Rakoto', 'username' => 'andry', 'telegramId' => 5550001, 'customers' => []])
         ->and($props['conversation']['members'])->toBeNull()
         ->and($props['conversation']['kind'])->toBe('private')
         ->and($props['conversation']['bot'])->toBe(['name' => 'Lantiban SAV', 'username' => 'LantibanSAV_bot']);
@@ -319,11 +320,11 @@ it('makes the observer read-only and lets the agent and the administrator act', 
     $admin = detailProps($conversation)['conversation'];
 
     expect($observer['readOnly'])->toBeTrue()
-        ->and($observer['can'])->toBe(['reply' => false, 'addNote' => false, 'update' => false])
+        ->and($observer['can'])->toBe(['reply' => false, 'addNote' => false, 'update' => false, 'linkCustomer' => false])
         ->and($agent['readOnly'])->toBeFalse()
-        ->and($agent['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true])
+        ->and($agent['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true])
         ->and($admin['readOnly'])->toBeFalse()
-        ->and($admin['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true]);
+        ->and($admin['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true]);
 });
 
 it('returns both the list and the detail on the same page component', function () {
@@ -353,4 +354,37 @@ it('sends the edit date of an edited message in ISO 8601 UTC', function () {
 
     expect($message['sentAt'])->toBe('2026-01-01T10:00:00Z')
         ->and($message['editedAt'])->toBe('2026-01-01T10:05:00Z');
+});
+
+it('lists the customers linked to the private participant by name, with the right to link them (E04-REQ-12)', function () {
+    $data = conversationPerimeter();
+    [$conversation, $person] = privateConversation($data);
+    $zebre = Customer::factory()->create(['name' => 'Zèbre']);
+    $analakely = Customer::factory()->create(['name' => 'Boutique Analakely']);
+    $this->actingAs($data['users']['agent']);
+
+    $before = detailProps($conversation)['conversation'];
+    $person->customers()->attach([$zebre->id, $analakely->id]);
+    $after = detailProps($conversation)['conversation'];
+    $this->actingAs($data['users']['observer']);
+    $observer = detailProps($conversation)['conversation'];
+
+    expect($before['participant']['customers'])->toBe([])
+        ->and($after['participant']['customers'])->toBe([['id' => $analakely->id, 'name' => 'Boutique Analakely'], ['id' => $zebre->id, 'name' => 'Zèbre']])
+        ->and($before['can']['linkCustomer'])->toBeTrue()
+        ->and($observer['can']['linkCustomer'])->toBeFalse();
+});
+
+it('gives each group member an id for the participant page and no customers block (E04-REQ-12)', function () {
+    $data = conversationPerimeter();
+    $this->actingAs($data['users']['agent']);
+    $bot = TelegramBot::factory()->create(['default_team_id' => $data['teams']['Support']->id]);
+    $chat = TelegramChatFactory::new()->group('Revendeurs')->create(['telegram_bot_id' => $bot->id]);
+    $conversation = Conversation::factory()->forChat($chat)->inTeam($data['teams']['Support'])->create();
+    $person = TelegramParticipantFactory::new()->create(['first_name' => 'Zo', 'last_name' => null]);
+    TelegramChatMemberFactory::new()->create(['telegram_chat_id' => $chat->id, 'telegram_participant_id' => $person->id]);
+
+    $members = detailProps($conversation)['conversation']['members'];
+
+    expect($members)->toBe([['id' => $person->id, 'name' => 'Zo', 'username' => null]]);
 });

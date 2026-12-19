@@ -8,6 +8,7 @@ use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Enums\ChatType;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Conversation d'une discussion Telegram (une par discussion privée, une par
@@ -126,6 +128,24 @@ class Conversation extends Model
         $query->where(fn (Builder $q) => $q
             ->whereIn('conversations.team_id', $perimeter->teamIds())
             ->orWhere('conversations.assigned_user_id', $user->id));
+    }
+
+    /**
+     * Conversations où l'une de ces identités a écrit un message entrant
+     * (Q50 §5, Q54 §4). Ne dit rien de la visibilité : à chaîner avec `visibleTo`.
+     *
+     * @param  Builder<Conversation>  $query
+     * @param  list<int>  $participantIds
+     */
+    #[Scope]
+    protected function writtenBy(Builder $query, array $participantIds): void
+    {
+        $query->whereExists(fn ($messages) => $messages
+            ->select(DB::raw(1))
+            ->from('messages')
+            ->whereColumn('messages.conversation_id', 'conversations.id')
+            ->where('messages.direction', MessageDirection::Incoming->value)
+            ->whereIn('messages.sender_participant_id', $participantIds));
     }
 
     /**

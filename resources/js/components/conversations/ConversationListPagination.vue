@@ -4,16 +4,20 @@ import { Button } from '@/components/ui/button';
 import type { ConversationPagination } from '@/types';
 
 // Pas de défilement infini : « Page X sur Y » et deux liens (EXPERIENCE.md).
-defineProps<{
-    pagination: ConversationPagination;
-}>();
+withDefaults(
+    defineProps<{
+        pagination: ConversationPagination;
+        label?: string;
+    }>(),
+    { label: 'Pagination des conversations' },
+);
 </script>
 
 <template>
     <nav
         v-if="pagination.lastPage > 1"
         class="flex items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground"
-        aria-label="Pagination des conversations"
+        :aria-label="label"
     >
         <Button
             v-if="pagination.prevUrl"

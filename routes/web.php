@@ -11,8 +11,11 @@ use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ConversationStateController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerIdentityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ReplyController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -71,6 +74,32 @@ Route::middleware('auth')->group(function () {
             Route::put('/conversations/{conversation}/priorite', [ConversationStateController::class, 'updatePriority'])
                 ->where('conversation', '[0-9]{1,18}')
                 ->name('conversations.priority.update');
+        });
+    });
+
+    // Clients et participants (F12, R17) : visibles de tout utilisateur connecté
+    // (`customers.view`) ; créer, modifier, lier et délier demandent
+    // `customers.manage` (403 avant toute validation). Jamais un nom de rôle (INV-1).
+    Route::middleware('can:customers.view')->group(function () {
+        Route::get('/clients', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/clients/{customer}', [CustomerController::class, 'show'])
+            ->where('customer', '[0-9]{1,18}')
+            ->name('customers.show');
+        Route::get('/participants/{participant}', [ParticipantController::class, 'show'])
+            ->where('participant', '[0-9]{1,18}')
+            ->name('participants.show');
+
+        Route::middleware('can:customers.manage')->group(function () {
+            Route::post('/clients', [CustomerController::class, 'store'])->name('customers.store');
+            Route::put('/clients/{customer}', [CustomerController::class, 'update'])
+                ->where('customer', '[0-9]{1,18}')
+                ->name('customers.update');
+            Route::post('/clients/{customer}/identites', [CustomerIdentityController::class, 'store'])
+                ->where('customer', '[0-9]{1,18}')
+                ->name('customers.identities.store');
+            Route::delete('/clients/{customer}/identites/{participant}', [CustomerIdentityController::class, 'destroy'])
+                ->where(['customer' => '[0-9]{1,18}', 'participant' => '[0-9]{1,18}'])
+                ->name('customers.identities.destroy');
         });
     });
 

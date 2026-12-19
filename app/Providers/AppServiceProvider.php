@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Models\Message;
@@ -47,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Relation::enforceMorphMap([
             'conversation' => Conversation::class,
+            'customer' => Customer::class,
             'message' => Message::class,
         ]);
     }

@@ -4,10 +4,12 @@ namespace App\Http\Presenters\Conversations;
 
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Conversations\Queries\ConversationFilters;
+use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Models\TelegramChatMember;
 use App\Domain\Telegram\Models\TelegramParticipant;
+use App\Http\Presenters\Customers\CustomerPresenter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -17,6 +19,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class ConversationPresenter
 {
+    public function __construct(private readonly CustomerPresenter $customers) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -80,6 +84,8 @@ class ConversationPresenter
             'reply' => $user->can('reply', $conversation),
             'addNote' => $user->can('addNote', $conversation),
             'update' => $user->can('update', $conversation),
+            // Lier le participant à une fiche client (F12, R17) : permission seule, pas de périmètre.
+            'linkCustomer' => $user->hasPermission(Permission::CustomersManage),
         ];
 
         return [
@@ -110,16 +116,21 @@ class ConversationPresenter
     }
 
     /**
-     * @return array{name: string, username: string|null, telegramId: int}
+     * `id` : la fiche participant (F12) ; nul si la discussion n'a pas de
+     * participant enregistré. `customers` : fiches liées, triées par nom.
+     *
+     * @return array{id: int|null, name: string, username: string|null, telegramId: int, customers: list<array{id: int, name: string}>}
      */
     private function participant(Conversation $conversation): array
     {
         $participant = $conversation->chat->participant;
 
         return [
+            'id' => $participant?->id,
             'name' => $conversation->displayName(),
             'username' => $participant?->username,
             'telegramId' => $participant === null ? $conversation->chat->telegram_chat_id : $participant->telegram_user_id,
+            'customers' => $participant === null ? [] : $this->customers->linkedCustomers($participant),
         ];
     }
 

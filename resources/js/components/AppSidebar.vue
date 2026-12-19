@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Bot, LayoutDashboard, MessagesSquare, Users } from '@lucide/vue';
+import { BookUser, Bot, LayoutDashboard, MessagesSquare, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
 import { index as conversationsIndex } from '@/routes/conversations';
+import { index as customersIndex } from '@/routes/customers';
 import { index as adminBots } from '@/routes/admin/bots';
 import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
@@ -30,6 +31,14 @@ const items = computed<NavItem[]>(() => [
         icon: MessagesSquare,
         permission: Permission.ConversationsView,
         count: page.props.navigation.openConversations,
+        matchChildren: true,
+    },
+    {
+        // Fiches visibles de tout utilisateur connecté (Q04) ; /participants/{id} en dépend.
+        title: 'Clients',
+        href: customersIndex(),
+        icon: BookUser,
+        permission: Permission.CustomersView,
         matchChildren: true,
     },
 ]);

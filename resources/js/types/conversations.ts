@@ -51,9 +51,12 @@ export type ConversationFilterOptions = {
 };
 
 export type ConversationParticipant = {
+    // Fiche participant (F12) ; nul sans participant enregistré.
+    id: number | null;
     name: string;
     username: string | null;
     telegramId: number;
+    customers: NamedRef[];
 };
 
 export type ConversationMember = {
@@ -75,7 +78,12 @@ export type ConversationDetail = {
     participant: ConversationParticipant | null;
     members: ConversationMember[] | null;
     readOnly: boolean;
-    can: { reply: boolean; addNote: boolean; update: boolean };
+    can: {
+        reply: boolean;
+        addNote: boolean;
+        update: boolean;
+        linkCustomer: boolean;
+    };
 };
 
 export type MessageAttachment = {

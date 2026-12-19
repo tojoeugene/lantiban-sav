@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.19 — 19 décembre 2026 (Q50 à Q53 issues du découpage du Lot 4, à confirmer)
+> Version : 1.20 — 19 décembre 2026 (Q54 issue du plan de la story 4.1, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 4 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, puis Q54 (fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique), relevée au plan de la story 4.1, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 4 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -90,6 +90,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q51 | Création d'un ticket et messages liés : champs, sélection, ajout, pastilles | Lot 4 (F09, R28, R31) | Importante |
 | Q52 | Modification, statut, échéance, commentaires et historique d'un ticket | Lot 4 (F09, F10, F18, R15, R32) | Importante |
 | Q53 | Listes de tickets, vue de l'intervenant et temps réel des tickets | Lots 4 et 5 (F10, R17, Q21, Q49) | Importante |
+| Q54 | Fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique | Lot 4 (F12, F18, Q50) | Secondaire |
 
 ---
 
@@ -907,3 +908,27 @@ Relevées le 19 décembre 2026 pendant le découpage de l'epic « Tickets et cli
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q53), dans docs/01 (F10), docs/02 (R17), docs/03 §4.1 et §4.3, docs/05 §6 et docs/06 §1 et §2, et suivie par les stories 4.6 et 4.7. Elle reste à confirmer.
+
+## Questions issues de la story 4.1
+
+Relevées le 19 décembre 2026 pendant le plan de la story « Les fiches clients relient une ou plusieurs identités Telegram et sont visibles par tous » (`_bmad-output/initiative-sav-v1/tickets/epic-tickets-et-clients/`). En attendant la décision, la story suit la recommandation.
+
+### Q54 — Fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique
+
+**Constat :** Q50 fixe les champs, la liaison, la liste et le contenu des fiches, sans fixer les messages de confirmation, l'état vide d'une liste filtrée, l'ordre à nom égal, ce que propose le dialogue « Lier à un client » avant toute saisie et combien de fiches il montre, le nom proposé pour une fiche créée depuis ce dialogue, l'ordre et le nombre des conversations listées sur une fiche, l'ordre des groupes connus et la marque d'un groupe quitté, ce que porte l'historique d'une modification (Q50 §7 ne fixe que le sujet et l'identité), ni le sort d'une modification sans changement, de deux liaisons identiques simultanées ou d'un lien déjà retiré.
+
+**Recommandation :**
+1. Textes : après une création « Client créé. », après une modification « Client enregistré. », après une liaison « Identité liée. », après « Délier » « Identité déliée. ». « Délier » agit sans confirmation (le lien se recrée). Liste vide : « Aucun client enregistré. » ; filtre sans résultat : « Aucun client ne correspond à ce nom. » avec « Effacer le filtre ».
+2. Liste : tri par nom sans tenir compte de la casse, puis par ordre de création ; filtre conservé dans l'URL (`?nom=`) ; une page au-delà de la dernière renvoie à la dernière (comme Q53 §3). E-mail de 255 caractères au plus ; espaces de début et de fin retirés ; un champ facultatif laissé vide est enregistré vide.
+3. Dialogue « Lier à un client » : un champ « Rechercher un client » et au plus 20 fiches triées par nom, les 20 premières avant toute saisie ; « Lier » enregistre le lien ; « Créer un client » ouvre le formulaire de fiche, nom pré-rempli avec le texte cherché, sinon avec le nom affiché du participant. Un refus (lien en double) s'affiche dans le dialogue.
+4. Fiche client et fiche participant : conversations liées triées par dernier message, les plus récentes d'abord, 50 au plus, chacune avec son nom affiché, son type (Privé, Groupe), son équipe et son statut, et un lien vers la conversation. Sans conversation : « Aucune conversation dans votre périmètre. » ; sans la permission de voir les conversations : « Votre rôle n'a pas accès aux conversations. » (maquette).
+5. Fiche participant : groupes connus = chats de groupe (groupe ou supergroupe) où il a une ligne de membre, triés par titre (à défaut « Groupe » et l'identifiant Telegram, Q43) ; un groupe quitté ou dont il a été exclu porte la mention « Parti ». Fiches clients liées triées par nom ; sans fiche : « Non lié ».
+6. Panneau de contexte : le participant d'une conversation privée et chaque membre d'un groupe mènent à leur fiche participant ; une fois une fiche liée, « Lier à un client » quitte le panneau (une autre fiche se lie depuis la fiche participant) ; sans fiche ni permission de lier : « Aucun client lié. ».
+7. Historique : `customer.created` sans détail ; `customer.updated` porte les noms des champs modifiés (`{"fields": ["phone"]}`), jamais leurs valeurs ; une modification sans changement n'écrit rien ; `customer.identity_linked` et `customer.identity_unlinked` portent `{"participant_id": …}`. « Créer un client » depuis le dialogue écrit `customer.created` puis `customer.identity_linked` dans la même transaction.
+8. Deux liaisons simultanées de la même identité à la même fiche n'enregistrent qu'un lien ; l'autre reçoit « Cette identité est déjà liée à ce client. ». Délier un lien déjà retiré, ou viser une fiche ou un participant absent : « introuvable » (404).
+9. Un index sur `messages (sender_participant_id, conversation_id)` sert les conversations liées d'une fiche.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q54), dans docs/01 (F12), docs/03 §3.2 et §5, docs/04 (`customer_identities`, `activity_logs`) et docs/06 §2, et suivie par la story 4.1. Elle reste à confirmer.

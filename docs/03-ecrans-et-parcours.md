@@ -65,7 +65,7 @@ Afficher :
 - Action pour fermer ou rouvrir la conversation et changer sa priorité (R25).
 - Action pour sélectionner des messages, puis « Créer un ticket » ou « Ajouter à un ticket existant » de cette conversation (Q18).
 - Sous chaque message lié à un ticket, une pastille par ticket (numéro et statut) ; un message peut en porter plusieurs (Q19).
-- Panneau de contexte : participant ou membres du groupe, client lié, tickets de cette conversation, historique.
+- Panneau de contexte : participant ou membres du groupe, client lié, tickets de cette conversation, historique. Le participant et chaque membre mènent à leur fiche participant ; « Lier à un client » n'apparaît que sans fiche liée, sinon « Aucun client lié. » sans permission de lier (Q54).
 - Tags internes.
 
 Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents. Un sujet dont le nom est inconnu s'affiche « Sujet n° » et son identifiant de sujet (Q36, Q43).
@@ -146,7 +146,7 @@ Afficher :
 
 Ne pas supposer qu'un participant Telegram correspond automatiquement à un client identifié.
 
-Nom obligatoire ; e-mail, téléphone et notes facultatifs. La liste `/clients` est triée par nom, 50 par page, avec un filtre « Nom ». « Lier à un client » (panneau de contexte d'une conversation privée ou fiche participant) cherche une fiche par son nom ou en crée une ; « Délier » retire un lien depuis la fiche client. Les conversations liées sont celles où une identité liée a écrit. Aucune fiche n'est supprimée en V1 (Q50).
+Nom obligatoire ; e-mail, téléphone et notes facultatifs. La liste `/clients` est triée par nom, 50 par page, avec un filtre « Nom ». « Lier à un client » (panneau de contexte d'une conversation privée ou fiche participant) cherche une fiche par son nom ou en crée une ; « Délier » retire un lien depuis la fiche client. Les conversations liées sont celles où une identité liée a écrit. Aucune fiche n'est supprimée en V1 (Q50). Liste triée par nom sans tenir compte de la casse, filtre `?nom=` dans l'URL, « Aucun client enregistré. » ou « Aucun client ne correspond à ce nom. » ; le dialogue « Lier à un client » montre au plus 20 fiches triées par nom et « Créer un client » pré-remplit le nom ; conversations liées triées par dernier message, 50 au plus, « Aucune conversation dans votre périmètre. » ou « Votre rôle n'a pas accès aux conversations. » ; textes « Client créé. », « Client enregistré. », « Identité liée. », « Identité déliée. » (Q54).
 
 ### 5.2 Participant Telegram
 Afficher :
@@ -156,7 +156,7 @@ Afficher :
 - Nom d'utilisateur si disponible.
 - Groupes connus dans lesquels il est intervenu.
 - Conversations associées.
-- Fiches clients liées (Q50).
+- Fiches clients liées (Q50) ; sans fiche : « Non lié ». Groupes connus triés par titre, un groupe quitté marqué « Parti » (Q54).
 
 ## 6. Équipes et utilisateurs
 L'administrateur peut :
