@@ -11,7 +11,9 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Telegram\Models\TelegramParticipant;
+use App\Domain\Tickets\Queries\CustomerTickets;
 use App\Http\Presenters\Customers\CustomerPresenter;
+use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Customers\CustomerListRequest;
 use App\Http\Requests\Customers\CustomerRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,7 +30,10 @@ use Inertia\Response;
  */
 class CustomerController extends Controller
 {
-    public function __construct(private readonly CustomerPresenter $presenter) {}
+    public function __construct(
+        private readonly CustomerPresenter $presenter,
+        private readonly TicketPresenter $tickets,
+    ) {}
 
     public function index(CustomerListRequest $request, ListCustomers $list): Response
     {
@@ -51,7 +56,7 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function show(Request $request, RelatedConversations $related, Customer $customer): Response
+    public function show(Request $request, RelatedConversations $related, CustomerTickets $customerTickets, Customer $customer): Response
     {
         $user = $this->user($request);
         $identities = $this->presenter->identities($customer);
@@ -66,6 +71,8 @@ class CustomerController extends Controller
             'customer' => $this->presenter->customer($customer),
             'identities' => $identities,
             'conversations' => $this->presenter->conversations($conversations),
+            // Tickets du périmètre dont la fiche est le client (Q55 §8).
+            'tickets' => $this->tickets->rows($customerTickets->handle($user, Perimeter::for($user), $customer)),
             'can' => ['manage' => $user->hasPermission(Permission::CustomersManage)],
         ]);
     }

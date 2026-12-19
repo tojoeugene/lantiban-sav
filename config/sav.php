@@ -27,4 +27,14 @@ return [
         'max_size_mb' => max(1, (int) env('ATTACHMENT_MAX_SIZE_MB', 20)),
     ],
 
+    /*
+     * Préfixe des numéros de ticket (Q13, R28) : « SAV-000124 ». Vide : SAV.
+     * Changer le préfixe ne renumérote aucun ticket (Q55 §4). 1 à 16 majuscules
+     * ou chiffres (la colonne ticket_number tient 32 caractères) ; tout autre
+     * réglage retombe sur SAV.
+     */
+    'ticket_number_prefix' => preg_match('/^[A-Z0-9]{1,16}$/', trim((string) env('TICKET_NUMBER_PREFIX', ''))) === 1
+        ? trim((string) env('TICKET_NUMBER_PREFIX', ''))
+        : 'SAV',
+
 ];

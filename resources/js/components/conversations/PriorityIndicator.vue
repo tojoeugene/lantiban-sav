@@ -2,12 +2,16 @@
 import {
     ConversationPriority,
     ConversationPriorityLabels,
+    type TicketPriority,
 } from '@/types/enums.generated';
 
 // Indicateur de priorité (DESIGN.md) : urgente = triangle plein, haute = carré
 // plein, normale = texte seul, basse = carré vide. Toujours avec son libellé.
+// Les priorités de ticket ont les mêmes valeurs (R15, R25) : l'appelant donne
+// alors leur libellé par `label`.
 defineProps<{
-    priority: ConversationPriority;
+    priority: ConversationPriority | TicketPriority;
+    label?: string;
 }>();
 </script>
 
@@ -43,6 +47,6 @@ defineProps<{
             class="size-2 border border-muted-foreground"
             data-shape="square-outline"
         />
-        {{ ConversationPriorityLabels[priority] }}
+        {{ label ?? ConversationPriorityLabels[priority] }}
     </span>
 </template>

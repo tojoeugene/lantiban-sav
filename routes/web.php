@@ -17,6 +17,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ReplyController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -100,6 +101,20 @@ Route::middleware('auth')->group(function () {
             Route::delete('/clients/{customer}/identites/{participant}', [CustomerIdentityController::class, 'destroy'])
                 ->where(['customer' => '[0-9]{1,18}', 'participant' => '[0-9]{1,18}'])
                 ->name('customers.identities.destroy');
+        });
+    });
+
+    // Tickets (F09, F10, R17) : permission `tickets.view` (403) ; créer demande
+    // `tickets.create` (403 avant toute validation). Tout accès à un ticket passe
+    // par `Ticket::visibleTo` : inconnu ou hors périmètre, 404 (INV-1).
+    Route::middleware('can:tickets.view')->group(function () {
+        Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+        Route::get('/tickets/{ticket}', [TicketController::class, 'show'])
+            ->where('ticket', '[0-9]{1,18}')
+            ->name('tickets.show');
+
+        Route::middleware('can:tickets.create')->group(function () {
+            Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
         });
     });
 

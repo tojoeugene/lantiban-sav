@@ -72,6 +72,8 @@ function link(customer: CustomerOption): void {
     form.post(store(customer.id).url, {
         preserveScroll: true,
         onSuccess: () => emit('update:open', false),
+        // Une erreur de validation recharge la page sans les fiches proposées.
+        onError: loadOptions,
         onFinish: () => {
             linkingId.value = null;
         },

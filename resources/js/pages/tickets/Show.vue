@@ -1,0 +1,141 @@
+<script setup lang="ts">
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
+import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
+import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
+import { show as showCustomer } from '@/routes/customers';
+import { index } from '@/routes/tickets';
+import type { TicketDetail } from '@/types';
+import { TicketPriorityLabels } from '@/types/enums.generated';
+
+defineProps<{
+    ticket: TicketDetail;
+}>();
+
+const page = usePage();
+</script>
+
+<template>
+    <Head :title="ticket.number" />
+
+    <div class="flex-1 overflow-y-auto px-6 pt-5 pb-8">
+        <p class="mb-2">
+            <Link :href="index()" class="text-primary hover:underline">
+                ← Tickets
+            </Link>
+        </p>
+
+        <header class="mb-4">
+            <span class="font-mono text-muted-foreground" data-test="ticket-number">
+                {{ ticket.number }}
+            </span>
+            <h1
+                class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
+                data-test="ticket-title"
+            >
+                {{ ticket.title }}
+            </h1>
+        </header>
+
+        <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+            <div class="flex flex-col gap-4">
+                <section class="rounded-lg border bg-card" aria-labelledby="description">
+                    <h2
+                        id="description"
+                        class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                    >
+                        Description
+                    </h2>
+                    <p
+                        v-if="ticket.description"
+                        class="px-4 py-3 whitespace-pre-wrap"
+                        data-test="ticket-description"
+                    >
+                        {{ ticket.description }}
+                    </p>
+                    <p
+                        v-else
+                        class="px-4 py-3 text-muted-foreground"
+                        data-test="ticket-description"
+                    >
+                        Aucune description.
+                    </p>
+                </section>
+
+                <section class="rounded-lg border bg-card" aria-labelledby="conversation">
+                    <h2
+                        id="conversation"
+                        class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                    >
+                        Conversation
+                    </h2>
+                    <p
+                        v-if="!ticket.hasConversation"
+                        class="px-4 py-3 text-muted-foreground"
+                        data-test="ticket-no-conversation"
+                    >
+                        Ticket sans conversation
+                    </p>
+                </section>
+            </div>
+
+            <section class="rounded-lg border bg-card" aria-labelledby="details">
+                <h2
+                    id="details"
+                    class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                >
+                    Détails
+                </h2>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 px-4 py-3">
+                    <dt class="text-muted-foreground">Statut</dt>
+                    <dd><TicketStatusBadge :status="ticket.status" /></dd>
+                    <dt class="text-muted-foreground">Priorité</dt>
+                    <dd>
+                        <PriorityIndicator
+                            :priority="ticket.priority"
+                            :label="TicketPriorityLabels[ticket.priority]"
+                        />
+                    </dd>
+                    <dt class="text-muted-foreground">Équipe</dt>
+                    <dd data-test="ticket-team">{{ ticket.team?.name ?? '—' }}</dd>
+                    <dt class="text-muted-foreground">Responsable</dt>
+                    <dd data-test="ticket-assignee">
+                        <template v-if="ticket.assignee">
+                            {{ ticket.assignee.name }}
+                        </template>
+                        <span v-else class="text-muted-foreground">Non affecté</span>
+                    </dd>
+                    <dt class="text-muted-foreground">Échéance</dt>
+                    <dd data-test="ticket-due">
+                        {{ formatDueDate(ticket.dueAt) || '—' }}
+                    </dd>
+                    <dt class="text-muted-foreground">Client</dt>
+                    <dd data-test="ticket-customer">
+                        <Link
+                            v-if="ticket.customer"
+                            :href="showCustomer(ticket.customer.id)"
+                            class="text-primary hover:underline"
+                        >
+                            {{ ticket.customer.name }}
+                        </Link>
+                        <template v-else>—</template>
+                    </dd>
+                    <dt class="text-muted-foreground">Demandeur</dt>
+                    <dd data-test="ticket-requester">
+                        {{ ticket.requester?.name ?? '—' }}
+                    </dd>
+                    <dt class="text-muted-foreground">Créé</dt>
+                    <dd>
+                        <time
+                            :datetime="ticket.createdAt"
+                            :title="formatFull(ticket.createdAt, page.props.app.displayTimezone)"
+                            data-test="ticket-created"
+                        >
+                            {{ formatRelative(ticket.createdAt, page.props.app.displayTimezone) }}
+                        </time>
+                    </dd>
+                </dl>
+            </section>
+        </div>
+    </div>
+</template>

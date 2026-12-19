@@ -22,4 +22,14 @@ class Team extends Model
     {
         return $this->belongsToMany(User::class, 'team_members')->withTimestamps();
     }
+
+    /**
+     * Membres dont le compte est actif : les seuls qui peuvent être responsables (R16).
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function activeMembers(): BelongsToMany
+    {
+        return $this->members()->where('users.is_active', true);
+    }
 }

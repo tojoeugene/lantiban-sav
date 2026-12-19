@@ -3,7 +3,7 @@ title: "Les fiches clients relient une ou plusieurs identités Telegram et sont 
 type: feature
 ticket: '1'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: 'be7e4fd244b04154929fdac2abe54f58d9e4da42'
 route: full
 route_source: auto

@@ -256,3 +256,37 @@ export const RealtimeEvent = {
 } as const;
 
 export type RealtimeEvent = (typeof RealtimeEvent)[keyof typeof RealtimeEvent];
+
+export const TicketStatus = {
+    New: 'new',
+    Open: 'open',
+    Pending: 'pending',
+    Resolved: 'resolved',
+    Closed: 'closed',
+} as const;
+
+export type TicketStatus = (typeof TicketStatus)[keyof typeof TicketStatus];
+
+export const TicketStatusLabels: Record<TicketStatus, string> = {
+    'new': 'Nouveau',
+    'open': 'Ouvert',
+    'pending': 'En attente',
+    'resolved': 'Résolu',
+    'closed': 'Fermé',
+};
+
+export const TicketPriority = {
+    Low: 'low',
+    Normal: 'normal',
+    High: 'high',
+    Urgent: 'urgent',
+} as const;
+
+export type TicketPriority = (typeof TicketPriority)[keyof typeof TicketPriority];
+
+export const TicketPriorityLabels: Record<TicketPriority, string> = {
+    'low': 'Basse',
+    'normal': 'Normale',
+    'high': 'Haute',
+    'urgent': 'Urgente',
+};

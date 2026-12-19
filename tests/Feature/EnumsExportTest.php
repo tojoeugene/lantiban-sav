@@ -15,6 +15,8 @@ use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Enums\UpdateStatus;
+use App\Domain\Tickets\Enums\TicketPriority;
+use App\Domain\Tickets\Enums\TicketStatus;
 
 it('keeps the committed TypeScript enums in sync with the PHP enums', function () {
     $generated = (new ExportEnumsCommand)->render();
@@ -147,4 +149,19 @@ it('exports SendStatus with its three French labels and not SendFailure', functi
             "'sent': 'Envoyé'",
             "'failed': 'Échec de l\\'envoi'",
         );
+});
+
+it('exports the ticket status and priority with their French labels', function () {
+    $generated = (new ExportEnumsCommand)->render();
+
+    expect(array_map(fn ($case) => $case->label(), TicketStatus::cases()))
+        ->toBe(['Nouveau', 'Ouvert', 'En attente', 'Résolu', 'Fermé'])
+        ->and(array_map(fn ($case) => $case->label(), TicketPriority::cases()))->toBe(['Basse', 'Normale', 'Haute', 'Urgente'])
+        ->and(in_array(TicketStatus::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and(in_array(TicketPriority::class, ExportEnumsCommand::ENUMS, true))->toBeTrue()
+        ->and($generated)->toContain('export const TicketStatus', 'export const TicketPriority');
+
+    foreach ([...TicketStatus::cases(), ...TicketPriority::cases()] as $case) {
+        expect($generated)->toContain("'{$case->value}': '{$case->label()}'");
+    }
 });

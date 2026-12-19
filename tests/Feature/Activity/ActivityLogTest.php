@@ -7,6 +7,7 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Tickets\Models\Ticket;
 use Database\Factories\ConversationFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
@@ -47,6 +48,7 @@ it('names its subjects by a stable alias, never by a class name', function () {
         'conversation' => Conversation::class,
         'customer' => Customer::class,
         'message' => Message::class,
+        'ticket' => Ticket::class,
     ]);
 });
 
@@ -70,7 +72,7 @@ it('exposes no route to read or change the history', function () {
     }
 });
 
-it('knows exactly the history actions of the replies, notes, status, priority and customers', function () {
+it('knows exactly the history actions of the replies, notes, status, priority, customers and tickets', function () {
     expect(array_map(fn (ActivityAction $action): string => $action->value, ActivityAction::cases()))
         ->toBe([
             'message.sent',
@@ -83,5 +85,7 @@ it('knows exactly the history actions of the replies, notes, status, priority an
             'customer.updated',
             'customer.identity_linked',
             'customer.identity_unlinked',
+            'ticket.created',
+            'ticket.assigned',
         ]);
 });

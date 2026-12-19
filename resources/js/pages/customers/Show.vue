@@ -4,6 +4,7 @@ import { Pencil } from '@lucide/vue';
 import { ref } from 'vue';
 import CustomerConversations from '@/components/customers/CustomerConversations.vue';
 import CustomerFormDialog from '@/components/customers/CustomerFormDialog.vue';
+import TicketRows from '@/components/tickets/TicketRows.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
@@ -15,12 +16,14 @@ import type {
     CustomerIdentity,
     CustomersCan,
     RelatedConversation,
+    TicketRow,
 } from '@/types';
 
 const props = defineProps<{
     customer: CustomerDetail;
     identities: CustomerIdentity[];
     conversations: RelatedConversation[] | null;
+    tickets: TicketRow[];
     can: CustomersCan;
 }>();
 
@@ -70,6 +73,7 @@ function detach(identity: CustomerIdentity): void {
         </header>
 
         <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+            <div class="flex flex-col gap-4">
             <section class="rounded-lg border bg-card" aria-labelledby="related">
                 <h2
                     id="related"
@@ -79,6 +83,26 @@ function detach(identity: CustomerIdentity): void {
                 </h2>
                 <CustomerConversations :conversations="conversations" />
             </section>
+
+            <section class="rounded-lg border bg-card" aria-labelledby="related-tickets">
+                <h2
+                    id="related-tickets"
+                    class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                >
+                    Tickets liés
+                </h2>
+                <p
+                    v-if="tickets.length === 0"
+                    class="px-4 py-3 text-muted-foreground"
+                    data-test="tickets-empty"
+                >
+                    Aucun ticket dans votre périmètre.
+                </p>
+                <div v-else data-test="related-tickets">
+                    <TicketRows :tickets="tickets" />
+                </div>
+            </section>
+            </div>
 
             <div class="flex flex-col gap-4">
                 <section class="rounded-lg border bg-card" aria-labelledby="contact">
