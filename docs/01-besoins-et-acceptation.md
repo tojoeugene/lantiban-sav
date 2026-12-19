@@ -124,10 +124,14 @@ Statuts : nouveau, ouvert, en attente, résolu, fermé.
 Priorités : basse, normale, haute, urgente.  
 Numéro de ticket : voir [R28](02-regles-metier.md#r28--numéro-de-ticket) (Q13).
 
+Le titre et l'équipe sont obligatoires ; le statut vaut « Nouveau » et la priorité « Normale » par défaut. Depuis une conversation, le ticket part d'au moins un message choisi parmi les messages entrants et les réponses, jamais une note interne, 50 au plus par action. L'équipe et le responsable choisis sont enregistrés par le service d'affectation. Un lien entre un message et un ticket ne se retire pas ; un utilisateur ne voit en pastille que les tickets de son périmètre (Q51). Toute transition de statut est permise ; un commentaire compte 4 096 caractères au plus et ne se modifie ni ne se supprime ; chaque création, modification, changement de statut, ajout de messages et commentaire entre à l'historique affiché dans le ticket (Q52).
+
 **Critère d'acceptation :** un agent peut sélectionner plusieurs messages d'une conversation, créer un ticket et retrouver ces messages liés au ticket. Il peut ajouter un message ultérieur au même ticket, et lier un message à deux tickets. Un superviseur peut créer un ticket sans conversation et l'affecter à un agent. Un agent peut confier un ticket à l'équipe Direction et le retrouver ensuite dans « Mes demandes ». Le ticket conserve son statut, sa priorité, son échéance et son responsable après rechargement de la page.
 
 ### F10 — Consultation des tickets
 Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ticket et consulter son historique, ses commentaires internes et les messages qui lui sont associés. La liste propose les vues « Mes tickets », « Mes demandes » (tickets créés par l'utilisateur, Q25), « Mon équipe » et « Non affectés », et un filtre « En retard » (Q23).
+
+« Mes tickets » est la vue par défaut ; « Tous » est réservée à l'accès global ; la liste est triée par date de création, 50 lignes par page. Tout utilisateur qui voit un ticket lit ses messages liés, en lecture seule, même sans voir la conversation. Les écrans de ticket se mettent à jour au rechargement ; leur diffusion en direct vient avec le Lot 5 (Q53).
 
 **Critère d'acceptation :** un agent voit les tickets de son périmètre et peut ouvrir un ticket autorisé. Un utilisateur non autorisé ne peut pas accéder au ticket en saisissant directement son URL. Un intervenant voit les messages liés à son ticket mais n'accède pas à la conversation (Q21).
 
@@ -138,6 +142,8 @@ Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à un
 
 ### F12 — Fiche client et participants Telegram
 L'application distingue la fiche client de l'identité Telegram d'une personne. Elle conserve les identifiants Telegram numériques, le nom et le nom d'utilisateur disponibles. Une fiche client peut être associée à une ou plusieurs identités Telegram.
+
+Le nom du client est obligatoire ; une identité peut être liée à plusieurs fiches et un lien se retire ; aucune fiche n'est supprimée en V1 ; la liste des clients est triée par nom avec un filtre sur le nom (Q50).
 
 **Critère d'acceptation :** le même participant Telegram peut apparaître dans plusieurs groupes sans être créé comme une nouvelle personne à chaque fois. Une modification de nom d'utilisateur ne crée pas une nouvelle identité Telegram.
 

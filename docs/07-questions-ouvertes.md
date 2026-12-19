@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.18 — 19 décembre 2026 (Q49 issue du plan de la story 3.6, à confirmer)
+> Version : 1.19 — 19 décembre 2026 (Q50 à Q53 issues du découpage du Lot 4, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 et 3 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 4 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -86,6 +86,10 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q47 | Fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes | Lot 3 (F19, R19, R29) | Importante |
 | Q48 | Fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur | Lot 3 (F07, F19, R10, R29) | Importante |
 | Q49 | Temps réel : canaux, événements diffusés, rechargement, secours, désactivation | Lot 3 (F01, F06, R17, R27, R30) | Importante |
+| Q50 | Fiches clients et identités Telegram : saisie, liaison, liste, fiches | Lot 4 (F12, R08, R17) | Secondaire |
+| Q51 | Création d'un ticket et messages liés : champs, sélection, ajout, pastilles | Lot 4 (F09, R28, R31) | Importante |
+| Q52 | Modification, statut, échéance, commentaires et historique d'un ticket | Lot 4 (F09, F10, F18, R15, R32) | Importante |
+| Q53 | Listes de tickets, vue de l'intervenant et temps réel des tickets | Lots 4 et 5 (F10, R17, Q21, Q49) | Importante |
 
 ---
 
@@ -827,3 +831,79 @@ Relevées le 19 décembre 2026 pendant le plan de la story « Les nouveaux messa
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q49), dans docs/01 (F01, F06), docs/02 (R17, R27, R30), docs/03 §3.2, docs/05 §6, §7 et §9 et docs/06 §1, §2 et §3, et suivie par la story 3.6. Elle reste à confirmer.
+
+## Questions issues du découpage du Lot 4
+
+Relevées le 19 décembre 2026 pendant le découpage de l'epic « Tickets et clients » en stories (`_bmad-output/initiative-sav-v1/tickets/epic-tickets-et-clients/`). En attendant la décision, les stories suivent la recommandation.
+
+### Q50 — Fiches clients et identités Telegram : saisie, liaison, liste, fiches
+
+**Constat :** F12, R08 et docs/03 §5 disent quoi afficher sur une fiche client et une fiche participant, sans fixer les champs obligatoires et leurs limites, la façon de choisir la fiche à lier, si une identité peut être liée à plusieurs fiches, si un lien peut être retiré ou une fiche supprimée, l'ordre de la liste des clients, ce que sont les « conversations liées » d'une fiche, ni quel client proposer à la création d'un ticket quand les messages choisis viennent de plusieurs personnes. F18 ne dit pas si ces actions entrent à l'historique.
+
+**Recommandation :**
+1. Fiche client : nom obligatoire, 255 caractères au plus, sans unicité (deux homonymes possibles) ; e-mail facultatif, au format d'une adresse e-mail ; téléphone facultatif, texte libre de 50 caractères au plus ; notes facultatives, 4 096 caractères au plus. Erreurs sous le champ : « Saisissez le nom du client. », « Adresse e-mail invalide. », et une limite dépassée par « Ce champ ne doit pas dépasser {n} caractères. ».
+2. Créer ou modifier une fiche, lier ou délier une identité demande la permission « Créer un client ou lier une identité Telegram » (R17 : administrateur, superviseur, agent relation client). Les autres voient les fiches en lecture seule (Q04). Aucune fiche n'est supprimée en V1, car des tickets peuvent y renvoyer.
+3. Lier : depuis le panneau de contexte d'une conversation privée (« Lier à un client ») ou depuis la fiche participant, l'utilisateur choisit une fiche existante en cherchant une partie de son nom, sans tenir compte de la casse, ou crée une fiche à laquelle le participant est aussitôt lié. Délier : depuis la fiche client, « Délier » retire le lien ; la fiche et le participant restent.
+4. Une identité peut être liée à plusieurs fiches (docs/04 le permet) ; un lien déjà existant entre la même fiche et la même identité est refusé avec « Cette identité est déjà liée à ce client. ». Le client proposé à la création d'un ticket est la fiche liée aux auteurs des messages entrants choisis, seulement si tous ces auteurs mènent à une seule et même fiche ; sinon aucun client n'est proposé.
+5. Liste `/clients` : fiches triées par nom, 50 par page, avec un filtre « Nom » (partie du nom, sans tenir compte de la casse) ; chaque ligne montre le nom, l'e-mail, le téléphone et le nombre d'identités liées. Fiche client : nom, coordonnées, notes, identités liées (lien vers la fiche participant), conversations liées, c'est-à-dire celles où une identité liée a écrit un message entrant, et tickets dont elle est le client, les uns et les autres limités au périmètre de l'utilisateur (un intervenant n'y voit aucune conversation).
+6. Fiche participant `/participants/{id}` : identifiant Telegram numérique, prénom et nom, `@nom d'utilisateur`, fiches clients liées, groupes connus (chats de groupe où il est membre, présent ou parti), conversations où il a écrit, limitées au périmètre.
+7. La création et la modification d'une fiche, et chaque lien ajouté ou retiré, entrent à l'historique : `customer.created`, `customer.updated`, `customer.identity_linked`, `customer.identity_unlinked` (sujet : la fiche ; l'identité dans `details`) ; l'historique d'une fiche ne s'affiche pas en V1.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q50), dans docs/01 (F12), docs/03 §5, docs/04 (`customers`, `customer_identities`) et docs/06 §2, et suivie par la story 4.1. Elle reste à confirmer.
+
+### Q51 — Création d'un ticket et messages liés : champs, sélection, ajout, pastilles
+
+**Constat :** F09, R28, R31 et docs/03 §4.2 listent les champs du ticket et autorisent plusieurs messages par ticket et plusieurs tickets par message, sans fixer les champs obligatoires, leurs limites et leurs valeurs par défaut, la date d'échéance acceptée, l'effet d'un ticket créé « Résolu » ou « Fermé », les trous possibles dans les numéros, la façon d'enregistrer l'équipe et le responsable choisis (le service d'affectation est au Lot 5), les messages qu'on peut choisir (une note interne ?), leur nombre, ce qu'il advient d'un message déjà lié, si un lien se retire, ni quelles pastilles et quels tickets montrer à un utilisateur qui ne voit pas tous les tickets de la conversation.
+
+**Recommandation :**
+1. Champs : titre obligatoire, 200 caractères au plus ; description facultative, 10 000 caractères au plus ; statut parmi les cinq de R15, « Nouveau » par défaut ; priorité « Normale » par défaut ; échéance facultative, une date sans heure, toute date valide acceptée (une date passée rend le ticket en retard aussitôt) ; équipe obligatoire, choisie parmi toutes les équipes (Q25) ; responsable facultatif, membre actif de l'équipe choisie (R16) ; client facultatif. Les tags viennent avec le Lot 5 (F13). Erreurs sous le champ : « Saisissez un titre. », « Choisissez une équipe. », « Cet agent n'appartient pas à l'équipe choisie. ». Après la création : « Ticket SAV-000124 créé. » (EXPERIENCE.md).
+2. Un ticket créé « Résolu » ou « Fermé » reçoit sa date de résolution ou de fermeture à la création.
+3. Le numéro est pris dans une séquence PostgreSQL, dans la transaction de création. Un numéro pris par une création annulée n'est jamais réutilisé : la suite peut avoir des trous.
+4. L'équipe et le responsable choisis à la création sont enregistrés par le service d'affectation (`app/Domain/Assignments`, INV-7), qui écrit `ticket_assignments` (auteur : le créateur) et l'historique `ticket.assigned` ; la création écrit `ticket.created`. Ce service naît au Lot 4 pour cette première affectation ; la réaffectation reste au Lot 5 (F11).
+5. Depuis une conversation, le ticket part d'au moins un message choisi : la barre du mode sélection (« Créer un ticket ») ou l'action rapide « Créer un ticket à partir de ce message ». Sans message, l'utilisateur passe par « Nouveau ticket » de la liste des tickets. L'équipe est proposée d'après la conversation, le client d'après Q50 §4. Il faut voir la conversation et avoir la permission de créer un ticket (R17 : « depuis une conversation : périmètre »).
+6. Messages qu'on peut choisir : messages entrants et réponses, quel que soit leur statut d'envoi ; jamais une note interne, que l'intervenant ne doit pas voir (R17). Une action porte de 1 à 50 messages, tous de la conversation du ticket (R31) ; sinon elle est refusée sans rien enregistrer.
+7. « Ajouter à un ticket existant » propose les tickets de la même conversation que l'utilisateur voit, quel que soit leur statut, les plus récents d'abord ; il faut la permission « Ajouter des messages à un ticket existant ». Un message déjà lié au ticket est ignoré ; si tous le sont : « Ces messages sont déjà liés à ce ticket. ». L'ajout ne change ni le statut, ni l'échéance, ni l'affectation du ticket ; il entre à l'historique (`ticket.messages_added`, identifiants des messages ajoutés dans `details`). Après l'ajout : « {n} messages ajoutés à SAV-000124. ».
+8. Un lien entre un message et un ticket ne se retire pas en V1.
+9. Pastilles : sous chaque message lié, une pastille (numéro et statut) par ticket que l'utilisateur voit, triées par numéro ; un ticket hors de son périmètre n'apparaît ni en pastille ni dans « Tickets de cette conversation » du panneau de contexte, qui liste les tickets visibles de la conversation, les plus récents d'abord. Le mode sélection et les actions de ticket sont absents pour qui ne peut pas créer de ticket ni ajouter de messages (observateur).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q51), dans docs/01 (F09), docs/02 (R28, R31), docs/03 §3.2 et §4.2, docs/04 (`tickets`, `ticket_messages`) et docs/06 §2, et suivie par les stories 4.2 et 4.3. Elle reste à confirmer.
+
+### Q52 — Modification, statut, échéance, commentaires et historique d'un ticket
+
+**Constat :** R15, R17, R32 et F18 fixent les statuts, les droits et l'existence des commentaires et de l'historique, sans dire quelles transitions de statut sont permises, ce que deviennent les dates de résolution et de fermeture, si le client d'un ticket se modifie, comment s'affiche l'échéance, la longueur d'un commentaire, s'il se modifie ou se supprime, ni les noms d'action et les phrases de l'historique affiché dans le ticket (F10).
+
+**Recommandation :**
+1. Modifier titre, description, priorité, échéance (qu'on peut vider) et client demande la permission « Modifier un ticket » et le périmètre ; mêmes limites qu'à la création (Q51 §1). L'équipe et le responsable changent par l'affectation (Lot 5, F11).
+2. Statut : toute transition entre les cinq statuts est permise, sans enchaînement imposé (docs/01 §5 : pas d'automatisation). Passer à « Résolu » renseigne la date de résolution ; passer à « Fermé » la date de fermeture, en gardant la date de résolution ; revenir à « Nouveau », « Ouvert » ou « En attente » efface les deux. Une valeur déjà en place ne change rien et n'entre pas à l'historique ; deux demandes simultanées passent l'une après l'autre, la dernière l'emporte (comme Q46).
+3. Échéance : affichée en date complète (« 12 déc. 2026 ») ; la mention « En retard » suit Q23, Q29 et AD-15 et disparaît dès que le ticket passe « Résolu » ou « Fermé ».
+4. Commentaire : texte seul, de 1 à 4 096 caractères, sans fichier ; visible par tous ceux qui voient le ticket ; ajouté par qui a la permission « Commenter un ticket » et voit le ticket, demandeur et intervenant compris. Il ne se modifie ni ne se supprime en V1 et ne change ni le statut, ni l'échéance, ni l'affectation. Les commentaires s'affichent du plus ancien au plus récent, avec auteur et date. Erreurs sous le champ : « Saisissez un commentaire. », « Le commentaire ne doit pas dépasser 4 096 caractères. ». Les mentions `@collègue` viennent avec le Lot 5 (F14).
+5. Historique : noms d'action `ticket.created`, `ticket.assigned`, `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added`, `ticket.comment_added` (identifiant du commentaire, jamais son texte).
+6. Le détail du ticket affiche son historique du plus récent au plus ancien : auteur, phrase en français, date au format court avec la date complète au survol. Phrases : « a créé le ticket », « a affecté le ticket à {équipe} » ou « … à {équipe} · {agent} », « a modifié {champs} », « a changé la priorité de {ancienne} à {nouvelle} », « a changé l'échéance », « a changé le statut de {ancien} à {nouveau} », « a ajouté {n} messages », « a ajouté un commentaire ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q52), dans docs/01 (F09, F10), docs/02 (R15, R32), docs/03 §4.3, docs/04 (`tickets`, `ticket_comments`, `activity_logs`) et docs/06 §2, et suivie par les stories 4.4 et 4.5. Elle reste à confirmer.
+
+### Q53 — Listes de tickets, vue de l'intervenant et temps réel des tickets
+
+**Constat :** F10 et docs/03 §4.1 nomment les vues et les filtres de la liste des tickets, sans définir « Mon équipe » et « Non affectés », la vue par défaut, le tri, la pagination ni le compteur de l'entrée « Tickets » de la navigation (EXPERIENCE.md). Q21 donne à l'intervenant les seuls messages liés, sans dire ce qu'il voit d'un message lié qui cite un message non lié, ni si la même règle vaut pour un superviseur d'une autre équipe qui voit le ticket sans voir la conversation. Enfin, Q49 annonce le canal `team.{id}.tickets` avec le Lot 4, alors que docs/05 §6 réserve le temps réel aux messages, aux affectations et aux notifications, qui sont au Lot 5.
+
+**Recommandation :**
+1. Vues : « Mes tickets » (responsable : l'utilisateur), « Mes demandes » (créés par l'utilisateur), « Mon équipe » (équipe du ticket parmi les équipes de l'utilisateur), « Non affectés » (équipe parmi celles de l'utilisateur, sans responsable ; toutes les équipes pour l'accès global) et « Tous », réservée à l'accès global. Chaque vue reste limitée au périmètre (AD-2). Vue par défaut : « Mes tickets ».
+2. Filtres combinables avec la vue, conservés dans l'URL : statut (plusieurs valeurs), priorité, équipe (toutes les équipes), agent (membres de l'équipe choisie, sinon de toutes les équipes proposées), « En retard ». Une valeur invalide est ignorée ; « Effacer les filtres » quand un filtre est actif (comme Q44).
+3. Tri par date de création, la plus récente en tête ; 50 lignes par page ; une page au-delà de la dernière renvoie à la dernière. Ligne : numéro, titre, client, statut, priorité, équipe et responsable (« Non affecté » sans responsable), échéance avec « En retard », date de création et demandeur.
+4. États vides : « Aucun ticket pour l'instant. » ; avec des filtres, « Aucun ticket ne correspond à ces filtres. » et « Effacer les filtres ». L'entrée « Tickets » de la navigation affiche le nombre de mes tickets ouverts (responsable : l'utilisateur ; statut nouveau, ouvert ou en attente, F17).
+5. Messages liés : tout utilisateur qui voit un ticket lit ses messages liés, même sans voir la conversation (AD-2 : `Message::visibleTo` ajoute les messages liés à un ticket visible ; la pièce jointe suit son message). Ils s'affichent en lecture seule, du plus ancien au plus récent, avec auteur, date et pièces jointes. Le lien « Voir dans la conversation » n'apparaît qu'à qui voit la conversation. Le rappel d'un message cité n'apparaît que si ce message est lui aussi visible ; sinon il est omis. L'URL d'une conversation reste refusée à l'intervenant (403, Q21) et renvoie 404 à qui ne la voit pas.
+6. Temps réel : le Lot 4 publie ses événements de domaine après validation (AD-4), sans les diffuser. La diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}` arrive au Lot 5, avec les affectations et les notifications ; cette recommandation remplace la mention du Lot 4 au point 1 de Q49. En attendant, les écrans de ticket, les pastilles et « Tickets de cette conversation » se mettent à jour au rechargement.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q53), dans docs/01 (F10), docs/02 (R17), docs/03 §4.1 et §4.3, docs/05 §6 et docs/06 §1 et §2, et suivie par les stories 4.6 et 4.7. Elle reste à confirmer.

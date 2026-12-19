@@ -29,6 +29,7 @@ after:
   - epic-reception-telegram
 refined: true
 risk: high
+status: done
 ---
 
 # Les agents répondent aux clients avec un envoi confirmé et des notes internes séparées

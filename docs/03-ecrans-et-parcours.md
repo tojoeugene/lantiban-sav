@@ -80,6 +80,8 @@ L'onglet « Répondre sur Telegram » propose « Joindre » avec la mention « 2
 
 Le composeur s'affiche à qui peut répondre ou ajouter une note, avec les seuls onglets permis ; chaque onglet garde son propre texte. L'onglet « Note interne » (fond jaune, `N`) affiche le placeholder « Note visible uniquement par l'équipe. Elle ne sera jamais envoyée sur Telegram. », l'aide « Ctrl + Entrée pour ajouter » et le bouton « Ajouter la note » ; erreurs sous le champ : « Saisissez une note. », « La note ne doit pas dépasser 4 096 caractères. ». « Répondre à ce message » et `R` ouvrent l'onglet « Répondre sur Telegram ». Une note s'affiche à sa place dans le fil avec « Note interne · jamais envoyée au client ». Pour qui peut changer statut et priorité, l'en-tête du fil affiche « Fermer » (conversation ouverte) ou « Rouvrir » (conversation fermée) et le menu « Priorité » (Basse, Normale, Haute, Urgente) ; ils sont absents sinon. Après une fermeture : « Conversation fermée. Elle se rouvrira au prochain message du client. » ; après une réouverture : « Conversation rouverte. » (Q46).
 
+« Sélectionner des messages » (`S`) affiche une case sur chaque message entrant et chaque réponse, jamais sur une note ; la barre du bas indique « {n} messages sélectionnés » avec « Créer un ticket », « Ajouter à un ticket existant » et « Annuler », 50 messages au plus. « Ajouter à un ticket existant » propose les tickets visibles de la conversation, les plus récents d'abord. Une pastille (numéro et statut) apparaît sous un message pour chaque ticket lié que l'utilisateur voit ; « Tickets de cette conversation » liste ces mêmes tickets. Le mode sélection est absent pour qui ne peut ni créer de ticket ni ajouter de messages (Q51).
+
 La liste, le compteur de navigation et le fil ouverts se mettent à jour en direct : nouveaux messages, notes, statuts d'envoi, fichiers reçus, statut et priorité. Un nouveau message fait descendre le fil si l'utilisateur était en bas ; sinon le fil ne bouge pas et le bouton « Nouveaux messages ↓ » ramène au message le plus récent. Les lecteurs d'écran entendent « 1 nouveau message » ou « {n} nouveaux messages ». Quand la connexion temps réel manque depuis 3 secondes, un bandeau discret sous l'en-tête de toutes les pages indique « Connexion temps réel perdue. Reconnexion… », sans bloquer les actions ; la liste et le fil se rechargent alors toutes les 30 secondes, et le bandeau disparaît seul au retour de la connexion (Q49).
 
 ## 4. Tickets
@@ -106,6 +108,8 @@ Filtres :
 - Agent responsable.
 - En retard (Q23).
 
+« Mes tickets » : tickets dont l'utilisateur est responsable ; « Mes demandes » : tickets qu'il a créés ; « Mon équipe » : tickets de ses équipes ; « Non affectés » : tickets de ses équipes sans responsable. « Mes tickets » est la vue par défaut. Les filtres se combinent avec la vue et restent dans l'URL. La liste est triée par date de création, la plus récente en tête, 50 lignes par page ; sans responsable, la ligne affiche « Non affecté ». Listes vides : « Aucun ticket pour l'instant. », ou « Aucun ticket ne correspond à ces filtres. » avec « Effacer les filtres ». L'entrée « Tickets » de la navigation affiche le nombre de tickets ouverts dont l'utilisateur est responsable (Q53).
+
 ### 4.2 Création
 Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. Depuis la liste des tickets, il crée un ticket sans conversation (Q20). Il renseigne :
 - Titre.
@@ -120,10 +124,14 @@ Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. De
 
 Les messages sélectionnés sont associés au ticket. Depuis une conversation, des messages sélectionnés peuvent aussi être ajoutés à un ticket existant de la même conversation (Q18).
 
+Titre (200 caractères au plus) et équipe sont obligatoires ; statut « Nouveau » et priorité « Normale » par défaut ; toute date d'échéance valide est acceptée. Depuis une conversation, l'équipe est proposée d'après la conversation et le client d'après les auteurs des messages choisis (Q50). Erreurs sous le champ : « Saisissez un titre. », « Choisissez une équipe. », « Cet agent n'appartient pas à l'équipe choisie. ». Après la création : « Ticket SAV-000124 créé. » ; après un ajout : « {n} messages ajoutés à SAV-000124. », ou « Ces messages sont déjà liés à ce ticket. » (Q51).
+
 ### 4.3 Détail
 Afficher les informations du ticket, les messages associés, son historique, son statut, sa priorité, son échéance, son demandeur et ses responsables, ainsi que le fil de commentaires internes avec un champ pour en ajouter (Q24).
 
 Pour un intervenant, les messages associés sont visibles en lecture seule, sans lien vers la conversation (Q21). Un ticket sans conversation l'indique (Q20).
+
+Le lien « Voir dans la conversation » n'apparaît qu'à qui voit la conversation, et le rappel d'un message cité seulement si ce message est visible (Q53). L'échéance s'affiche en date complète (« 12 déc. 2026 ») avec « En retard » le cas échéant. Les commentaires s'affichent du plus ancien au plus récent ; erreurs sous le champ : « Saisissez un commentaire. », « Le commentaire ne doit pas dépasser 4 096 caractères. ». L'historique s'affiche du plus récent au plus ancien : auteur, phrase en français (« a changé le statut de Nouveau à Ouvert »), date (Q52).
 
 ## 5. Clients et participants
 
@@ -138,6 +146,8 @@ Afficher :
 
 Ne pas supposer qu'un participant Telegram correspond automatiquement à un client identifié.
 
+Nom obligatoire ; e-mail, téléphone et notes facultatifs. La liste `/clients` est triée par nom, 50 par page, avec un filtre « Nom ». « Lier à un client » (panneau de contexte d'une conversation privée ou fiche participant) cherche une fiche par son nom ou en crée une ; « Délier » retire un lien depuis la fiche client. Les conversations liées sont celles où une identité liée a écrit. Aucune fiche n'est supprimée en V1 (Q50).
+
 ### 5.2 Participant Telegram
 Afficher :
 - Identifiant Telegram numérique.
@@ -146,6 +156,7 @@ Afficher :
 - Nom d'utilisateur si disponible.
 - Groupes connus dans lesquels il est intervenu.
 - Conversations associées.
+- Fiches clients liées (Q50).
 
 ## 6. Équipes et utilisateurs
 L'administrateur peut :
