@@ -165,6 +165,8 @@ Le fonctionnement principal doit rester utilisable même si la connexion WebSock
 
 **Événements minces (Q28) :** un événement diffusé ne contient que son type et des identifiants, jamais de contenu. À sa réception, l'interface recharge les données concernées par Inertia, ce qui repasse par le contrôle des droits. Canaux privés : `user.{id}`, `conversation.{id}`, `team.{id}.conversations` et `team.{id}.tickets`. Lors de la désactivation d'un compte, l'événement `SessionTerminated` sur `user.{id}` déconnecte l'interface (R30). Quand la connexion temps réel est perdue, l'interface recharge les mêmes données toutes les 30 secondes.
 
+**Canaux, événements et secours (Q49) :** `routes/channels.php` autorise `user.{id}` pour son seul titulaire, `conversation.{id}` par la policy de lecture de la conversation (permission et `visibleTo`) et `team.{id}.conversations` par l'accès global ou la permission de voir les conversations et l'appartenance à l'équipe ; un compte désactivé est refusé partout. Les événements de domaine (`MessageReceived`, `MessageSent`, `MessageSendFailed`, `NoteAdded`, `ConversationClosed`, `ConversationReopened`, `ConversationPriorityChanged`, `AttachmentStored`, `AttachmentFailed`, `UserDeactivated`) sont écoutés par un abonné de diffusion qui envoie `{type, id, conversationId}` sous les noms `message.received`, `message.send_confirmed`, `message.send_failed`, `message.note_added`, `conversation.closed`, `conversation.reopened`, `conversation.priority_changed`, `attachment.stored`, `attachment.failed` et `session.terminated`, sur les canaux fixés par Q49 ; l'agent affecté reçoit sur son canal personnel les événements d'équipe de sa conversation. La diffusion part sans file, avec 2 s au plus vers Reverb ; un échec est journalisé (nom et identifiants) sans annuler l'action. Le navigateur regroupe les événements reçus en 300 ms dans un seul rechargement partiel, sans interrompre un envoi ; le bandeau de connexion perdue s'affiche après 3 s sans connexion. Reverb ne ferme pas côté serveur la connexion d'un compte désactivé : `session.terminated` et les événements minces suffisent (AD-5).
+
 ## 7. Déploiement Docker Compose
 
 Services à prévoir :
@@ -181,7 +183,7 @@ Le nombre de workers doit être réglable par configuration. Éviter de lancer u
 
 **Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Un processus par service suffit pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour).
 
-**Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
+**Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. Le service `reverb` aussi : `php artisan reverb:start`, une seule instance sans répartition par Redis, port 8080 dans le réseau Compose, publié sur le port 8081 du poste (Q49). La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
 
 ## 8. Environnement VPS
 
@@ -201,7 +203,7 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 - paramètres PostgreSQL.
 - paramètres Redis.
 - paramètres de queue.
-- paramètres Reverb.
+- paramètres Reverb : `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` (vides dans `.env.example`, générés au premier démarrage en développement), `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` (adresse vue par l'application), `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` (écoute du serveur), `REVERB_PUBLIC_PORT` et `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, `VITE_REVERB_SCHEME` (adresse vue par le navigateur) (Q49).
 - adresse publique de base des webhooks Telegram : `TELEGRAM_WEBHOOK_BASE_URL` (vide : `APP_URL`). Le webhook de chaque bot est `{base}/webhooks/telegram/{id du bot}` ; le secret webhook est propre à chaque bot, chiffré en base (`telegram_bots.webhook_secret`), jamais en configuration (Q37).
 - fuseau horaire de l'application : `APP_TIMEZONE=UTC` pour le stockage et `APP_DISPLAY_TIMEZONE=Indian/Antananarivo` pour l'affichage (R20, Q16).
 - chemin de stockage privé des pièces jointes : `ATTACHMENT_STORAGE_PATH` (vide : `storage/app/attachments`, hors du dossier public) (Q47).

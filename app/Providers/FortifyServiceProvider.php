@@ -56,7 +56,10 @@ class FortifyServiceProvider extends ServiceProvider
 
     private function configureViews(): void
     {
-        Fortify::loginView(fn () => Inertia::render('auth/Login'));
+        // `?compte=desactive` : arrivée depuis la coupure d'une session désactivée (Q49 §7).
+        Fortify::loginView(fn () => Inertia::render('auth/Login', [
+            'status' => request()->query('compte') === 'desactive' ? 'Votre compte a été désactivé.' : null,
+        ]));
     }
 
     /**

@@ -54,7 +54,7 @@ La connexion se fait par **adresse e-mail** et mot de passe. Il n'y a ni inscrip
 
 En production, un mot de passe compte au moins 12 caractères, avec majuscules et minuscules, chiffres et symboles, sans vérification en ligne des fuites ; en développement, 8 caractères suffisent (Q31). Il n'existe aucun compte par défaut : le premier administrateur est créé sur le serveur par la commande `php artisan sav:create-admin`, qui demande le nom, l'adresse e-mail et le mot de passe saisi deux fois (Q32).
 
-**Critère d'acceptation :** un utilisateur autorisé peut se connecter et se déconnecter. Un utilisateur non connecté ne peut accéder à aucune page privée. Un compte désactivé ne peut plus ouvrir de session, et ses sessions déjà ouvertes ainsi que son accès au temps réel sont coupés immédiatement (Q17).
+**Critère d'acceptation :** un utilisateur autorisé peut se connecter et se déconnecter. Un utilisateur non connecté ne peut accéder à aucune page privée. Un compte désactivé ne peut plus ouvrir de session, et ses sessions déjà ouvertes ainsi que son accès au temps réel sont coupés immédiatement (Q17) : ses écrans ouverts quittent le temps réel et affichent la connexion avec « Votre compte a été désactivé. » (Q49).
 
 ### F02 — Gestion des utilisateurs, rôles et équipes
 L'administrateur peut créer, modifier et désactiver des utilisateurs, créer des équipes et affecter des utilisateurs à une ou plusieurs équipes. Il attribue un rôle : administrateur, superviseur, agent relation client, intervenant (Q21) ou observateur.
@@ -92,6 +92,8 @@ L'application présente dans une même interface les conversations privées et l
 Chaque conversation a un statut (ouverte, fermée) et une priorité (basse, normale, haute, urgente), selon [R25](02-regles-metier.md#r25--statut-et-priorité-des-conversations) (Q01). Fermer, rouvrir ou changer la priorité demande une valeur précise ; une valeur déjà en place ne change rien. Chaque changement est inscrit à l'historique avec l'ancienne et la nouvelle valeur (Q46).
 
 La liste est triée par date du dernier message (entrant ou réponse, jamais une note) et affiche 50 conversations par page ; le détail affiche les 50 derniers messages, puis les précédents à la demande (Q43).
+
+La liste, le compteur de navigation et le fil ouverts se mettent à jour en direct, sans rechargement manuel, à l'arrivée d'un message, d'une note, d'un statut d'envoi, d'un fichier reçu ou d'un changement de statut ou de priorité, chez les seuls utilisateurs qui voient la conversation. Sans connexion temps réel, un bandeau l'indique et ces écrans se rechargent toutes les 30 secondes (Q28, Q49).
 
 **Critère d'acceptation :** un agent autorisé peut passer d'une conversation privée à une conversation de groupe, ouvrir chacune et voir ses messages classés du plus ancien au plus récent.
 

@@ -52,6 +52,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Gérer le statut, la priorité et la réouverture des conversations (R25).
 - Gérer le compteur de non lus (R27).
 - Gérer les pièces jointes prises en charge, avec les limites de R29.
+- Mettre à jour en direct la liste et le fil (Reverb), avec le rechargement de secours toutes les 30 secondes (Q49).
 
 **Validation :** un agent autorisé peut lire, répondre et ajouter une note ; la note n'est jamais envoyée à Telegram.
 
@@ -99,7 +100,8 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Un observateur ne peut pas envoyer de réponse.
 - Un agent ne peut pas lire un élément hors de son périmètre.
 - Un utilisateur désactivé ne peut plus se connecter.
-- La désactivation ferme une session déjà ouverte.
+- La désactivation ferme une session déjà ouverte et diffuse `session.terminated` sur le canal personnel du compte ; son abonnement suivant est refusé (Q49).
+- Abonnement aux canaux temps réel, pour chaque rôle : canal d'une conversation hors périmètre, canal d'une autre équipe, canal personnel d'un autre utilisateur, compte désactivé et intervenant refusés (Q49).
 - Chaque ligne de la matrice des droits (R17) est vérifiée pour chaque rôle.
 - Après génération d'un nouveau mot de passe, l'ancien est refusé.
 - Les pages d'inscription et de réinitialisation du mot de passe n'existent pas.
@@ -194,7 +196,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Les permissions sont testées côté serveur.
 - Les jobs en échec sont visibles et diagnostiquables.
 - Les tests automatisés passent avant chaque livraison.
-- Les événements temps réel ne sont diffusés qu'aux utilisateurs autorisés et ne contiennent que des identifiants (Q28).
+- Les événements temps réel ne sont diffusés qu'aux utilisateurs autorisés et ne contiennent que des identifiants (Q28) : un événement par action sur les canaux prévus, aucun texte, nom ni nom de fichier dans la charge, aucun événement pour une transaction annulée, et une action qui réussit même si Reverb est arrêté (Q49).
 - Aucune requête HTTP réelle vers Telegram pendant les tests (`Http::preventStrayRequests()`).
 - Le fichier des enums TypeScript est à jour (Q28).
 

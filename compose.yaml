@@ -78,6 +78,19 @@ services:
       app:
         condition: service_healthy
 
+  # Serveur WebSocket Reverb (Q49). Le navigateur le joint sur le port publié
+  # REVERB_PUBLIC_PORT (8081 par défaut) ; les conteneurs PHP, sur `reverb:8080`.
+  # Après une modification PHP : `docker compose restart reverb`.
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "127.0.0.1:${REVERB_PUBLIC_PORT:-8081}:8080"
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+
   postgres:
     image: postgres:18
     environment:

@@ -43,6 +43,19 @@ it('has no role-name literal in app/ outside RoleName', function () {
     expect($offenders)->toBe([]);
 });
 
+it('has no role-name literal in routes/channels.php', function () {
+    $routes = (string) file_get_contents(dirname(__DIR__, 2).'/routes/channels.php');
+    $offenders = [];
+
+    foreach (RoleName::cases() as $role) {
+        if (preg_match('/([\'"])'.preg_quote($role->value, '/').'\1/', $routes) === 1) {
+            $offenders[] = $role->value;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 it('compares no RoleName case in policies, middleware or controllers', function () {
     $cases = implode('|', array_map(fn (RoleName $role) => $role->name, RoleName::cases()));
     $offenders = [];

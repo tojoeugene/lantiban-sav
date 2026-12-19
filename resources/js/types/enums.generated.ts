@@ -241,3 +241,18 @@ export const SendStatusLabels: Record<SendStatus, string> = {
     'sent': 'Envoyé',
     'failed': 'Échec de l\'envoi',
 };
+
+export const RealtimeEvent = {
+    MessageReceived: 'message.received',
+    MessageSendConfirmed: 'message.send_confirmed',
+    MessageSendFailed: 'message.send_failed',
+    NoteAdded: 'message.note_added',
+    ConversationClosed: 'conversation.closed',
+    ConversationReopened: 'conversation.reopened',
+    ConversationPriorityChanged: 'conversation.priority_changed',
+    AttachmentStored: 'attachment.stored',
+    AttachmentFailed: 'attachment.failed',
+    SessionTerminated: 'session.terminated',
+} as const;
+
+export type RealtimeEvent = (typeof RealtimeEvent)[keyof typeof RealtimeEvent];

@@ -3,6 +3,7 @@
 namespace App\Domain\Identity\Actions;
 
 use App\Domain\Identity\Actions\Concerns\GuardsLastAdministrator;
+use App\Domain\Identity\Events\UserDeactivated;
 use App\Domain\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,9 @@ class DeactivateUser
             $user->forceFill(['is_active' => false])->save();
 
             DB::table(config('session.table'))->where('user_id', $user->getKey())->delete();
+
+            // Après validation : le temps réel coupe l'onglet ouvert (Q49 §7).
+            UserDeactivated::dispatch($user->getKey());
 
             return $user;
         });
