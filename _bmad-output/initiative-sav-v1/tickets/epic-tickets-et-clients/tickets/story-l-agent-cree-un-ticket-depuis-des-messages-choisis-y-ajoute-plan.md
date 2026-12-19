@@ -121,6 +121,13 @@ Setup `ticketConversation()` (new, `tests/Pest.php`, on top of `ticketPerimeter(
 
 ## Review Triage Log
 
+| id | sev | finding | decision |
+|---|---|---|---|
+| F1 | minor | dialog preview empty for caption-less media | fixed (falls back to the message type label) |
+| F2 | minor | selection bar rendered at the top of the thread | fixed (moved above the composer) |
+| F3 | minor | in-transaction refusal used « ce ticket » instead of the R31 wording | fixed (same string as the request validation + test) |
+| F4 | minor | observer badge assertion missing | fixed |
+
 ## Design Notes
 
 **Linking** — `TicketMessageLinks::attach(Ticket $ticket, array $messageIds): list<int>` (ids added, ascending):
