@@ -1,10 +1,17 @@
 <?php
 
+use App\Domain\Activity\Models\ActivityLog;
 use App\Domain\Assignments\AssignmentService;
+use App\Domain\Assignments\Events\TicketAssigned;
 use App\Domain\Assignments\Models\TicketAssignment;
+use App\Domain\Tickets\Actions\CreateTicket;
+use App\Domain\Tickets\Enums\TicketPriority;
+use App\Domain\Tickets\Enums\TicketStatus;
+use App\Domain\Tickets\Events\TicketCreated;
 use App\Domain\Tickets\Models\Ticket;
 use Database\Factories\TicketFactory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(fn () => resetTicketNumbers());
@@ -91,4 +98,24 @@ it('rolls the whole creation back when the assignment fails', function () {
 
     expect(Ticket::query()->count())->toBe(0)
         ->and(TicketAssignment::query()->count())->toBe($before);
+});
+
+it('writes one line and two history rows at creation, without TicketAssigned (Q55, Q71 §7)', function () {
+    Event::fake([TicketAssigned::class, TicketCreated::class]);
+    $data = ticketPerimeter();
+
+    $ticket = app(CreateTicket::class)->handle(
+        $data['users']['supervisor'],
+        ['title' => 'Compte pub', 'description' => null, 'status' => TicketStatus::New, 'priority' => TicketPriority::Normal, 'due_at' => null],
+        $data['teams']['Support'],
+        $data['users']['agent'],
+        null,
+    );
+
+    expect(TicketAssignment::query()->where('ticket_id', $ticket->id)->count())->toBe(1)
+        ->and(ActivityLog::query()->where('subject_type', 'ticket')->where('subject_id', $ticket->id)->orderBy('id')->pluck('action')->all())
+        ->toBe(['ticket.created', 'ticket.assigned']);
+
+    Event::assertDispatchedTimes(TicketCreated::class, 1);
+    Event::assertNotDispatched(TicketAssigned::class);
 });

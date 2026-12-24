@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     initialAssignment,
+    ticketAssignLabels,
     unavailableAssigneeText,
+    unavailableTicketAssigneeText,
     withTeam,
 } from './assignments';
 import type { TicketTeamOption } from '@/types';
@@ -76,5 +78,27 @@ describe('withTeam', () => {
             teamId: 1,
             agentId: 11,
         });
+    });
+});
+
+describe('ticket texts (Q71)', () => {
+    it('says « Réaffecter » only when the ticket has an assignee', () => {
+        expect(ticketAssignLabels(null)).toEqual({
+            button: 'Affecter',
+            title: 'Affecter le ticket',
+        });
+        expect(ticketAssignLabels(hery)).toEqual({
+            button: 'Réaffecter',
+            title: 'Réaffecter le ticket',
+        });
+    });
+
+    it('preselects the ticket values and names an assignee no longer proposed', () => {
+        expect(
+            initialAssignment({ team: support, assignee: hery }, teams),
+        ).toEqual({ teamId: 1, agentId: 11, unavailable: null });
+        expect(unavailableTicketAssigneeText('Ancien Agent')).toBe(
+            'Ancien Agent ne peut plus recevoir ce ticket.',
+        );
     });
 });

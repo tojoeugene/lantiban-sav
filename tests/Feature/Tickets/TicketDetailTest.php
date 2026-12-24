@@ -109,21 +109,21 @@ it('gives a ticket without conversation no linked message and no conversation id
         ->and($props['ticket']['conversationId'])->toBeNull();
 });
 
-it('sends the edit and comment rights from the policy, by permission and perimeter (E04-REQ-44, E04-REQ-55)', function (string $role, bool $update, bool $changeStatus, bool $comment) {
+it('sends the edit and comment rights from the policy, by permission and perimeter (E04-REQ-44, E04-REQ-55)', function (string $role, bool $update, bool $changeStatus, bool $comment, bool $assign, bool $selfAssign) {
     $data = ticketPerimeter();
     $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->create();
     $this->actingAs($data['users'][$role]);
 
     $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
 
-    expect($props['can'])->toBe(['update' => $update, 'changeStatus' => $changeStatus, 'comment' => $comment])
+    expect($props['can'])->toBe(['update' => $update, 'changeStatus' => $changeStatus, 'comment' => $comment, 'assign' => $assign, 'selfAssign' => $selfAssign])
         ->and(array_keys($props))->toContain('comments', 'history', 'linkedMessages', 'ticket');
 })->with([
-    'admin' => ['admin', true, true, true],
-    'supervisor' => ['supervisor', true, true, true],
-    'agent' => ['agent', true, true, true],
-    'intervenant' => ['intervenant', false, true, true],
-    'observer' => ['observer', false, false, false],
+    'admin' => ['admin', true, true, true, true, false],
+    'supervisor' => ['supervisor', true, true, true, true, true],
+    'agent' => ['agent', true, true, true, false, true],
+    'intervenant' => ['intervenant', false, true, true, false, true],
+    'observer' => ['observer', false, false, false, false, false],
 ]);
 
 it('proposes customers to the edit dialog only to who can edit, on demand (E04-REQ-43)', function () {

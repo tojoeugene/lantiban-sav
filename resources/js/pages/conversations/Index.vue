@@ -2,7 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
 import { MessagesSquare } from '@lucide/vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import ContextPanel from '@/components/conversations/ContextPanel.vue';
 import ConversationFiltersBar from '@/components/conversations/ConversationFilters.vue';
 import ConversationListPagination from '@/components/conversations/ConversationListPagination.vue';
@@ -10,6 +10,7 @@ import ConversationRowItem from '@/components/conversations/ConversationRow.vue'
 import ConversationThread from '@/components/conversations/ConversationThread.vue';
 import { Button } from '@/components/ui/button';
 import { useConversationRealtime } from '@/composables/useRealtime';
+import { useShortcuts } from '@/composables/useShortcuts';
 import { index, show } from '@/routes/conversations';
 import type {
     AttachmentRules,
@@ -129,20 +130,6 @@ function toggleContext(): void {
     contextOverride.value = !contextOpen.value;
 }
 
-function isTyping(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) {
-        return false;
-    }
-
-    return (
-        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-        target.isContentEditable ||
-        target.closest(
-            '[role="combobox"], [role="listbox"], [role="dialog"], [role="menu"]',
-        ) !== null
-    );
-}
-
 function moveSelection(step: 1 | -1): void {
     const rows = props.conversations.data;
 
@@ -161,52 +148,36 @@ function moveSelection(step: 1 | -1): void {
     }
 }
 
-function onKeydown(event: KeyboardEvent): void {
-    if (
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        isTyping(event.target)
-    ) {
-        return;
-    }
-
-    if (event.key === 'j' || event.key === 'J') {
+useShortcuts((key, event) => {
+    if (key === 'j') {
         event.preventDefault();
         moveSelection(1);
-    } else if (event.key === 'k' || event.key === 'K') {
+    } else if (key === 'k') {
         event.preventDefault();
         moveSelection(-1);
-    } else if (event.key === ']') {
+    } else if (key === ']') {
         event.preventDefault();
         toggleContext();
-    } else if (
-        (event.key === 'r' || event.key === 'R') &&
-        props.conversation?.can.reply
-    ) {
+    } else if (key === 'r' && props.conversation?.can.reply) {
         event.preventDefault();
         threadView.value?.focusComposer('reply');
-    } else if (
-        (event.key === 'n' || event.key === 'N') &&
-        props.conversation?.can.addNote
-    ) {
+    } else if (key === 'n' && props.conversation?.can.addNote) {
         event.preventDefault();
         threadView.value?.focusComposer('note');
-    } else if (event.key === 's' || event.key === 'S') {
+    } else if (key === 's') {
         // Sans effet sans le droit de créer un ticket ou d'y ajouter des messages (Q56 §2).
         event.preventDefault();
         threadView.value?.openSelection();
-    } else if (event.key === 't' || event.key === 'T') {
+    } else if (key === 't') {
         event.preventDefault();
         threadView.value?.createFromSelection();
-    } else if (event.key === 'Escape') {
+    } else if (key === 'a') {
+        event.preventDefault();
+        threadView.value?.openAssignment();
+    } else if (key === 'escape') {
         threadView.value?.closeSelection();
     }
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown));
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+});
 
 // La ligne ouverte reste visible dans la liste quand J / K la déplace.
 const list = ref<HTMLElement | null>(null);

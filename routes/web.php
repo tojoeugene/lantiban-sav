@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserActivationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\AssignConversationController;
+use App\Http\Controllers\AssignTicketController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ConversationStateController;
@@ -145,6 +146,16 @@ Route::middleware('auth')->group(function () {
         Route::middleware('can:tickets.create')->group(function () {
             Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
         });
+
+        // Affectation (F11, Q61, Q71) : la requête et le contrôleur exigent
+        // l'une des deux permissions (403), qu'aucun `can:` ne sait dire, puis
+        // périmètre (404), politique (403) et saisie (422).
+        Route::put('/tickets/{ticket}/affectation', [AssignTicketController::class, 'update'])
+            ->where('ticket', '[0-9]{1,18}')
+            ->name('tickets.assignment.update');
+        Route::post('/tickets/{ticket}/affectation/moi', [AssignTicketController::class, 'self'])
+            ->where('ticket', '[0-9]{1,18}')
+            ->name('tickets.assignment.self');
 
         // Modifier et changer le statut (F09, F10, Q57) : permission (403) avant tout.
         Route::middleware('can:tickets.update')->group(function () {

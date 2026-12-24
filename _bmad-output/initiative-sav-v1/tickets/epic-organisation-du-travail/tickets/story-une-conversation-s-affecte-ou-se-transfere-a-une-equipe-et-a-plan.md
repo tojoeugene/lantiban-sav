@@ -3,7 +3,7 @@ title: "Une conversation s'affecte ou se transfère à une équipe et à un agen
 type: feature
 ticket: '1'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto

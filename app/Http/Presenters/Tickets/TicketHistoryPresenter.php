@@ -76,6 +76,8 @@ class TicketHistoryPresenter
     }
 
     /**
+     * « Réaffecté » seulement quand le ticket avait un responsable (Q71 §6).
+     *
      * @param  array<string, mixed>  $details
      * @param  array<int, string>  $teams
      * @param  array<int, string>  $users
@@ -83,8 +85,21 @@ class TicketHistoryPresenter
     private function assigned(array $details, array $teams, array $users): string
     {
         $target = $this->assignmentTarget($details, $teams, $users);
+        $from = (array) ($details['from'] ?? []);
 
-        return $target === '' ? 'a affecté le ticket' : "a affecté le ticket à {$target}";
+        if ($target === '') {
+            return 'a affecté le ticket';
+        }
+
+        if (($from['user_id'] ?? null) !== null) {
+            $previous = $this->assignmentTarget($from, $teams, $users);
+
+            if ($previous !== '') {
+                return "a réaffecté le ticket de {$previous} à {$target}";
+            }
+        }
+
+        return "a affecté le ticket à {$target}";
     }
 
     /**

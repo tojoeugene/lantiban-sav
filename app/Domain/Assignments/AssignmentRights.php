@@ -34,4 +34,21 @@ final class AssignmentRights
         return $user->hasPermission(Permission::AssignmentsReassignAll)
             || $user->hasPermission(Permission::AssignmentsReassignTeam);
     }
+
+    /**
+     * « M'affecter » un ticket (Q71 §4) : l'une des deux permissions, et
+     * toujours être membre de son équipe, accès global compris.
+     */
+    public function canSelfAssignTicket(User $user, ?int $teamId, ?Perimeter $perimeter = null): bool
+    {
+        return $teamId !== null
+            && $this->canSelfAssignSomeTicket($user)
+            && in_array($teamId, ($perimeter ?? Perimeter::for($user))->teamIds(), true);
+    }
+
+    public function canSelfAssignSomeTicket(User $user): bool
+    {
+        return $user->hasPermission(Permission::TicketsSelfAssign)
+            || $user->hasPermission(Permission::TicketsSelfAssignTeam);
+    }
 }

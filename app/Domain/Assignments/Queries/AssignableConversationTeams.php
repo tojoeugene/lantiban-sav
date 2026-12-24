@@ -2,10 +2,8 @@
 
 namespace App\Domain\Assignments\Queries;
 
-use App\Domain\Assignments\AssignmentRights;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Perimeter;
 use App\Domain\Teams\Models\Team;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -16,22 +14,14 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class AssignableConversationTeams
 {
-    public function __construct(private readonly AssignmentRights $rights) {}
+    public function __construct(private readonly AssignableTeams $assignable) {}
 
     /**
      * @return Collection<int, Team>
      */
     public function handle(User $user): Collection
     {
-        $perimeter = Perimeter::for($user);
-
-        $teams = Team::query()
-            ->with(['activeMembers' => fn ($members) => $members->with('role')->orderBy('users.name')->orderBy('users.id')])
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Team $team): bool => $this->rights->canReassign($user, $team->id, $perimeter))
-            ->values();
+        $teams = $this->assignable->handle($user);
 
         foreach ($teams as $team) {
             $team->setRelation('activeMembers', $team->activeMembers

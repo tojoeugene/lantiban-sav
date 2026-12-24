@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Assignments\Queries\AssignableTeams;
 use App\Domain\Customers\Queries\SearchCustomers;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
@@ -117,6 +118,7 @@ class TicketController extends Controller
         TicketHistory $historyQuery,
         TicketComments $commentsQuery,
         SearchCustomers $search,
+        AssignableTeams $assignable,
         string $ticket,
     ): Response {
         $user = $this->user($request);
@@ -143,6 +145,9 @@ class TicketController extends Controller
             'update' => $user->can('update', $found),
             'changeStatus' => $user->can('changeStatus', $found),
             'comment' => $user->can('comment', $found),
+            'assign' => $user->can('assign', $found),
+            // « M'affecter » seulement sur un ticket sans responsable.
+            'selfAssign' => $found->assigned_user_id === null && $user->can('selfAssign', $found),
         ];
 
         return Inertia::render('tickets/Show', [
@@ -153,6 +158,10 @@ class TicketController extends Controller
             'comments' => fn (): array => $this->comments->present($commentsQuery->handle($found)),
             'history' => fn (): array => $this->history->present($historyQuery->handle($found)),
             'can' => $can,
+            // Équipes et membres du dialogue « Affecter » : lus seulement pour qui peut affecter.
+            'assignmentTeams' => fn (): array => $can['assign']
+                ? $this->presenter->teamOptions($assignable->handle($user), $perimeter->teamIds())
+                : [],
             // Fiches proposées par le champ Client du dialogue « Modifier » (Q57 §1) : lues à la demande.
             'customerOptions' => Inertia::optional(fn (): array => $can['update']
                 ? $search->handle($request->query('recherche_client'))

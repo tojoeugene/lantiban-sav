@@ -251,7 +251,7 @@ Commentaires internes du ticket, jamais envoyés à Telegram (R32). Les mentions
 
 Les deux tables d'affectation ont la même structure et sont alimentées par un seul service d'affectation partagé (`app/Domain/Assignments`). Chaque affectation est aussi enregistrée dans `activity_logs` (F18). La création d'un ticket écrit sa première ligne `ticket_assignments`, même sans responsable (`user_id` vide), avec le créateur dans `assigned_by` (Q55).
 
-Une seule ligne est ouverte (`unassigned_at` vide) par élément ; une réaffectation la clôt et en ouvre une autre. L'équipe par défaut posée à la réception n'écrit pas de ligne `conversation_assignments` (Q61). Pour les conversations, un index unique partiel sur `conversation_id` (lignes où `unassigned_at` est vide) le garantit en base ; la ligne close et la nouvelle portent la même date (Q70).
+Une seule ligne est ouverte (`unassigned_at` vide) par élément ; une réaffectation la clôt et en ouvre une autre. L'équipe par défaut posée à la réception n'écrit pas de ligne `conversation_assignments` (Q61). Pour les conversations, un index unique partiel sur `conversation_id` (lignes où `unassigned_at` est vide) le garantit en base ; la ligne close et la nouvelle portent la même date (Q70). Le même index existe sur `ticket_id` pour les tickets (Q71).
 
 ### Tags, mentions et suivi
 
