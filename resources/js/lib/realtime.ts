@@ -18,10 +18,17 @@ export function echoEvent(name: string): string {
     return `.${name}`;
 }
 
-/** Événements d'une conversation ou de la liste : tous, sauf la coupure de session. */
+/**
+ * Événements d'une conversation ou de la liste : tous, sauf la coupure de
+ * session et les notifications, que la coque seule écoute.
+ */
 export const CONVERSATION_EVENTS: readonly string[] = Object.values(
     RealtimeEvent,
-).filter((event) => event !== RealtimeEvent.SessionTerminated);
+).filter(
+    (event) =>
+        event !== RealtimeEvent.SessionTerminated &&
+        event !== RealtimeEvent.NotificationCreated,
+);
 
 /** Props de la liste (lignes et compteur de la navigation). */
 export const LIST_PROPS = ['conversations', 'navigation'] as const;

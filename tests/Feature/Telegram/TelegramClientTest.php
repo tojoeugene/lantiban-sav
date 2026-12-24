@@ -10,26 +10,9 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
 const CLIENT_TEST_TOKEN = '7000000001:TEST-client-token-value';
-
-/**
- * Capture les journaux écrits pendant le test.
- *
- * @return ArrayObject<int, MessageLogged>
- */
-function captureLogs(): ArrayObject
-{
-    $logs = new ArrayObject;
-    Event::listen(MessageLogged::class, function (MessageLogged $event) use ($logs): void {
-        $logs->append($event);
-    });
-
-    return $logs;
-}
 
 it('returns the identity of the bot', function () {
     fakeTelegram(['getMe' => 'getMe.ok']);

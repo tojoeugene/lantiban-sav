@@ -1,5 +1,6 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type { NotificationItem } from '@/types/notifications';
 import type { FlashData } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
@@ -32,7 +33,10 @@ declare module '@inertiajs/core' {
             navigation: {
                 openConversations: number | null;
                 openTickets: number | null;
+                hasUnreadNotifications: boolean;
             };
+            // Les 10 dernières, présentes seulement après l'ouverture de la cloche.
+            notificationBell?: NotificationItem[];
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion.
             realtime: {
                 user: string;

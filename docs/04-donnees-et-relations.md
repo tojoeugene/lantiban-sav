@@ -288,12 +288,13 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 **notifications**
 - id
 - user_id
+- event_id UUID : événement d'origine ; contrainte unique user_id + event_id (Q72)
 - type
 - data JSONB : identifiants et valeurs d'enum seulement, jamais un texte, un titre ni un nom (Q62)
 - read_at nullable
 - timestamps
 
-Un même événement ne crée qu'une notification par destinataire ; aucune n'est supprimée en V1 (Q62).
+Un même événement ne crée qu'une notification par destinataire ; aucune n'est supprimée en V1 (Q62). `type` : `conversation.assigned`, `conversation.unassigned`, `ticket.assigned`, `ticket.unassigned`, `ticket.status_changed`. `data` porte `conversation_id` ou `ticket_id`, `by_user_id` et, pour un statut, `from` et `to`. Index sur `(user_id, id)`, et index partiel sur `user_id` pour les non lues (Q72).
 
 **activity_logs**
 - id

@@ -166,7 +166,7 @@ Une mention interne, dans une note ou un commentaire de ticket, ne désigne qu'u
 ### F15 — Notifications internes
 L'application signale aux utilisateurs les événements utiles liés à leur travail, notamment une nouvelle conversation ou un ticket qui leur est affecté, une mention interne, une réaffectation, et, pour le demandeur d'un ticket, chaque changement de statut (Q25).
 
-L'auteur d'une action, un compte désactivé et un compte qui ne voit pas l'élément ne sont jamais notifiés ; une affectation à une équipe sans agent ne notifie personne ; l'ancien responsable est notifié s'il voit encore l'élément (Q62).
+L'auteur d'une action, un compte désactivé et un compte qui ne voit pas l'élément ne sont jamais notifiés ; une affectation à une équipe sans agent ne notifie personne ; l'ancien responsable est notifié s'il voit encore l'élément (Q62). Changer seulement l'équipe, en gardant le même responsable, ne notifie personne (Q72).
 
 **Critère d'acceptation :** l'utilisateur concerné voit une notification dans l'application et peut ouvrir l'élément correspondant. Un utilisateur non concerné ne reçoit pas cette notification.
 

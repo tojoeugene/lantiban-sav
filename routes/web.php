@@ -18,6 +18,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerIdentityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ReplyController;
 use App\Http\Controllers\TicketCommentController;
@@ -44,6 +45,14 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Notifications (F15, Q72) : aucune permission, mais chacun les siennes ;
+    // celle d'un autre est introuvable (404). Un GET ne marque rien comme lu.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/ouvrir', [NotificationController::class, 'open'])
+        ->where('notification', '[0-9]{1,18}')
+        ->name('notifications.open');
+    Route::post('/notifications/lues', [NotificationController::class, 'readAll'])->name('notifications.read_all');
 
     // Boîte de conversations (F06, R17) : permission `conversations.view` (403),
     // puis périmètre dans le contrôleur (404) ; jamais un nom de rôle (INV-1).

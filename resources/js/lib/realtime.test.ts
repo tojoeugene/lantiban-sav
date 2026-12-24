@@ -24,11 +24,12 @@ describe('events', () => {
         expect(echoEvent('message.received')).toBe('.message.received');
     });
 
-    it('listens to every exported event but the session one', () => {
+    it('listens to every exported event but the session and notification ones', () => {
         expect(CONVERSATION_EVENTS).toContain(RealtimeEvent.MessageReceived);
         expect(CONVERSATION_EVENTS).toContain(RealtimeEvent.AttachmentFailed);
         expect(CONVERSATION_EVENTS).not.toContain(RealtimeEvent.SessionTerminated);
-        expect(CONVERSATION_EVENTS).toHaveLength(Object.values(RealtimeEvent).length - 1);
+        expect(CONVERSATION_EVENTS).not.toContain(RealtimeEvent.NotificationCreated);
+        expect(CONVERSATION_EVENTS).toHaveLength(Object.values(RealtimeEvent).length - 2);
     });
 });
 

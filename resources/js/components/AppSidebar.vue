@@ -4,6 +4,7 @@ import { BookUser, Bot, LayoutDashboard, MessagesSquare, Ticket, Users } from '@
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
+import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
 import { index as conversationsIndex } from '@/routes/conversations';
@@ -123,6 +124,9 @@ function itemTitle(item: NavItem): string {
                 {{ item.count }}
             </span>
         </Link>
+
+        <!-- Après « Clients » : aucune permission, chacun a les siennes (Q72). -->
+        <NotificationBell />
 
         <section
             v-if="visibleAdminItems.length > 0"

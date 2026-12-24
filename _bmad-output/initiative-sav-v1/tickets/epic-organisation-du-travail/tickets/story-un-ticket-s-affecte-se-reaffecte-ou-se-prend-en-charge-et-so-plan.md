@@ -3,7 +3,7 @@ title: "Un ticket s'affecte, se réaffecte ou se prend en charge, et son ancien 
 type: feature
 ticket: '2'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto

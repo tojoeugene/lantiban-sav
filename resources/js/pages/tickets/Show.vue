@@ -172,6 +172,7 @@ useShortcuts((key, event) => {
                 </section>
 
                 <TicketComments
+                    :key="ticket.id"
                     :ticket-id="ticket.id"
                     :comments="comments"
                     :can-comment="can.comment"
@@ -255,6 +256,7 @@ useShortcuts((key, event) => {
 
         <EditTicketDialog
             v-if="can.update"
+            :key="ticket.id"
             v-model:open="editing"
             :ticket="ticket"
             :customer-options="customerOptions"
