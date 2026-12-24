@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.25 — 24 décembre 2026 (Q60 issue du plan de la story 4.7, à confirmer)
+> Version : 1.26 — 24 décembre 2026 (Q61 à Q69 issues du découpage du Lot 5, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -31,7 +31,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q30 à Q33 (stories 1.1 et 1.2) :** les recommandations sont confirmées (« je confirme déjà tout cela », 18 décembre 2026) et reportées dans les documents 01, 02, 03, 05 et 06 : formats courts des dates (Q30, R20), politique de mot de passe (Q31, F01), commande `sav:create-admin` pour le premier administrateur (Q32, F01), au moins un administrateur actif (Q33, F02, R30).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, puis Q54 (fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique), relevée au plan de la story 4.1, puis Q55 (ticket sans conversation : textes, dialogue, numéro, historique, détail et listes), relevée au plan de la story 4.2, puis Q56 (tickets depuis des messages : refus, mode sélection, dialogues, pastilles, panneau de contexte, messages liés, historique), relevée au plan de la story 4.3, puis Q57 (modification et statut d'un ticket : dialogue « Modifier », menu « Statut », dates, « En retard », historique affiché), relevée au plan de la story 4.4, puis Q58 (commentaires de ticket : section, composeur, textes, ticket fermé, historique), relevée au plan de la story 4.5, puis Q59 (liste des tickets : paramètres d'URL, statuts des vues, menus, états vides, compteur), relevée au plan de la story 4.6, puis Q60 (messages liés lus sans voir la conversation : contenu montré, fichiers, durée de l'accès, temps réel), relevée au plan de la story 4.7, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 4 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, puis Q54 (fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique), relevée au plan de la story 4.1, puis Q55 (ticket sans conversation : textes, dialogue, numéro, historique, détail et listes), relevée au plan de la story 4.2, puis Q56 (tickets depuis des messages : refus, mode sélection, dialogues, pastilles, panneau de contexte, messages liés, historique), relevée au plan de la story 4.3, puis Q57 (modification et statut d'un ticket : dialogue « Modifier », menu « Statut », dates, « En retard », historique affiché), relevée au plan de la story 4.4, puis Q58 (commentaires de ticket : section, composeur, textes, ticket fermé, historique), relevée au plan de la story 4.5, puis Q59 (liste des tickets : paramètres d'URL, statuts des vues, menus, états vides, compteur), relevée au plan de la story 4.6, puis Q60 (messages liés lus sans voir la conversation : contenu montré, fichiers, durée de l'accès, temps réel), relevée au plan de la story 4.7, puis Q61 (affectation), Q62 (notifications internes), Q63 (temps réel des tickets et des affectations), Q64 (mentions internes), Q65 (mentions Telegram), Q66 (tags et historique des fiches), Q67 (réponses prédéfinies), Q68 (tableau de bord) et Q69 (charge de l'équipe), relevées au découpage du Lot 5, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 5 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -97,6 +97,15 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q58 | Commentaires de ticket : section, composeur, textes, ticket fermé, historique | Lot 4 (F09, F10, F18, R32, Q52) | Secondaire |
 | Q59 | Liste des tickets : paramètres d'URL, statuts des vues, menus, états vides, compteur | Lot 4 (F10, R17, Q53) | Secondaire |
 | Q60 | Messages liés lus sans voir la conversation : contenu montré, fichiers, durée de l'accès, temps réel | Lot 4 (F10, R17, R19, Q21, Q49, Q53, Q56) | Importante |
+| Q61 | Affectation des conversations et des tickets : droits, équipes et agents proposés, première ligne, effets | Lot 5 (F11, F18, R16, R17, Q09, Q55) | Importante |
+| Q62 | Notifications internes : destinataires, contenu, accès perdu, lecture | Lot 5 (F15, R17, Q25) | Importante |
+| Q63 | Temps réel des tickets et des affectations : canaux, événements, accès perdu | Lot 5 (F06, F10, F11, Q49, Q53, Q60) | Importante |
+| Q64 | Mentions internes : collègues proposés, stockage, limite | Lot 5 (F14, R18, R32, Q24) | Importante |
+| Q65 | Mentions Telegram : participants proposés, nom d'utilisateur ou identifiant | Lot 5 (F14, R18, Q41, Q48) | Importante |
+| Q66 | Tags et historique des fiches : nom, suppression, couleur, filtre, historique | Lot 5 (F13, F18, Q15) | Secondaire |
+| Q67 | Réponses prédéfinies : limites, insertion, suppression | Lot 5 (F16, Q14) | Secondaire |
+| Q68 | Tableau de bord : liens des chiffres, ordre des tâches, listes, observateur | Lot 5 (F17, Q21, Q53, Q59) | Importante |
+| Q69 | Charge de l'équipe : éléments comptés, anciens membres, liens, tickets libres | Lot 5 (F17, Q22) | Importante |
 
 ---
 
@@ -1073,3 +1082,164 @@ Relevées le 24 décembre 2026 pendant le plan de la story « L'intervenant suit
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q60), dans docs/01 (F10), docs/02 (R17, R19), docs/03 §4.3, docs/05 §3 et §6 et docs/06 §2, et suivie par la story 4.7. Aucun changement de données (docs/04). Elle reste à confirmer.
+
+## Questions issues du découpage du Lot 5
+
+Relevées le 24 décembre 2026 pendant le découpage de l'epic « Superviseurs et agents répartissent et suivent le travail de l'équipe » (`_bmad-output/initiative-sav-v1/tickets/epic-organisation-du-travail/`). En attendant la décision, les stories suivent les recommandations, la plus restrictive dès qu'un accès est en jeu.
+
+### Q61 — Affectation des conversations et des tickets : droits, équipes et agents proposés, première ligne, effets
+
+**Constat :** F11, R16, R17 et Q09 fixent un service partagé, l'historique des deux côtés et qui peut « s'affecter » ou « réaffecter ». Rien ne dit qui peut confier un élément encore non affecté à un collègue, vers quelles équipes un superviseur transfère, si un intervenant ou un observateur membre de l'équipe peut recevoir une conversation, ce qui arrive quand deux personnes prennent le même élément, ce que contient l'historique d'une réaffectation, ni si l'équipe par défaut posée à la réception (R26) compte comme une affectation. L'historique d'une conversation (docs/03 §3.2) n'a pas de contenu défini.
+
+**Recommandation :**
+1. Confier un élément non affecté à un collègue, ou ne changer que son équipe, demande le même droit que réaffecter : administrateur partout, superviseur dans ses équipes. L'agent et l'intervenant peuvent seulement « M'affecter » un élément sans responsable.
+2. « Dans ses équipes » vaut pour l'équipe actuelle et pour l'équipe choisie : le superviseur doit être membre des deux. Un ticket qu'il voit seulement comme demandeur ou responsable ne se réaffecte pas. Une équipe étrangère est refusée avec « Choisissez une de vos équipes. ». Une conversation sans équipe n'est affectée que par l'accès global.
+3. « M'affecter » garde l'équipe de l'élément et demande d'en être membre (R16), administrateur compris. Si l'élément a reçu un responsable entre-temps : « Cette conversation est déjà affectée à {nom}. » ou « Ce ticket est déjà affecté à {nom}. ». Deux réaffectations simultanées passent l'une après l'autre ; la dernière l'emporte.
+4. Agent d'une conversation : membre actif de l'équipe qui a la permission de répondre, sinon « Cet agent ne peut pas traiter les conversations. ». Responsable d'un ticket : tout membre actif de l'équipe, comme à la création (Q55). « Personne en particulier » retire le responsable et garde l'équipe ; l'équipe ne se vide jamais.
+5. Affecter ne change ni statut, ni priorité, ni échéance, ni non-lus, ni demandeur ; transférer une conversation ne transfère pas ses tickets, et inversement. Un élément fermé ou résolu s'affecte aussi. Une affectation identique n'écrit rien.
+6. Désactiver un compte ou le retirer d'une équipe laisse ses éléments affectés ; un superviseur les réaffecte.
+7. Historique : `conversation.assigned` et `ticket.assigned` portent `{"team_id": …, "user_id": …}` et, pour un changement, `"from": {"team_id": …, "user_id": …}`. La ligne ouverte de la table d'affectation est close (`unassigned_at`) et une nouvelle s'ouvre. L'équipe par défaut posée à la réception n'écrit ni ligne ni historique ; elle apparaît dans `from` à la première affectation.
+8. Le panneau de contexte montre les 50 dernières actions dont la conversation est le sujet (affectation, fermeture, réouverture, priorité) ; réponses et notes se lisent déjà dans le fil. Phrases : « a affecté la conversation à {équipe} · {agent} », « a réaffecté le ticket de {ancien} à {nouveau} ».
+9. Textes : « Affecter », « Réaffecter », « M'affecter », « Conversation affectée à {agent ou équipe}. », « Ticket {numéro} affecté à {agent ou équipe}. ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q61), dans docs/01 (F11), docs/02 (R16), docs/03 §3.2 et §4.3, docs/04 (`conversation_assignments`, `activity_logs`), docs/05 §3 et docs/06 §2, et suivie par les stories 5.1, 5.2 et 5.10. Elle reste à confirmer.
+
+### Q62 — Notifications internes : destinataires, contenu, accès perdu, lecture
+
+**Constat :** F15 cite une affectation, une mention, une réaffectation et, pour le demandeur, un changement de statut. Rien ne dit si une affectation à une équipe seule notifie ses membres, si l'ancien responsable est prévenu, si l'auteur se notifie lui-même, ce que montre une notification dont l'élément a quitté le périmètre, ce qui est enregistré, ni combien de temps.
+
+**Recommandation :**
+1. Destinataires : le nouveau responsable ; l'ancien responsable en cas de réaffectation ; le demandeur à chaque changement de statut ; le collègue mentionné (Q64). Une création avec responsable notifie ce responsable.
+2. Jamais l'auteur de l'action, un compte désactivé ou un compte qui ne voit pas l'élément au moment de la notification (`visibleTo`). Un ancien responsable qui perd l'accès n'est donc pas notifié.
+3. Une affectation à une équipe sans agent ne notifie personne : l'élément se trouve dans « Non affectés ». Une nouvelle conversation reçue par un bot non plus.
+4. La table `notifications` garde le type et, dans `data`, seulement des identifiants (élément, auteur) et des valeurs d'enum (ancien et nouveau statut), jamais un texte, un titre ni un nom. La phrase est composée à l'affichage. Un même événement ne crée qu'une notification par destinataire, même relancé.
+5. À l'affichage, le périmètre est recalculé. Élément devenu inaccessible : « Cet élément n'est plus accessible. », sans lien, numéro ni nom.
+6. La cloche montre les 10 dernières, non lues en gras avec un point cyan, et « Tout marquer comme lu » ; `/notifications` les montre toutes, 50 par page. Ouvrir une notification la marque comme lue ; ouvrir l'élément par un autre chemin ne la marque pas. Liste vide : « Aucune notification. ».
+7. Aucune suppression ni réglage en V1. Une notification qui échoue n'annule jamais l'action.
+8. Le canal `user.{id}` reçoit `notification.created` avec le seul identifiant de la notification.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q62), dans docs/01 (F15), docs/02 (R17), docs/03 §10, docs/04 (`notifications`), docs/05 §6 et docs/06 §2, et suivie par la story 5.3. Elle reste à confirmer.
+
+### Q63 — Temps réel des tickets et des affectations : canaux, événements, accès perdu
+
+**Constat :** Q53 §6 place au Lot 5 la diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}`, sans dire qui s'abonne, quels événements partent, si un ticket est signalé sur le canal de sa conversation (que lisent des utilisateurs qui ne voient pas ce ticket), comment l'ancien responsable voit la ligne disparaître alors que Q60 §7 réserve son canal à ce qu'il voit encore, ni ce que montre un écran ouvert dont l'accès est perdu.
+
+**Recommandation :**
+1. `team.{id}.tickets` : accès global aux tickets, ou permission de voir les tickets et appartenance à l'équipe ; intervenant compris, compte désactivé refusé. Les règles de Q49 (charge mince, diffusion sans file, 300 ms, échec journalisé) s'appliquent.
+2. Événements : `ticket.created`, `ticket.updated`, `ticket.status_changed`, `ticket.messages_added`, `ticket.comment_added`, `ticket.assigned`, avec `{type, id, ticketId}`, sur le canal de l'équipe et sur les canaux personnels du responsable et du demandeur, s'ils sont actifs et voient le ticket.
+3. `conversation.assigned`, avec `{type, id, conversationId}`, part sur le canal de la conversation et sur ceux des équipes ancienne et nouvelle (ou `conversations.unrouted`).
+4. Exception à Q60 §7 : au moment d'une réaffectation, l'ancienne équipe et l'ancien responsable actif reçoivent ce seul signal, sans contenu, pour que l'élément disparaisse de leur écran ; aucun signal suivant.
+5. Rien d'un ticket ne part sur le canal de sa conversation. Pastilles et « Tickets de cette conversation » se rechargent sur les canaux de tickets de l'utilisateur, donc pour les seuls tickets qu'il voit.
+6. Un rechargement garde vue, filtres, page, commentaire en cours et dialogue ouvert. Si l'élément ouvert n'est plus visible, l'interface revient à sa liste avec « Cet élément n'est plus accessible. ».
+7. Sans connexion temps réel, la liste et le détail des tickets se rechargent toutes les 30 secondes. Un tag appliqué n'est pas diffusé.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q63), dans docs/01 (F10), docs/02 (R17), docs/03 §4.3, docs/05 §6 et docs/06 §2, et suivie par la story 5.4. Elle reste à confirmer.
+
+### Q64 — Mentions internes : collègues proposés, stockage, limite
+
+**Constat :** F14 et R18 demandent qu'une mention interne identifie un compte et crée une notification, dans une note comme dans un commentaire. Rien ne dit qui peut être mentionné : mentionner un collègue qui ne voit pas l'élément lui signalerait un contenu interdit. `message_mentions` ne sait rattacher une mention qu'à un message, pas à un commentaire de ticket.
+
+**Recommandation :**
+1. Mentionnables : les comptes actifs qui voient l'élément au moment de l'ajout (conversation pour une note, ticket pour un commentaire), sauf l'auteur. Une mention ne donne jamais d'accès. Un autre compte refuse l'ajout avec « Ce collègue n'a pas accès à cet élément. ».
+2. Une mention se choisit dans le menu ouvert par `@`. Un `@` tapé sans choix reste du texte ; une mention dont le texte a été modifié n'est plus une mention. Le serveur vérifie que le texte à la position reçue est bien `@{nom}`.
+3. Stockage dans `message_mentions` : `message_id` devient facultatif et `ticket_comment_id` facultatif est ajouté ; une contrainte impose exactement l'un des deux. Position et longueur en unités UTF-16, comme pour Telegram.
+4. 20 mentions au plus par texte ; une seule notification par collègue et par texte, sans extrait du texte.
+5. Renommer un compte ne réécrit pas les textes passés. Pas de mention d'équipe, ni dans la description d'un ticket.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q64), dans docs/01 (F14), docs/02 (R18), docs/03 §3.2 et §4.3, docs/04 (`message_mentions`) et docs/06 §2, et suivie par la story 5.5. Elle reste à confirmer.
+
+### Q65 — Mentions Telegram : participants proposés, nom d'utilisateur ou identifiant
+
+**Constat :** F14 permet de mentionner un participant « lorsque l'identité Telegram et les informations nécessaires sont disponibles », sans dire où, qui est proposé, ni quelle forme prend la mention d'une personne sans nom d'utilisateur, d'une personne partie, ou d'un texte modifié après le choix.
+
+**Recommandation :**
+1. Réponses à un groupe seulement ; dans une discussion privée, la mention est sans objet.
+2. Proposés : les membres présents connus de l'application (sans date de départ), hors bots, triés par nom. Un autre participant refuse la réponse avec « Ce participant ne fait plus partie du groupe. ».
+3. Avec un nom d'utilisateur fourni par Telegram : `@nom_utilisateur` dans le texte. Sans : le nom affiché, avec une entité `text_mention` portant l'identifiant Telegram. Aucun nom d'utilisateur n'est fabriqué.
+4. Position et longueur calculées par le serveur en unités UTF-16 sur le texte réellement envoyé ; avec un fichier, elles portent sur la légende. Un texte qui ne correspond plus à la mention part en texte simple.
+5. Les mentions sont enregistrées avec la réponse (`mention_type = telegram`) et renvoyées telles quelles par « Réessayer ». Si Telegram ignore une mention, la réponse reste envoyée.
+6. 20 mentions au plus par réponse (« Mentionnez 20 participants au plus. »). Une mention Telegram ne crée aucune notification interne.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q65), dans docs/01 (F14), docs/02 (R18), docs/03 §3.2, docs/04 (`message_mentions`), docs/05 §5 et docs/06 §2, et suivie par la story 5.6. Elle reste à confirmer.
+
+### Q66 — Tags et historique des fiches : nom, suppression, couleur, filtre, historique
+
+**Constat :** F13 et Q15 disent qui gère et qui applique les tags. Rien ne fixe la longueur et l'unicité du nom, l'usage de `tags.color`, l'effet d'une suppression, un filtre par tag, ni si appliquer un tag entre à l'historique. L'historique des fiches clients est enregistré depuis le Lot 4 (Q54) mais n'est affiché nulle part, alors que docs/03 §11 le prévoit.
+
+**Recommandation :**
+1. Nom de 1 à 50 caractères, espaces de bord retirés, unique sans tenir compte de la casse. Erreurs : « Saisissez un nom. », « Le nom ne doit pas dépasser 50 caractères. », « Ce tag existe déjà. ».
+2. Pas de choix de couleur en V1 : `tags.color` reste vide. Pas de filtre par tag ni de tag dans les listes : docs/03 §3.1 et §4.1 n'en prévoient pas.
+3. Supprimer demande une confirmation qui indique le nombre d'éléments concernés ; le tag est retiré partout, aucun élément n'est supprimé.
+4. Appliquer ou retirer demande la permission et, pour une conversation ou un ticket, le périmètre (404 sinon). Les fiches client et participant sont communes (Q04). Un tag ne change pas la date de modification d'un ticket.
+5. Historique : `<sujet>.tag_added` et `<sujet>.tag_removed` sur l'élément, avec l'identifiant et le nom du tag au moment de l'action, pour rester lisible après une suppression. La suppression d'un tag n'écrit pas une ligne par élément. À la création d'un ticket, les tags choisis écrivent leurs lignes après `ticket.assigned`.
+6. Les fiches client et participant affichent leurs 50 dernières actions, les plus récentes d'abord, à qui voit la fiche. Une modification y nomme les champs, jamais leurs valeurs (Q54).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q66), dans docs/01 (F13, F18), docs/03 §5, §8 et §11, docs/04 (`tags`, `activity_logs`) et docs/06 §2, et suivie par la story 5.7. Elle reste à confirmer.
+
+### Q67 — Réponses prédéfinies : limites, insertion, suppression
+
+**Constat :** F16 et Q14 fixent des textes partagés, gérés par les administrateurs et superviseurs. Rien ne dit les limites du titre et du texte, ce que devient une saisie déjà commencée quand on choisit une réponse, ni si le menu existe dans une note.
+
+**Recommandation :**
+1. Titre de 1 à 100 caractères, texte de 1 à 4 096 caractères (limite d'une réponse), sans variable ni mise en forme. Erreurs : « Saisissez un titre. », « Le titre ne doit pas dépasser 100 caractères. », « Saisissez un texte. », « Le texte ne doit pas dépasser 4 096 caractères. ».
+2. Le texte choisi s'insère au curseur, sans jamais effacer la saisie ; les limites de la réponse et de la légende sont vérifiées à l'envoi (Q41, Q48).
+3. Menu dans le seul onglet « Répondre sur Telegram », trié par titre, filtré sur le titre et le texte ; vide : « Aucune réponse prédéfinie. ».
+4. Supprimer demande une confirmation et ne change aucun message envoyé. `created_by` et `updated_by` gardent les auteurs ; F18 ne demande pas d'historique pour ces textes.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q67), dans docs/01 (F16), docs/03 §9, docs/04 (`canned_responses`) et docs/06 §2, et suivie par la story 5.8. Elle reste à confirmer.
+
+### Q68 — Tableau de bord : liens des chiffres, ordre des tâches, listes, observateur
+
+**Constat :** F17 définit quatre chiffres dans le périmètre et EXPERIENCE.md fait de chacun un lien vers « la liste filtrée correspondante ». Or la liste des conversations n'a ni filtre de statut ni filtre de priorité, et aucune vue des tickets ne montre à un non-administrateur tout son périmètre (« Tous » est réservée à l'accès global, Q53) : les chiffres ne correspondraient pas aux listes. F17 et docs/03 §2 donnent deux ordres différents pour « Mes tâches », et rien ne dit ce que voit un observateur.
+
+**Recommandation :**
+1. La liste des conversations accepte dans l'URL et dans ses menus `statut` (`open`, `closed`) et `priorite` (une ou plusieurs valeurs séparées par des virgules). Sans filtre, elle montre tout, comme aujourd'hui.
+2. La liste des tickets propose, à qui n'a pas l'accès global, la vue « Tout mon périmètre » (`vue=perimetre`), soit exactement `Ticket::visibleTo`. Elle ne montre rien de nouveau ; « Tous » reste réservée à l'accès global.
+3. « Mes tâches » : tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable, en retard d'abord, puis par priorité décroissante, puis par échéance la plus proche (sans échéance à la fin), puis du plus ancien au plus récent.
+4. « Mes demandes » : tickets en cours créés par l'utilisateur et dont il n'est pas responsable, y compris sans responsable. « Mes conversations » : conversations ouvertes dont il est l'agent, par dernier message.
+5. Chaque liste montre 10 lignes, son total et un lien vers la liste complète.
+6. Les chiffres de l'intervenant : ses tickets en cours, en retard, de priorité urgente, et les tickets en cours sans responsable de ses équipes. L'observateur voit les quatre chiffres, sans les listes de travail.
+7. Le tableau de bord se recharge sur les signaux des canaux déjà suivis (Q49, Q63), toutes les 30 secondes sans connexion.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q68), dans docs/01 (F17), docs/03 §2, §3.1 et §4.1 et docs/06 §2, et suivie par la story 5.9. Elle reste à confirmer.
+
+### Q69 — Charge de l'équipe : éléments comptés, anciens membres, liens, tickets libres
+
+**Constat :** Q22 et docs/03 §12 fixent les colonnes et les droits. Rien ne dit si la charge d'un membre de deux équipes compte les deux, ce que deviennent les éléments d'un compte désactivé ou retiré de l'équipe, comment ouvrir la liste « haute ou urgente » alors que le filtre n'accepte qu'une priorité, ni quels tickets non affectés sont listés.
+
+**Recommandation :**
+1. Une ligne compte les seuls éléments de l'équipe choisie affectés au membre. Ce que le superviseur ne peut pas suivre dans une autre équipe n'apparaît pas.
+2. Lignes : tous les membres actifs, par nom, même à zéro ; plus tout compte désactivé (« Compte désactivé ») ou retiré (« Ancien membre ») qui garde des éléments en cours de l'équipe, pour que rien ne reste caché. On ne peut rien leur affecter.
+3. Conversations ouvertes : « — » pour qui ne peut pas répondre. Tickets : nouveau, ouvert, en attente ; « haute ou urgente » et « en retard » portent sur ces trois statuts.
+4. Chaque nombre ouvre la liste limitée à l'équipe et au membre, avec les filtres correspondants (« Mon équipe » pour un superviseur, « Tous » avec l'accès global). Le filtre `priorite` des tickets accepte plusieurs valeurs séparées par des virgules ; les anciens liens restent valides.
+5. Tickets non affectés : ceux de l'équipe, en cours et sans responsable, dans l'ordre de « Mes tâches » (Q68), 50 au plus avec le total. « Affecter à… » propose les membres actifs et suit Q61.
+6. Équipe dans l'URL (`equipe`) ; une équipe non permise répond « introuvable ». Superviseur sans équipe : « Vous n'êtes membre d'aucune équipe. ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q69), dans docs/01 (F17), docs/03 §4.1 et §12 et docs/06 §2, et suivie par la story 5.10. Elle reste à confirmer.

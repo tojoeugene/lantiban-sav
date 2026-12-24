@@ -402,13 +402,13 @@ Contrats partagés entre epics. Aucun fichier n'existe encore : chaque contrat n
 | Pagination des listes (curseur ou pages) | E03 | Liste des conversations |
 | Méthodes Telegram de chaque type de fichier envoyé | E03 | Story des pièces jointes |
 | Traitement des sujets (forum topics) au-delà de `message_thread_id` | E02 | Tranché au plan de la story 2.3 : `is_topic_message`, `topic_name` (Q36, Q39) |
-| Stockage des notifications (table de Laravel ou modèle propre conforme à docs/04) | E05 | Story des notifications |
-| Analyse des mentions et entités Telegram (R18) | E05 | Story des mentions |
+| Stockage des notifications (table de Laravel ou modèle propre conforme à docs/04) | E05 | Modèle propre conforme à docs/04 (Q62) ; colonnes au plan de la story 5.3 |
+| Analyse des mentions et entités Telegram (R18) | E05 | Règles en Q64 et Q65 ; détail au plan des stories 5.5 et 5.6 |
 | Fournisseur et rétention des sauvegardes externes | E06 | Avant la mise en production |
 | Supervision (Horizon ou non), certificats TLS, rotation des journaux | E06 | Au refinement d'E06 |
 | Passage à 4 vCPU / 8 Go | E06 | Sur mesure réelle de charge |
 | Fermeture côté serveur d'une connexion Reverb d'un compte désactivé (en plus de `SessionTerminated`) | E03 | Story du temps réel |
-| Diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}` (E04 les publie sans les diffuser, Q53) | E05 | Story des notifications ou des affectations |
+| Diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}` (E04 les publie sans les diffuser, Q53) | E05 | Story 5.4 (Q63) |
 | Préproduction, seuil d'alerte disque, contrôle du scheduler | E06 | Au refinement d'E06 |
 
 ## Open questions

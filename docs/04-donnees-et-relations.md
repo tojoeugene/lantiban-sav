@@ -251,6 +251,8 @@ Commentaires internes du ticket, jamais envoyés à Telegram (R32). Les mentions
 
 Les deux tables d'affectation ont la même structure et sont alimentées par un seul service d'affectation partagé (`app/Domain/Assignments`). Chaque affectation est aussi enregistrée dans `activity_logs` (F18). La création d'un ticket écrit sa première ligne `ticket_assignments`, même sans responsable (`user_id` vide), avec le créateur dans `assigned_by` (Q55).
 
+Une seule ligne est ouverte (`unassigned_at` vide) par élément ; une réaffectation la clôt et en ouvre une autre. L'équipe par défaut posée à la réception n'écrit pas de ligne `conversation_assignments` (Q61).
+
 ### Tags, mentions et suivi
 
 **tags**
@@ -267,23 +269,31 @@ Les deux tables d'affectation ont la même structure et sont alimentées par un 
 
 Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le droit de le modifier.
 
+`name` : 50 caractères au plus, unique sans tenir compte de la casse ; `color` reste vide en V1 ; supprimer un tag supprime ses lignes de `taggables`, jamais un élément (Q66).
+
 **message_mentions**
 - id
-- message_id
+- message_id nullable (Q64)
+- ticket_comment_id nullable : commentaire de ticket qui porte la mention (Q64)
 - mentioned_user_id nullable
 - mentioned_telegram_user_id nullable
 - mention_type : internal, telegram
 - offset nullable
 - length nullable
 - timestamps
+- contrainte : exactement un de message_id et ticket_comment_id (Q64)
+
+`offset` et `length` sont en unités UTF-16. Une mention interne renseigne `mentioned_user_id` (Q64), une mention Telegram `mentioned_telegram_user_id`, l'identifiant numérique Telegram en BIGINT (Q65).
 
 **notifications**
 - id
 - user_id
 - type
-- data JSONB
+- data JSONB : identifiants et valeurs d'enum seulement, jamais un texte, un titre ni un nom (Q62)
 - read_at nullable
 - timestamps
+
+Un même événement ne crée qu'une notification par destinataire ; aucune n'est supprimée en V1 (Q62).
 
 **activity_logs**
 - id
@@ -298,10 +308,12 @@ Noms d'action `<sujet>.<verbe_au_passé>` ; une réponse donne `message.sent` à
 
 Un ticket donne `ticket.created`, `ticket.assigned` (service d'affectation), `ticket.updated` (champs modifiés, avec ancienne et nouvelle valeur pour la priorité, l'échéance et le client, jamais le texte du titre ni de la description), `ticket.status_changed` (`{"from": …, "to": …}`), `ticket.messages_added` (identifiants des messages) et `ticket.comment_added` (identifiant du commentaire, jamais son texte) (Q51, Q52) ; `ticket.created` n'a pas de détail, `ticket.assigned` porte `{"team_id": …, "user_id": …}` (Q55) ; depuis des messages, `ticket.created` porte `{"message_ids": […]}`, et `ticket.messages_added` ne porte que les messages réellement ajoutés, aucun ajout n'écrivant rien (Q56). `ticket.updated` s'écrit une fois par enregistrement : `{"fields": [...]}` (colonnes modifiées dans l'ordre `title`, `description`, `priority`, `due_at`, `customer_id`), plus `{"from": …, "to": …}` sous `priority`, `due_at` et `customer_id` quand ils changent ; une modification sans changement n'écrit rien (Q57). `ticket.comment_added` a le ticket pour sujet et `{"comment_id": …}` pour seul détail (Q58). Une fiche client donne `customer.created`, `customer.updated`, `customer.identity_linked` et `customer.identity_unlinked` (Q50) : sujet la fiche ; `customer.updated` porte les noms des champs modifiés (`{"fields": ["phone"]}`), jamais leurs valeurs, et une modification sans changement n'écrit rien ; un lien porte `{"participant_id": …}` (Q54).
 
+Une affectation donne `conversation.assigned` ou `ticket.assigned` avec `{"team_id": …, "user_id": …}` et, pour un changement, `"from": {"team_id": …, "user_id": …}` (Q61). Un tag ajouté ou retiré donne `<sujet>.tag_added` ou `<sujet>.tag_removed`, avec l'identifiant et le nom du tag (Q66).
+
 **canned_responses**
 - id
-- title
-- content
+- title : 100 caractères au plus (Q67)
+- content : 4 096 caractères au plus (Q67)
 - created_by
 - updated_by nullable
 - timestamps

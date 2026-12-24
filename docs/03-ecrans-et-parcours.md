@@ -31,6 +31,8 @@ Afficher aussi :
 
 Pour un intervenant (Q21), les quatre chiffres deviennent : mes tickets ouverts, en retard, urgents, non affectés de mon équipe ; la zone « Non affectés dans mon équipe » propose « M'affecter ».
 
+Chaque chiffre ouvre la liste qui compte les mêmes éléments. Les listes montrent 10 lignes et leur total. « Mes tâches » : en retard, puis priorité décroissante, puis échéance la plus proche. « Mes demandes » comprend les tickets sans responsable. L'observateur voit les chiffres sans les listes de travail (Q68).
+
 ## 3. Conversations
 
 ### 3.1 Liste
@@ -51,6 +53,8 @@ Filtres indispensables :
 Le dernier message est le dernier message entrant ou la dernière réponse, jamais une note. La liste est triée par date du dernier message, la plus récente en tête, les conversations avec non-lus d'abord à date égale, et affiche 50 lignes par page. Nom affiché : prénom et nom du participant, sinon `@nom d'utilisateur`, sinon « Participant » et son identifiant Telegram ; titre du groupe, sinon « Groupe » et son identifiant Telegram. L'entrée « Conversations » de la navigation affiche le nombre de conversations ouvertes du périmètre (Q43).
 
 Une conversation sans dernier message vient en fin de liste, sans aperçu ni date. L'aperçu montre le début du texte (100 caractères au plus), sinon le type du message en toutes lettres (« Photo », « Position »). Le menu « Équipe » propose les équipes du périmètre (toutes avec l'accès global), le menu « Agent » les membres de ces équipes ; une valeur de filtre invalide dans l'URL est ignorée ; les membres désactivés restent dans le menu « Agent », et une page au-delà de la dernière renvoie à la dernière page (Q44).
+
+La liste se filtre aussi par statut (`statut`) et par priorité (`priorite`, une ou plusieurs valeurs), pour ouvrir les chiffres du tableau de bord et de la charge (Q68).
 
 ### 3.2 Détail
 Afficher :
@@ -84,6 +88,10 @@ Le composeur s'affiche à qui peut répondre ou ajouter une note, avec les seuls
 
 La barre s'affiche dès l'ouverture du mode : « Aucun message sélectionné » (boutons inactifs), « 1 message sélectionné », « {n} messages sélectionnés » ; à 50, les autres cases sont inactives. `S` ouvre le mode, `T` ouvre la création quand un message est coché, « Annuler » et `Échap` le ferment ; changer de conversation le ferme. « Ajouter à un ticket existant » est inactif sans ticket visible dans la conversation. Au survol d'un message entrant ou d'une réponse, « Créer un ticket à partir de ce message » ouvre le dialogue avec ce seul message, hors du mode sélection. La pastille affiche « {numéro} · {statut} » et ouvre le ticket ; les pastilles sont triées par la partie numérique du numéro. Le panneau de contexte affiche « Tickets de cette conversation ({n}) » et les 50 plus récents (numéro, statut, titre), sinon « Aucun ticket. ». Refus : « Choisissez au moins un message. », « Choisissez 50 messages au plus. », « Ces messages ne peuvent pas être liés à un ticket. » (Q56).
 
+« Affecter » (`A`) ouvre un dialogue Équipe puis Agent (« Personne en particulier », puis les membres actifs qui peuvent répondre) ; un superviseur n'y voit que ses équipes. « M'affecter » apparaît sur une conversation sans agent de son équipe. Textes : « Conversation affectée à {agent ou équipe}. », « Cette conversation est déjà affectée à {nom}. », « Cet agent n'appartient pas à l'équipe choisie. », « Cet agent ne peut pas traiter les conversations. », « Choisissez une de vos équipes. ». Le panneau de contexte montre les 50 dernières actions de la conversation (Q61).
+
+Dans une note, `@` propose les collègues qui voient la conversation (Q64) ; dans une réponse à un groupe, `@` propose ses membres présents (Q65). Refus : « Ce collègue n'a pas accès à cet élément. », « Mentionnez 20 collègues au plus. », « Ce participant ne fait plus partie du groupe. ».
+
 La liste, le compteur de navigation et le fil ouverts se mettent à jour en direct : nouveaux messages, notes, statuts d'envoi, fichiers reçus, statut et priorité. Un nouveau message fait descendre le fil si l'utilisateur était en bas ; sinon le fil ne bouge pas et le bouton « Nouveaux messages ↓ » ramène au message le plus récent. Les lecteurs d'écran entendent « 1 nouveau message » ou « {n} nouveaux messages ». Quand la connexion temps réel manque depuis 3 secondes, un bandeau discret sous l'en-tête de toutes les pages indique « Connexion temps réel perdue. Reconnexion… », sans bloquer les actions ; la liste et le fil se rechargent alors toutes les 30 secondes, et le bandeau disparaît seul au retour de la connexion (Q49).
 
 ## 4. Tickets
@@ -114,6 +122,8 @@ Filtres :
 
 Les vues sont proposées à tout utilisateur qui voit les tickets, « Tous » seulement avec l'accès global ; aucune vue n'écarte les tickets résolus ou fermés, et « Non affectés » retient tous les statuts. URL : `vue` (`mes-tickets` par défaut, non écrite ; `mes-demandes`, `mon-equipe`, `non-affectes`, `tous`), `statut` (plusieurs valeurs séparées par des virgules), `priorite`, `equipe`, `agent_id`, `en_retard=1`. Le menu « Équipe » propose toutes les équipes par nom ; le menu « Agent » les membres de l'équipe choisie, sinon de toutes les équipes, désactivés compris ; changer d'équipe remet « Tous les agents ». Une valeur inconnue est ignorée sans erreur. « Effacer les filtres » garde la vue ; sans filtre, une vue vide affiche « Aucun ticket pour l'instant. ». La ligne affiche le client (sinon « — »), « En retard » en rouge à côté de l'échéance, la date de création au format court (date complète au survol) et le demandeur. Le compteur « Tickets » compte les tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable, zéro compris (Q59).
 
+Sans accès global, la vue « Tout mon périmètre » (`vue=perimetre`) montre tous les tickets que l'utilisateur voit déjà (Q68). `priorite` accepte plusieurs valeurs séparées par des virgules (Q69).
+
 ### 4.2 Création
 Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. Depuis la liste des tickets, il crée un ticket sans conversation (Q20). Il renseigne :
 - Titre.
@@ -138,6 +148,8 @@ Afficher les informations du ticket, les messages associés, son historique, son
 Pour un intervenant, les messages associés sont visibles en lecture seule, sans lien vers la conversation (Q21). Un ticket sans conversation l'indique (Q20).
 
 Le lien « Voir dans la conversation » n'apparaît qu'à qui voit la conversation, et le rappel d'un message cité seulement si ce message est visible (Q53). L'échéance s'affiche en date complète (« 12 déc. 2026 ») avec « En retard » le cas échéant. Les commentaires s'affichent du plus ancien au plus récent ; erreurs sous le champ : « Saisissez un commentaire. », « Le commentaire ne doit pas dépasser 4 096 caractères. ». L'historique s'affiche du plus récent au plus ancien : auteur, phrase en français (« a changé le statut de Nouveau à Ouvert »), date (Q52). Un ticket sans conversation affiche « Ticket sans conversation » ; valeurs vides : « Aucune description. », « Non affecté », « — » (Q55). « Messages liés ({n}) » montre les messages liés que l'utilisateur voit, du plus ancien au plus récent (auteur, date, texte, pièces jointes), sinon « Aucun message lié. » (Q56). « Modifier » (en-tête, avec la permission) ouvre « Modifier le ticket » : Titre, Description, Priorité, Échéance, Client (sous le titre : « Le statut, l'équipe et le responsable ne se changent pas ici. »), « Annuler » et « Enregistrer », puis « Ticket enregistré. » ; sans changement, rien n'est écrit. Pour qui peut changer le statut, un menu « Statut » remplace la pastille dans « Détails » et enregistre aussitôt : « Statut mis à jour. ». « En retard » s'affiche en rouge à côté de l'échéance. La section « Historique », sous les messages liés, montre les 200 dernières actions (« a modifié le titre et la priorité », « a changé l'échéance », « a ajouté 1 message », « a affecté le ticket à Support · Hery R. »), sinon « Aucune action enregistrée. » (Q57). La section « Commentaires internes » (« Jamais envoyés au client. »), entre les messages liés et « Historique », montre tous les commentaires sur fond jaune (auteur en gras, date courte avec la date complète au survol, texte brut avec ses retours à la ligne), sinon « Aucun commentaire. » ; pour qui peut commenter, un champ jaune « Ajouter un commentaire » (« Commentaire visible uniquement par l'équipe. Il ne sera jamais envoyé sur Telegram. », aide « Ctrl + Entrée pour ajouter ») et le bouton « Ajouter le commentaire », sans « Joindre » ; après l'ajout, le champ se vide sans message de confirmation ; un fichier est refusé avec « Un commentaire ne peut pas porter de fichier. » (Q58). Le rappel d'un message cité s'affiche au-dessus du message lié (auteur, début du texte) si l'utilisateur voit le message cité ; sinon il est omis sans indication. Qui voit le ticket sans voir sa conversation lit sous les messages liés : « Vous voyez uniquement les messages liés à ce ticket, pas le reste de la conversation. » (Q60).
+
+« Affecter », « Réaffecter » et « M'affecter » suivent les règles des conversations ; le responsable peut être tout membre actif de l'équipe. Textes : « Ticket {numéro} affecté à {agent ou équipe}. », « Ce ticket est déjà affecté à {nom}. » ; historique : « a réaffecté le ticket de {ancien} à {nouveau} » (Q61). La liste et le détail se mettent à jour en direct sans perdre une saisie ; un élément ouvert devenu inaccessible ramène à la liste avec « Cet élément n'est plus accessible. » (Q63). Dans un commentaire, `@` propose les collègues qui voient le ticket (Q64).
 
 ## 5. Clients et participants
 
@@ -193,14 +205,22 @@ Le token enregistré ne doit pas être réaffiché en clair.
 ## 8. Tags
 Écran simple permettant de créer, modifier et utiliser les tags internes. Les tags peuvent être appliqués aux clients, participants, conversations et tickets. Les administrateurs et superviseurs gèrent les tags ; les agents appliquent les tags existants (Q15).
 
+L'écran montre chaque tag et son nombre d'utilisations. Supprimer demande une confirmation. Erreurs : « Saisissez un nom. », « Le nom ne doit pas dépasser 50 caractères. », « Ce tag existe déjà. ». Ni couleur ni filtre par tag en V1 (Q66).
+
 ## 9. Réponses prédéfinies
 Écran permettant aux administrateurs et superviseurs de créer, modifier et supprimer les textes réutilisables, partagés par toute l'entreprise (Q14). Dans une conversation, choisir une réponse doit remplir le champ de rédaction sans envoyer le message.
+
+Le texte s'insère au curseur sans effacer la saisie. Le menu, dans l'onglet « Répondre sur Telegram » seulement, est trié par titre et filtré sur le titre et le texte ; vide : « Aucune réponse prédéfinie. » (Q67).
 
 ## 10. Notifications
 Une zone de notifications affiche les événements internes concernant l'utilisateur. Chaque notification permet d'ouvrir l'élément associé.
 
+La cloche montre les 10 dernières, non lues en gras avec un point cyan, et « Tout marquer comme lu » ; `/notifications` les montre toutes, 50 par page. Ouvrir une notification la marque comme lue. Textes : « Aucune notification. », « Cet élément n'est plus accessible. » (Q62).
+
 ## 11. Historique
 Les actions importantes sont consultables depuis le ticket ou l'élément concerné, selon les droits de l'utilisateur.
+
+Le panneau de contexte d'une conversation (Q61) et les fiches client et participant (Q66) affichent leurs 50 dernières actions, les plus récentes d'abord.
 
 ## 12. Charge de l'équipe (Q22)
 Réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes). Choix de l'équipe, puis une ligne par membre :
@@ -211,6 +231,8 @@ Réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les �
 - Une barre de charge.
 
 Chaque nombre ouvre la liste des tickets filtrée. Sous le tableau, les tickets non affectés de l'équipe, avec une action pour les affecter à un membre.
+
+Une ligne compte les seuls éléments de l'équipe choisie. Un compte désactivé (« Compte désactivé ») ou retiré (« Ancien membre ») reste affiché tant qu'il garde des éléments en cours. Tickets non affectés : en cours, dans l'ordre de « Mes tâches », 50 au plus. Superviseur sans équipe : « Vous n'êtes membre d'aucune équipe. » (Q69).
 
 ## Parcours principaux
 

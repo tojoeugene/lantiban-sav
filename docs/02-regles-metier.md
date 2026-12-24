@@ -86,6 +86,8 @@ Une conversation et un ticket peuvent être affectés à une équipe et à un ag
 
 À la création d'un ticket, toutes les équipes sont proposées, même celles dont le créateur n'est pas membre : un agent peut ainsi confier un suivi à l'équipe d'un manager ou d'un administrateur (Q25). Après la création, réaffecter reste soumis à R17.
 
+Confier un élément sans responsable à un collègue demande le même droit que le réaffecter. Un superviseur doit être membre de l'équipe actuelle et de l'équipe choisie. « M'affecter » garde l'équipe de l'élément et demande d'en être membre ; si un collègue l'a pris entre-temps, la demande est refusée. L'agent d'une conversation doit avoir la permission de répondre. Une affectation ne change ni statut, ni priorité, ni échéance, ni non-lus, et ne se transmet pas entre une conversation et ses tickets. L'équipe par défaut posée à la réception (R26) n'est pas une affectation historisée (Q61).
+
 ## R17 — Droits d'accès
 Les droits sont contrôlés côté serveur pour chaque lecture et chaque modification. Masquer un bouton dans Vue ne constitue pas une protection.
 
@@ -94,6 +96,10 @@ Les limites de visibilité par rôle et par équipe doivent être appliquées de
 **Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
 
 **Messages liés (Q21, Q53) :** tout utilisateur qui voit un ticket lit ses messages liés et leurs pièces jointes, même sans voir leur conversation ; le lien vers la conversation et le rappel d'un message cité non lié n'apparaissent qu'à qui peut les voir. Un message lié n'ouvre rien d'autre : ni fil, ni liste, ni compteur, ni canal, ni les autres messages de la conversation ; jamais une note interne. L'accès est recalculé à chaque requête et cesse quand le ticket sort du périmètre. Le canal personnel de l'agent affecté à une conversation n'en reçoit les signaux que s'il peut encore la voir (Q60).
+
+**Notifications (Q62) :** seul un compte actif qui voit l'élément est notifié, jamais l'auteur de l'action. L'accès est recalculé à l'affichage : un élément sorti du périmètre ne montre plus ni lien, ni numéro, ni nom.
+
+**Canal des tickets (Q63) :** `team.{id}.tickets` demande l'accès global aux tickets, ou la permission de les voir et l'appartenance à l'équipe, intervenant compris. Rien d'un ticket ne part sur le canal de sa conversation. À une réaffectation, l'ancienne équipe et l'ancien responsable reçoivent un dernier signal, sans contenu.
 
 **Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 
@@ -131,6 +137,8 @@ Le rôle technique de l'agent relation client reste `agent` ; celui de l'interve
 Les mentions internes identifient un compte de l'application. Les mentions Telegram identifient un utilisateur Telegram. Ne pas confondre les deux.
 
 Pour une mention Telegram, utiliser les entités et les positions de texte conformes au format Telegram. Ne pas construire les offsets à partir d'une simple estimation visuelle.
+
+Mention interne : seuls les comptes actifs qui voient l'élément sont acceptés ; une mention ne donne aucun accès ; 20 au plus par texte (Q64). Mention Telegram : dans un groupe seulement, un membre présent et non bot ; `@nom_utilisateur` fourni par Telegram, sinon une entité `text_mention` portant son identifiant ; positions en unités UTF-16 calculées par le serveur sur le texte envoyé (Q65).
 
 ## R19 — Pièces jointes privées
 Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchargement doit passer par une vérification des droits de l'utilisateur.
