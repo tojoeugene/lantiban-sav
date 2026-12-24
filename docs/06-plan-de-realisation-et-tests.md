@@ -177,6 +177,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Commentaire vide ou de plus de 4 096 caractères refusé ; commentaire du demandeur hors de l'équipe du ticket accepté (Q52).
 - Commentaire sur un ticket « Fermé » accepté sans changer son statut ni `updated_at` ; requête avec fichier refusée ; `ticket.comment_added` sur le ticket, sans texte ; réponses, notes et commentaires sur un ticket lié à une conversation : seules les réponses atteignent le faux Telegram (Q58).
 - Vues Mes tickets, Mes demandes, Mon équipe, Non affectés et Tous, combinées aux filtres, limitées au périmètre ; compteur de navigation des tickets ouverts de l'utilisateur (Q53).
+- `vue=tous` forcée par un agent : vue par défaut ; `statut=new,inconnu` ne garde que « Nouveau » ; un agent hors de l'équipe choisie est ignoré ; un superviseur Logistique qui filtre sur Support ne voit que les tickets Support de son périmètre (ceux qu'il a demandés) ; page au-delà de la dernière renvoyée à la dernière avec la vue et les filtres ; même nombre de requêtes pour 3 et 50 lignes (Q59).
 - Un superviseur d'une autre équipe voit les messages liés au ticket sans lien vers la conversation ; le rappel d'un message cité non lié est omis ; la pièce jointe d'un message lié se télécharge, celle d'un message non lié renvoie 404 (Q53).
 - Le demandeur reçoit une notification au changement de statut (Q25).
 - Charge de l'équipe : les nombres correspondent aux tickets en base, limités aux équipes du superviseur (Q22).

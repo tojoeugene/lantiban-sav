@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Realtime\Channels;
 use App\Domain\Teams\Models\Team;
+use App\Domain\Tickets\Queries\ListTickets;
 use App\Http\Controllers\ConversationController;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -62,7 +63,11 @@ class HandleInertiaRequests extends Middleware
             // Conversations ouvertes du périmètre (Q43), nul sans permission de lecture.
             'navigation' => [
                 'openConversations' => fn (): ?int => $user !== null && $user->hasPermission(Permission::ConversationsView)
-                    ? Conversation::query()->visibleTo($user, $this->sharedPerimeter($request))->open()->count()
+                    ? Conversation::query()->visibleTo($user, $this->perimeterOf($user, $request))->open()->count()
+                    : null,
+                // Tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable (Q59), nul sans permission de lecture.
+                'openTickets' => fn (): ?int => $user !== null && $user->hasPermission(Permission::TicketsView)
+                    ? app(ListTickets::class)->openCount($user, $this->perimeterOf($user, $request))
                     : null,
             ],
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion. Le serveur
@@ -85,18 +90,19 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Périmètre déjà construit par le contrôleur de la requête, sinon un neuf.
+     * Périmètre déjà construit pour la requête, sinon un neuf, gardé pour les
+     * autres props partagées.
      */
-    private function sharedPerimeter(Request $request): ?Perimeter
+    private function perimeterOf(User $user, Request $request): Perimeter
     {
         $perimeter = $request->attributes->get(ConversationController::PERIMETER_ATTRIBUTE);
 
-        return $perimeter instanceof Perimeter ? $perimeter : null;
-    }
+        if (! $perimeter instanceof Perimeter) {
+            $perimeter = Perimeter::for($user);
+            $request->attributes->set(ConversationController::PERIMETER_ATTRIBUTE, $perimeter);
+        }
 
-    private function perimeterOf(User $user, Request $request): Perimeter
-    {
-        return $this->sharedPerimeter($request) ?? Perimeter::for($user);
+        return $perimeter;
     }
 
     /**

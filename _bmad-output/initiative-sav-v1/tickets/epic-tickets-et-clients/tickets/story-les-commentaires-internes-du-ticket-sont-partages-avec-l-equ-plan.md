@@ -3,7 +3,7 @@ title: "Les commentaires internes du ticket sont partagés avec l'équipe et ne 
 type: feature
 ticket: '5'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '0b50c52d96bc6eb19a2159abdda1dab43f590711'
 route: full
 route_source: auto

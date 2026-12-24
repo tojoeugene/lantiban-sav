@@ -864,3 +864,20 @@ function attachTicketMessages(Conversation $conversation, Ticket $ticket, array 
 {
     return test()->post(route('conversations.tickets.messages.store', [$conversation, $ticket]), ['message_ids' => $messageIds]);
 }
+
+/**
+ * Nombre de requêtes SQL d'une visite.
+ */
+function countQueries(string $url): int
+{
+    // Première visite à blanc : elle charge le rôle du compte, une fois pour toutes.
+    inertiaGet($url)->assertOk();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    inertiaGet($url)->assertOk();
+    $count = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    return $count;
+}

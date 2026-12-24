@@ -31,6 +31,7 @@ declare module '@inertiajs/core' {
             };
             navigation: {
                 openConversations: number | null;
+                openTickets: number | null;
             };
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion.
             realtime: {

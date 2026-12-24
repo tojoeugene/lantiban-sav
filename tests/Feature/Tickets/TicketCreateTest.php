@@ -107,6 +107,6 @@ it('lets an agent create a ticket for any team and keeps it in their perimeter (
         ->and($ticket->assigned_user_id)->toBe($data['users']['mamy']->id);
 
     inertiaGet(route('tickets.show', $ticket))->assertOk();
-    $ids = inertiaGet(route('tickets.index'))->assertOk()->json('props.tickets.data.*.id');
+    $ids = inertiaGet(route('tickets.index', ['vue' => 'mes-demandes']))->assertOk()->json('props.tickets.data.*.id');
     expect($ids)->toBe([$ticket->id]);
 });

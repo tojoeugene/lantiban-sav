@@ -1,20 +1,32 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import ConversationListPagination from '@/components/conversations/ConversationListPagination.vue';
 import NewTicketDialog from '@/components/tickets/NewTicketDialog.vue';
+import TicketListFilters from '@/components/tickets/TicketListFilters.vue';
 import TicketRows from '@/components/tickets/TicketRows.vue';
 import { Button } from '@/components/ui/button';
+import {
+    clearedFilters,
+    hasTicketFilter,
+    TICKET_LIST_COPY,
+    ticketListQuery,
+} from '@/lib/ticketList';
+import { index } from '@/routes/tickets';
 import type {
     CustomerOption,
     TicketList,
+    TicketListFilterOptions,
+    TicketListFilters as Filters,
     TicketsCan,
     TicketTeamOption,
 } from '@/types';
 
 defineProps<{
     tickets: TicketList;
+    filters: Filters;
+    filterOptions: TicketListFilterOptions;
     can: TicketsCan;
     teamOptions: TicketTeamOption[];
     // Fiches proposées par le champ Client, lues à la demande.
@@ -22,6 +34,15 @@ defineProps<{
 }>();
 
 const dialogOpen = ref(false);
+
+// La vue et les filtres vivent dans l'URL ; un changement repart de la première page.
+function applyFilters(next: Filters): void {
+    router.get(index.url(), ticketListQuery(next), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 </script>
 
 <template>
@@ -40,16 +61,34 @@ const dialogOpen = ref(false);
             </div>
         </header>
 
+        <TicketListFilters
+            :filters="filters"
+            :options="filterOptions"
+            @change="applyFilters"
+        />
+
         <div
             v-if="tickets.data.length === 0"
             class="flex flex-col items-center gap-2 rounded-lg border bg-card px-4 py-10 text-center text-muted-foreground"
             data-test="empty-tickets"
         >
-            <p class="font-medium text-foreground">Aucun ticket pour l'instant.</p>
+            <p class="font-medium text-foreground">
+                {{ hasTicketFilter(filters) ? TICKET_LIST_COPY.noMatch : TICKET_LIST_COPY.empty }}
+            </p>
+            <Button
+                v-if="hasTicketFilter(filters)"
+                type="button"
+                variant="link"
+                size="sm"
+                data-test="empty-clear-filters"
+                @click="applyFilters(clearedFilters(filters))"
+            >
+                {{ TICKET_LIST_COPY.clear }}
+            </Button>
         </div>
 
         <div v-else class="overflow-hidden rounded-lg border bg-card">
-            <TicketRows :tickets="tickets.data" />
+            <TicketRows :tickets="tickets.data" detailed />
             <ConversationListPagination
                 :pagination="tickets.pagination"
                 label="Pagination des tickets"

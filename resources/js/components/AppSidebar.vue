@@ -19,7 +19,7 @@ import { Permission } from '@/types/enums.generated';
 const page = usePage();
 const permissions = computed(() => page.props.auth.permissions);
 
-// Conversations ouvertes du périmètre, partagé par le serveur ; nul sans accès (Q43).
+// Compteurs partagés par le serveur : conversations ouvertes (Q43) et mes tickets ouverts (Q59) ; nuls sans accès.
 const items = computed<NavItem[]>(() => [
     {
         title: 'Tableau de bord',
@@ -39,6 +39,7 @@ const items = computed<NavItem[]>(() => [
         href: ticketsIndex(),
         icon: Ticket,
         permission: Permission.TicketsView,
+        count: page.props.navigation.openTickets,
         matchChildren: true,
     },
     {

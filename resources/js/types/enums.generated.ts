@@ -290,3 +290,21 @@ export const TicketPriorityLabels: Record<TicketPriority, string> = {
     'high': 'Haute',
     'urgent': 'Urgente',
 };
+
+export const TicketListView = {
+    Mine: 'mes-tickets',
+    Requested: 'mes-demandes',
+    Team: 'mon-equipe',
+    Unassigned: 'non-affectes',
+    All: 'tous',
+} as const;
+
+export type TicketListView = (typeof TicketListView)[keyof typeof TicketListView];
+
+export const TicketListViewLabels: Record<TicketListView, string> = {
+    'mes-tickets': 'Mes tickets',
+    'mes-demandes': 'Mes demandes',
+    'mon-equipe': 'Mon équipe',
+    'non-affectes': 'Non affectés',
+    'tous': 'Tous',
+};

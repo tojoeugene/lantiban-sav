@@ -9,6 +9,7 @@ use App\Domain\Identity\Perimeter;
 use App\Domain\Tickets\Actions\ChangeTicketStatus;
 use App\Domain\Tickets\Actions\CreateTicket;
 use App\Domain\Tickets\Actions\UpdateTicket;
+use App\Domain\Tickets\Enums\TicketListView;
 use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\LinkedMessages;
 use App\Domain\Tickets\Queries\ListTickets;
@@ -20,6 +21,7 @@ use App\Http\Presenters\Tickets\TicketCommentPresenter;
 use App\Http\Presenters\Tickets\TicketHistoryPresenter;
 use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Tickets\StoreTicketRequest;
+use App\Http\Requests\Tickets\TicketListRequest;
 use App\Http\Requests\Tickets\TicketStatusRequest;
 use App\Http\Requests\Tickets\UpdateTicketRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -42,27 +44,63 @@ class TicketController extends Controller
         private readonly TicketCommentPresenter $comments,
     ) {}
 
-    public function index(Request $request, ListTickets $list, SearchCustomers $search, TicketTeamOptions $teamOptions): Response
+    public function index(TicketListRequest $request, ListTickets $list, SearchCustomers $search, TicketTeamOptions $teamOptions): Response
     {
         $user = $this->user($request);
         $perimeter = Perimeter::for($user);
-        $page = null;
+        // Le compteur de navigation relit ce périmètre au lieu d'en construire un autre.
+        $request->attributes->set(ConversationController::PERIMETER_ATTRIBUTE, $perimeter);
+
+        // Vue, filtres normalisés, menus et page : lus une fois, à la première prop demandée.
+        $loaded = null;
+        $load = function () use (&$loaded, $request, $list, $user, $perimeter): array {
+            if ($loaded !== null) {
+                return $loaded;
+            }
+
+            [$filters, $options] = $list->resolve($request->filters($perimeter->globalFor(Permission::TicketsViewAll)));
+            $page = $list->handle($user, $perimeter, $filters);
+
+            return $loaded = ['filters' => $filters, 'options' => $options, 'page' => $page];
+        };
 
         // La liste se lit aux visites complètes seulement : un rechargement partiel
         // (recherche de client du dialogue) ne l'interroge pas.
         if ($request->header('X-Inertia-Partial-Data') === null) {
-            $page = $list->handle($user, $perimeter);
+            ['filters' => $filters, 'page' => $page] = $load();
 
             // Une page au-delà de la dernière ne doit pas faire croire à une liste vide.
             if ($page->total() > 0 && $page->currentPage() > $page->lastPage()) {
-                throw new HttpResponseException(redirect()->to($request->url().($page->lastPage() > 1 ? '?page='.$page->lastPage() : '')));
+                $query = $filters->toQuery() + ($page->lastPage() > 1 ? ['page' => $page->lastPage()] : []);
+
+                throw new HttpResponseException(redirect()->to($request->url().($query === [] ? '' : '?'.http_build_query($query))));
             }
         }
 
         $canCreate = $user->hasPermission(Permission::TicketsCreate);
 
         return Inertia::render('tickets/Index', [
-            'tickets' => fn (): array => $this->presenter->page($page ??= $list->handle($user, $perimeter)),
+            'tickets' => function () use ($load, $list, $user, $perimeter): array {
+                $page = $load()['page'];
+                $ids = array_values(array_map(fn (Ticket $ticket): int => $ticket->id, $page->items()));
+
+                return $this->presenter->listPage($page, $list->overdueIds($user, $perimeter, $ids));
+            },
+            'filters' => fn (): array => $this->presenter->filters($load()['filters']),
+            'filterOptions' => function () use ($load, $perimeter): array {
+                $loaded = $load();
+                $global = $perimeter->globalFor(Permission::TicketsViewAll);
+
+                return [
+                    // « Tous » seulement avec l'accès global (Q59), dans l'ordre de l'énumération.
+                    // Le filtre ne retire que le dernier cas : le tableau reste une liste.
+                    'views' => array_map(
+                        fn (TicketListView $view): string => $view->value,
+                        array_filter(TicketListView::cases(), fn (TicketListView $view): bool => $view !== TicketListView::All || $global),
+                    ),
+                    ...$loaded['options'],
+                ];
+            },
             'can' => ['create' => $canCreate],
             // Équipes et membres du dialogue « Nouveau ticket » : lus seulement pour qui peut créer.
             'teamOptions' => fn (): array => $canCreate ? $this->presenter->teamOptions($teamOptions->handle(), $perimeter->teamIds()) : [],
