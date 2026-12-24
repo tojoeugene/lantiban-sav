@@ -131,7 +131,7 @@ Le titre et l'équipe sont obligatoires ; le statut vaut « Nouveau » et la pri
 ### F10 — Consultation des tickets
 Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ticket et consulter son historique, ses commentaires internes et les messages qui lui sont associés. La liste propose les vues « Mes tickets », « Mes demandes » (tickets créés par l'utilisateur, Q25), « Mon équipe » et « Non affectés », et un filtre « En retard » (Q23).
 
-« Mes tickets » est la vue par défaut ; « Tous » est réservée à l'accès global ; la liste est triée par date de création, 50 lignes par page. Tout utilisateur qui voit un ticket lit ses messages liés, en lecture seule, même sans voir la conversation. Les écrans de ticket se mettent à jour au rechargement ; leur diffusion en direct vient avec le Lot 5 (Q53). La vue et les filtres s'écrivent dans l'URL (`vue`, `statut`, `priorite`, `equipe`, `agent_id`, `en_retard`) ; une valeur inconnue, ou « Tous » sans l'accès global, est ignorée ; aucune vue n'écarte les tickets résolus ou fermés ; « Effacer les filtres » garde la vue ; le compteur de navigation compte les tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable (Q59). Qui voit un ticket sans voir sa conversation est averti qu'il n'en lit que les messages liés ; aucune autre information de la conversation ne lui est envoyée, et l'accès cesse dès que le ticket sort de son périmètre (Q60).
+« Mes tickets » est la vue par défaut ; « Tous » est réservée à l'accès global ; la liste est triée par date de création, 50 lignes par page. Tout utilisateur qui voit un ticket lit ses messages liés, en lecture seule, même sans voir la conversation. Les écrans de ticket se mettent à jour au rechargement ; leur diffusion en direct vient avec le Lot 5 (Q53). Au Lot 5, la liste, le détail, le compteur et les pastilles se mettent à jour en direct chez les seuls utilisateurs qui voient le ticket (Q63). La vue et les filtres s'écrivent dans l'URL (`vue`, `statut`, `priorite`, `equipe`, `agent_id`, `en_retard`) ; une valeur inconnue, ou « Tous » sans l'accès global, est ignorée ; aucune vue n'écarte les tickets résolus ou fermés ; « Effacer les filtres » garde la vue ; le compteur de navigation compte les tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable (Q59). Qui voit un ticket sans voir sa conversation est averti qu'il n'en lit que les messages liés ; aucune autre information de la conversation ne lui est envoyée, et l'accès cesse dès que le ticket sort de son périmètre (Q60).
 
 **Critère d'acceptation :** un agent voit les tickets de son périmètre et peut ouvrir un ticket autorisé. Un utilisateur non autorisé ne peut pas accéder au ticket en saisissant directement son URL. Un intervenant voit les messages liés à son ticket mais n'accède pas à la conversation (Q21).
 
@@ -139,6 +139,8 @@ Les utilisateurs autorisés peuvent consulter la liste des tickets, ouvrir un ti
 Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à une équipe et, si nécessaire, à un agent. Un agent ou un intervenant peut s'affecter un élément non affecté de son équipe. Un superviseur ou administrateur peut réattribuer un élément ; un superviseur ou un administrateur peut aussi créer un ticket et l'affecter directement à un agent (Q20).
 
 **Critère d'acceptation :** après affectation, l'équipe et l'agent responsables sont affichés. L'historique conserve l'ancien responsable, le nouveau responsable, l'auteur du changement et la date.
+
+Confier un élément à un collègue ou changer son équipe demande le droit de réaffecter, limité aux équipes du superviseur ; l'agent et l'intervenant peuvent seulement s'affecter un élément sans responsable de leur équipe. L'agent d'une conversation doit pouvoir y répondre. Une affectation ne change rien d'autre, et une affectation identique n'écrit rien (Q61).
 
 ### F12 — Fiche client et participants Telegram
 L'application distingue la fiche client de l'identité Telegram d'une personne. Elle conserve les identifiants Telegram numériques, le nom et le nom d'utilisateur disponibles. Une fiche client peut être associée à une ou plusieurs identités Telegram.
@@ -150,20 +152,28 @@ Le nom du client est obligatoire ; une identité peut être liée à plusieurs f
 ### F13 — Tags internes
 Les utilisateurs autorisés peuvent créer et appliquer des tags internes aux clients, participants, conversations et tickets. Les administrateurs et superviseurs créent, renomment et suppriment les tags ; les agents appliquent les tags existants (Q15).
 
+Un nom de tag compte 50 caractères au plus et est unique sans tenir compte de la casse ; supprimer un tag le retire partout sans supprimer d'élément ; ni couleur ni filtre par tag en V1 (Q66).
+
 **Critère d'acceptation :** un tag ajouté à une conversation ou un ticket reste visible après rechargement. Les tags internes ne sont jamais envoyés à Telegram.
 
 ### F14 — Mentions
 Dans les notes internes, un utilisateur peut mentionner un collègue afin de lui signaler un élément. Dans un message Telegram public, un agent peut mentionner un participant lorsque l'identité Telegram et les informations nécessaires sont disponibles.
+
+Une mention interne, dans une note ou un commentaire de ticket, ne désigne qu'un collègue actif qui voit déjà l'élément (Q64). Une mention Telegram ne s'emploie que dans une réponse à un groupe et ne désigne qu'un membre présent, par son nom d'utilisateur ou, à défaut, par son identifiant Telegram (Q65).
 
 **Critère d'acceptation :** une mention interne identifie le collègue dans l'application et crée une notification interne. Une mention Telegram utilise les informations d'entité fournies par Telegram et ne fabrique pas un nom d'utilisateur.
 
 ### F15 — Notifications internes
 L'application signale aux utilisateurs les événements utiles liés à leur travail, notamment une nouvelle conversation ou un ticket qui leur est affecté, une mention interne, une réaffectation, et, pour le demandeur d'un ticket, chaque changement de statut (Q25).
 
+L'auteur d'une action, un compte désactivé et un compte qui ne voit pas l'élément ne sont jamais notifiés ; une affectation à une équipe sans agent ne notifie personne ; l'ancien responsable est notifié s'il voit encore l'élément (Q62).
+
 **Critère d'acceptation :** l'utilisateur concerné voit une notification dans l'application et peut ouvrir l'élément correspondant. Un utilisateur non concerné ne reçoit pas cette notification.
 
 ### F16 — Réponses prédéfinies
 Les utilisateurs autorisés peuvent enregistrer et utiliser des textes de réponse réutilisables. Les réponses prédéfinies sont partagées par toute l'entreprise : les administrateurs et superviseurs les gèrent, les agents les utilisent (Q14).
+
+Titre de 100 caractères au plus, texte de 4 096 au plus ; le texte choisi s'insère au curseur sans effacer la saisie, dans une réponse seulement (Q67).
 
 **Critère d'acceptation :** un agent peut choisir une réponse prédéfinie, l'insérer dans le champ de réponse, la modifier puis l'envoyer. Le texte n'est pas envoyé automatiquement au simple fait de le sélectionner.
 
@@ -178,12 +188,14 @@ Définitions (Q01) :
 
 Le tableau de bord affiche aussi « Mes tâches » : les tickets affectés à l'utilisateur, les plus urgents et les plus en retard d'abord. Pour un intervenant, qui n'a pas accès aux conversations, les quatre chiffres deviennent : mes tickets ouverts, en retard, urgents, et non affectés de mon équipe (Q21).
 
-**Charge de l'équipe (Q22) :** un écran réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes) affiche une ligne par membre : conversations ouvertes affectées, tickets nouveaux, ouverts et en attente, dont haute ou urgente, dont en retard. Chaque nombre ouvre la liste filtrée correspondante. L'écran permet d'affecter les tickets non affectés de l'équipe.
+**Charge de l'équipe (Q22) :** un écran réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes) affiche une ligne par membre : conversations ouvertes affectées, tickets nouveaux, ouverts et en attente, dont haute ou urgente, dont en retard. Chaque nombre ouvre la liste filtrée correspondante. L'écran permet d'affecter les tickets non affectés de l'équipe. Chaque ligne compte les seuls éléments de l'équipe choisie ; un compte désactivé ou retiré qui garde des éléments en cours reste affiché (Q69).
+
+Chaque chiffre du tableau de bord ouvre une liste qui compte les mêmes éléments. « Mes tâches » trie par retard, puis priorité, puis échéance ; l'observateur voit les chiffres sans les listes de travail (Q68).
 
 **Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes. Un agent n'accède pas à l'écran Charge de l'équipe.
 
 ### F18 — Historique des actions
-L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57).
+L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57). Le panneau de contexte d'une conversation affiche ses 50 dernières actions (Q61), les fiches client et participant les leurs, tags compris (Q66).
 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 

@@ -151,6 +151,14 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Statut ou priorité déjà en place : rien ne change, aucune ligne d'historique ; valeur inconnue refusée (Q46).
 - Compteur de non lus : augmente à la réception, revient à zéro à l'ouverture ou à la réponse.
 - Consultation par un utilisateur non autorisé.
+- Affectation, transfert et « M'affecter » pour chaque rôle ; superviseur vers une équipe étrangère, agent sans droit de répondre et élément déjà pris refusés ; affectation identique sans écriture ; une seule ligne ouverte après deux réaffectations simultanées ; statut, non-lus et tickets liés inchangés (Q61).
+- Tag conservé après rechargement, jamais envoyé à Telegram ; nom en double refusé sans tenir compte de la casse ; suppression sans perte d'élément ; historique des fiches (Q66).
+- Réponse prédéfinie insérée au curseur sans effacer la saisie ni créer de message ; gestion refusée à l'agent (Q67).
+
+### Mentions et notifications
+- Notification du responsable, de l'ancien responsable qui voit encore l'élément et du demandeur ; aucune pour l'auteur, un compte désactivé, un compte hors périmètre ou une équipe sans agent ; une seule si le traitement est relancé ; élément devenu inaccessible sans lien ni numéro ; notification d'autrui introuvable (Q62).
+- Mention interne d'une note et d'un commentaire : notification sans texte, aucun appel Telegram ; collègue qui ne voit pas l'élément refusé (Q64).
+- Mention Telegram : `text_mention` avec positions UTF-16 exactes (emoji, espaces retirés, légende) ; membre parti refusé ; relance avec les mêmes entités ; réponse sans mention inchangée (Q65).
 
 ### Tickets
 - Création depuis un message.
@@ -182,6 +190,9 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Un intervenant ne lit que les messages liés à ses tickets : chaque chemin de lecture (détail, fichier et aperçu, conversations, fiches clients et participants, compteurs, canaux, signaux sur le canal personnel) est vérifié ; un message lié au seul ticket d'une autre équipe, une note liée en base et une photo non liée du même envoi restent cachés ; un ticket réaffecté hors du périmètre retire ses messages et ses fichiers ; le fil d'un agent ne change pas (Q60).
 - Le demandeur reçoit une notification au changement de statut (Q25).
 - Charge de l'équipe : les nombres correspondent aux tickets en base, limités aux équipes du superviseur (Q22).
+- Charge : seuls les éléments de l'équipe choisie sont comptés ; compte désactivé ou retiré affiché tant qu'il garde des éléments ; chaque nombre égale le total de la liste ouverte ; équipe étrangère introuvable (Q69).
+- Tableau de bord : chaque chiffre égale la base et le total de la liste ouverte, pour chaque rôle ; ordre de « Mes tâches » ; « Tout mon périmètre » limitée au périmètre ; observateur sans listes de travail (Q68).
+- Événements de ticket et d'affectation : canaux et charge mince par action, rien sur le canal de la conversation, dernier signal à l'ancien responsable, intervenant abonné aux tickets de ses équipes seulement (Q63).
 
 ### Clients et participants
 - Un participant dans plusieurs groupes.

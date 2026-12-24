@@ -1,0 +1,154 @@
+# Stories of epic-organisation-du-travail (Lot 5), in build order. One code lane: S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9 → S10.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Une conversation s'affecte ou se transfère à une équipe et à un agent, avec son historique"
+description = "Depuis le détail d'une conversation, un superviseur ou un administrateur l'affecte ou la transfère à une équipe et à un agent, et un agent s'affecte une conversation non affectée. Le service d'affectation partagé s'ouvre aux conversations et à la réaffectation, et le panneau de contexte montre l'historique."
+verify = "Le test transfère une conversation de Support · Hery à Logistique · Lova : l'affectation tient après rechargement, `conversation_assignments` garde les deux lignes et l'historique montre l'ancien et le nouveau responsable ; un agent hors de l'équipe est refusé ; un second « M'affecter » est refusé ; un observateur reçoit 403."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06"]
+invariants = ["INV-1", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#key-flows", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/conversations, dialogue « Affecter » et panneau de contexte)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-2, AD-4, AD-12)", "spec — docs/07-questions-ouvertes.md, Q01, Q09, Q61"]
+after = ["4.7"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un ticket s'affecte, se réaffecte ou se prend en charge, et son ancien responsable reste dans l'historique"
+description = "Depuis le détail d'un ticket, un superviseur ou un administrateur l'affecte ou le réaffecte par le même dialogue et le même service que les conversations, et un agent ou un intervenant s'affecte un ticket non affecté de son équipe. Les raccourcis `A` et `?` sont ajoutés."
+verify = "Le test réaffecte un ticket de Hery à Fanja : l'ancien et le nouveau responsable, l'auteur et la date sont dans l'historique ; un intervenant s'affecte un ticket libre de son équipe mais ne peut pas en réaffecter un ; un responsable hors de l'équipe est refusé ; l'ancien responsable hors de l'équipe reçoit 404."
+covers = ["E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10", "E05-REQ-11", "E05-REQ-12"]
+invariants = ["INV-1", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#interaction-primitives", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/tickets, détail du ticket et dialogue « Affecter »)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-2, AD-4, AD-12)", "spec — docs/07-questions-ouvertes.md, Q20, Q25, Q60, Q61"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chacun est notifié de ce qu'on lui confie, et le demandeur de chaque changement de statut de son ticket"
+description = "Une cloche et une page `/notifications` signalent à l'utilisateur les conversations et tickets qui lui sont affectés ou retirés, et au demandeur chaque changement de statut de son ticket ; un clic ouvre l'élément. Le module Notifications naît ici, en écouteur des événements de domaine."
+verify = "Le test affecte un ticket à Fanja, qui voit le point cyan, ouvre la notification et arrive sur le ticket ; Hery, non concerné, ne reçoit rien ; la demandeuse est notifiée quand l'intervenante passe le ticket à « Résolu », pas quand elle change elle-même le statut ; une notification dont l'élément n'est plus visible ne montre rien de lui."
+covers = ["E05-REQ-13", "E05-REQ-14", "E05-REQ-15", "E05-REQ-16", "E05-REQ-17", "E05-REQ-18", "E05-REQ-19"]
+invariants = ["INV-1", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#information-architecture", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (cloche et écran #/notifications)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-4, AD-5, AD-7)", "spec — docs/07-questions-ouvertes.md, Q25, Q49, Q62"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Les tickets et les affectations se mettent à jour en direct chez ceux qui les voient"
+description = "Les événements de ticket publiés depuis le Lot 4 et les affectations sont diffusés sur `team.{id}.tickets` et `user.{id}` ; liste, détail, compteur, pastilles et panneau de contexte se rechargent seuls, avec le même secours que les conversations."
+verify = "Avec deux navigateurs, un superviseur réaffecte un ticket et change son statut : la liste, le détail et le compteur du collègue changent sans rechargement manuel et son commentaire en cours reste ; l'ancien responsable voit la ligne disparaître ; un intervenant ne peut pas s'abonner à une conversation ; aucune charge diffusée ne contient de texte."
+covers = ["E05-REQ-20", "E05-REQ-21", "E05-REQ-22", "E05-REQ-23", "E05-REQ-24"]
+invariants = ["INV-1", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écrans #/tickets et #/conversations)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-4, AD-5)", "spec — docs/07-questions-ouvertes.md, Q28, Q49, Q53, Q60, Q63"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Un collègue mentionné dans une note ou un commentaire est notifié et ouvre l'élément"
+description = "Dans une note interne ou un commentaire de ticket, `@` propose les collègues qui voient l'élément ; chaque collègue mentionné reçoit une notification. Le module Mentions naît ici, et deux défauts des champs de note relevés au Lot 4 sont corrigés."
+verify = "Le test mentionne Fanja dans une note : elle reçoit une notification qui ouvre la conversation, et rien ne part vers Telegram ; un intervenant n'est ni proposé ni accepté dans une note, mais l'est dans le commentaire d'un ticket qu'il voit ; une note avec octet nul est refusée sans erreur 500."
+covers = ["E05-REQ-25", "E05-REQ-26", "E05-REQ-27", "E05-REQ-28", "E05-REQ-29", "E05-REQ-30"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#accessibility-floor", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (note interne et commentaires du ticket)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-4, AD-8)", "spec — docs/07-questions-ouvertes.md, Q24, Q46, Q58, Q62, Q64"]
+after = [4]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Un agent mentionne un participant du groupe dans sa réponse Telegram, avec la bonne entité"
+description = "Dans une réponse à un groupe, `@` propose les participants présents ; la mention part par nom d'utilisateur ou, à défaut, par une entité Telegram fondée sur l'identifiant du participant, à des positions calculées en UTF-16."
+verify = "Le test envoie au faux Telegram une réponse avec emoji mentionnant un participant sans nom d'utilisateur : l'entité `text_mention` porte son identifiant et des positions UTF-16 exactes ; un participant parti est refusé ; la relance garde l'entité. En développement, avec le groupe de test, la personne mentionnée reçoit l'alerte Telegram."
+covers = ["E05-REQ-31", "E05-REQ-32", "E05-REQ-33", "E05-REQ-34", "E05-REQ-35"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/conversations, composeur)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-6, AD-7, AD-8)", "spec — docs/07-questions-ouvertes.md, Q07, Q41, Q48, Q65"]
+after = [5]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Les tags internes classent conversations, tickets, clients et participants"
+description = "Administrateurs et superviseurs gèrent les tags dans `/admin/tags` ; agents et superviseurs les appliquent aux conversations, tickets, clients et participants, y compris à la création d'un ticket. Les fiches client et participant montrent leur historique."
+verify = "Le test crée « livraison », l'applique à une conversation, un ticket, un client et un participant : le tag reste après rechargement ; un agent ne peut pas créer de tag et un intervenant ne peut pas en appliquer ; supprimer le tag laisse les éléments intacts ; la fiche client montre son historique."
+covers = ["E05-REQ-36", "E05-REQ-37", "E05-REQ-38", "E05-REQ-39", "E05-REQ-40", "E05-REQ-41"]
+invariants = ["INV-1", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#information-architecture", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/admin/tags et ajout de tag dans une conversation)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-2, AD-12)", "spec — docs/07-questions-ouvertes.md, Q04, Q15, Q50, Q54, Q66"]
+after = [6]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Un agent insère une réponse prédéfinie, l'ajuste puis l'envoie"
+description = "Administrateurs et superviseurs gèrent dans `/admin/reponses` des textes partagés par toute l'entreprise ; dans le composeur, l'agent en choisit un, le modifie et l'envoie lui-même."
+verify = "Le test choisit une réponse prédéfinie : le texte arrive dans le champ sans créer de message ; l'agent le modifie et l'envoie ; un agent reçoit 403 sur l'écran de gestion."
+covers = ["E05-REQ-42", "E05-REQ-43", "E05-REQ-44", "E05-REQ-45"]
+invariants = ["INV-1", "INV-3", "INV-6"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#key-flows", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/admin/reponses et menu du composeur)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-1, AD-3, AD-8)", "spec — docs/07-questions-ouvertes.md, Q14, Q46, Q67"]
+after = [7]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Le tableau de bord montre à chacun ses chiffres, ses tâches, ses conversations et ses demandes"
+description = "La page d'accueil affiche les quatre chiffres du périmètre, chacun menant à la liste qui compte les mêmes éléments, puis « Mes tâches », « Mes conversations » et « Mes demandes » ; l'intervenant a ses propres chiffres et peut s'affecter un ticket libre."
+verify = "Pour les cinq rôles et des éléments de trois équipes, le test compare chaque chiffre à la base et à la liste ouverte par son lien ; « Mes tâches » met en tête les tickets en retard puis urgents ; l'intervenante s'affecte un ticket libre depuis son tableau de bord."
+covers = ["E05-REQ-46", "E05-REQ-47", "E05-REQ-48", "E05-REQ-49", "E05-REQ-50", "E05-REQ-51"]
+invariants = ["INV-1", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran d'accueil #/)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-5, AD-14, AD-15)", "spec — docs/07-questions-ouvertes.md, Q01, Q21, Q23, Q25, Q29, Q59, Q68"]
+after = [8]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Un superviseur voit la charge de son équipe et répartit les tickets non affectés"
+description = "L'écran `/charge` montre pour l'équipe choisie la charge de chaque membre, dont chaque nombre ouvre la liste correspondante, et permet d'affecter les tickets libres. La story clôt le Lot 5 par sa recette et son compte rendu."
+verify = "Le test compare chaque nombre de la charge à la base et à la liste ouverte par son lien ; un superviseur affecte un ticket libre à Fanja, qui est notifiée ; un agent reçoit 403. Recette du Lot 5 (docs/06) : droits, notifications, affectations, persistance des tags et chiffres de la charge, puis compte rendu de docs/06 §4."
+covers = ["E05-REQ-52", "E05-REQ-53", "E05-REQ-54", "E05-REQ-55", "E05-REQ-56"]
+invariants = ["INV-1", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "_bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md", "_bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html", "_bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md", "docs/03-ecrans-et-parcours.md", "docs/04-donnees-et-relations.md"]
+references = ["design — _bmad-output/initiative-sav-v1/ux-system-sav/DESIGN.md", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-sav-v1/ux-system-sav/EXPERIENCE.md#key-flows", "design — _bmad-output/initiative-sav-v1/ux-system-sav/mockups/prototype/index.html (écran #/charge)", "architecture — _bmad-output/initiative-sav-v1/arch-spine-sav/arch-spine-sav.md (AD-2, AD-14, AD-15)", "spec — docs/07-questions-ouvertes.md, Q22, Q23, Q29, Q61, Q69"]
+after = [9]
+hitl = false
+risk = "medium"
+refine = true
