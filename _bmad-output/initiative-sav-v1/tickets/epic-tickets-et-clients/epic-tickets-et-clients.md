@@ -28,6 +28,7 @@ after:
   - epic-conversations
 refined: true
 risk: high
+status: done
 ---
 
 # Les demandes des clients deviennent des tickets suivis, liés à des fiches clients
