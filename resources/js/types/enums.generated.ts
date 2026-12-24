@@ -253,6 +253,7 @@ export const RealtimeEvent = {
     AttachmentStored: 'attachment.stored',
     AttachmentFailed: 'attachment.failed',
     SessionTerminated: 'session.terminated',
+    NotificationCreated: 'notification.created',
 } as const;
 
 export type RealtimeEvent = (typeof RealtimeEvent)[keyof typeof RealtimeEvent];

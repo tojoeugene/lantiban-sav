@@ -3,6 +3,8 @@
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\RolePermissions;
+use App\Domain\Notifications\Models\Notification;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('shares no permission with a guest', function () {
@@ -75,4 +77,34 @@ it('shares a zero ticket counter with every role and null with a guest', functio
         $this->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page->where('navigation.openTickets', 0));
     }
+});
+
+it('shares the unread dot of its own notifications only, false for a guest (E05-REQ-17)', function () {
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('navigation.hasUnreadNotifications', false));
+
+    $user = actingAsRole(RoleName::Agent);
+    Notification::factory()->create();
+    Notification::factory()->read()->create(['user_id' => $user->id]);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('navigation.hasUnreadNotifications', false));
+
+    Notification::factory()->create(['user_id' => $user->id]);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('navigation.hasUnreadNotifications', true));
+});
+
+it('loads the bell list only when it is asked for (E05-REQ-17)', function () {
+    $user = actingAsRole(RoleName::Agent);
+    Notification::factory()->create(['user_id' => $user->id]);
+
+    DB::enableQueryLog();
+    $full = inertiaGet(route('dashboard'))->assertOk();
+    $queries = array_column(DB::getQueryLog(), 'query');
+    DB::disableQueryLog();
+
+    expect($full->json('props'))->not->toHaveKey('notificationBell')
+        ->and(array_filter($queries, fn (string $query): bool => str_contains($query, 'from "notifications"') && str_contains($query, 'order by')))->toBe([]);
+
+    expect(reloadBell(route('dashboard'), 'Dashboard')->assertOk()->json('props.notificationBell'))->toHaveCount(1);
 });

@@ -68,7 +68,8 @@ services:
       app:
         condition: service_healthy
 
-  # Worker de la file `default` : récupération des fichiers reçus (Q47).
+  # Worker de la file `default` : récupération des fichiers reçus (Q47) et
+  # création des notifications (Q62).
   # Après une modification PHP : `docker compose restart queue-default`.
   queue-default:
     <<: *app

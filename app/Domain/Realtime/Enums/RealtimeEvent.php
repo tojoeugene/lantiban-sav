@@ -18,4 +18,5 @@ enum RealtimeEvent: string
     case AttachmentStored = 'attachment.stored';
     case AttachmentFailed = 'attachment.failed';
     case SessionTerminated = 'session.terminated';
+    case NotificationCreated = 'notification.created';
 }

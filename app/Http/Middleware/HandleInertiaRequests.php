@@ -6,11 +6,14 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Notifications\Queries\ListNotifications;
 use App\Domain\Realtime\Channels;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Queries\ListTickets;
 use App\Http\Controllers\ConversationController;
+use App\Http\Presenters\Notifications\NotificationPresenter;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -69,7 +72,15 @@ class HandleInertiaRequests extends Middleware
                 'openTickets' => fn (): ?int => $user !== null && $user->hasPermission(Permission::TicketsView)
                     ? app(ListTickets::class)->openCount($user, $this->perimeterOf($user, $request))
                     : null,
+                // Point « non lues » sur « Notifications » (Q62).
+                'hasUnreadNotifications' => fn (): bool => $user !== null && app(ListNotifications::class)->hasUnread($user),
             ],
+            // Les 10 dernières, chargées à l'ouverture de la cloche seulement (Q72 §7).
+            'notificationBell' => Inertia::optional(fn (): array => $user === null ? [] : app(NotificationPresenter::class)->present(
+                app(ListNotifications::class)->bell($user),
+                $user,
+                $this->perimeterOf($user, $request),
+            )),
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion. Le serveur
             // les autorise de nouveau à l'abonnement : cette liste ne donne aucun droit.
             'realtime' => fn (): ?array => $user === null ? null : [

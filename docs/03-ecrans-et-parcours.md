@@ -221,6 +221,8 @@ Une zone de notifications affiche les événements internes concernant l'utilisa
 
 La cloche montre les 10 dernières, non lues en gras avec un point cyan, et « Tout marquer comme lu » ; `/notifications` les montre toutes, 50 par page. Ouvrir une notification la marque comme lue. Textes : « Aucune notification. », « Cet élément n'est plus accessible. » (Q62).
 
+« Notifications » ouvre la cloche depuis la navigation ; « Voir toutes les notifications » mène à la page. Phrases : « {auteur} vous a affecté le ticket {numéro} », « {auteur} vous a retiré le ticket {numéro} », « {auteur} a changé le statut du ticket {numéro} de {ancien} à {nouveau} », et les mêmes affectation et retrait pour « la conversation {nom} ». Dessous : titre du ticket ou sujet du groupe, et date. Une notification dont l'élément n'est plus accessible ne s'ouvre pas ; « Tout marquer comme lu » la marque lue. Si l'accès est perdu entre l'affichage et le clic, elle est marquée lue et la page des notifications s'affiche (Q72).
+
 ## 11. Historique
 Les actions importantes sont consultables depuis le ticket ou l'élément concerné, selon les droits de l'utilisateur.
 

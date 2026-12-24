@@ -27,7 +27,7 @@ Helpdesk Telegram interne : les agents de l'entreprise traitent depuis un tablea
 - Tests : `docker compose exec app vendor/bin/pest` (base `sav_test`). Tests JS : `docker compose exec app npm test` (non lancés par la CI).
 - Qualité, dans l'ordre de `.github/workflows/ci.yml` : `docker compose exec app vendor/bin/pint --test`, `… vendor/bin/phpstan analyse --no-progress`, `… npx eslint .`, `… npx vue-tsc --noEmit`, `… npm run build`.
 - Réception Telegram en développement : `docker compose exec app php artisan telegram:poll {id du bot}` (refusé en production ; échoue tant qu'un webhook est actif). Le worker `queue-telegram` traite les updates ; après une modification PHP : `docker compose restart queue-telegram`.
-- Le worker `queue-default` récupère les fichiers reçus ; après une modification PHP : `docker compose restart queue-default`. Fichiers restés en attente : `docker compose exec app php artisan sav:fetch-pending-attachments`.
+- Le worker `queue-default` récupère les fichiers reçus et crée les notifications ; après une modification PHP : `docker compose restart queue-default`. Fichiers restés en attente : `docker compose exec app php artisan sav:fetch-pending-attachments`.
 - Premier administrateur : `docker compose exec app php artisan sav:create-admin` (aucun compte par défaut).
 - Composer et npm s'exécutent dans le conteneur (`docker compose exec app composer …`) pour que les fichiers de verrou restent installables en PHP 8.3 et Node 22.
 - Lancer les tests sur PostgreSQL, comme la CI, jamais sur SQLite : unicité, JSONB et séquence des numéros de ticket en dépendent.

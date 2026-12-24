@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 
 it('waits for the other writer, then records the value it replaces (E05-REQ-05)', function () {
-    $tables = ['conversation_assignments', 'conversations', 'telegram_chats', 'telegram_bots', 'team_members', 'users', 'teams'];
+    $tables = ['notifications', 'conversation_assignments', 'conversations', 'telegram_chats', 'telegram_bots', 'team_members', 'users', 'teams'];
 
     withCommittedFixtures($tables, function (Connection $other, Closure $commit): void {
         [$support, $logistique, $hery, $fanja, $lova, $lina, $id] = $commit(function (): array {

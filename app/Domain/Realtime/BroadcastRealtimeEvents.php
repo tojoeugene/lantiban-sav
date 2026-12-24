@@ -14,8 +14,10 @@ use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Events\MessageSendFailed;
 use App\Domain\Messages\Events\MessageSent;
 use App\Domain\Messages\Events\NoteAdded;
+use App\Domain\Notifications\Events\NotificationCreated;
 use App\Domain\Realtime\Enums\RealtimeEvent;
 use App\Domain\Realtime\Events\ConversationUpdate;
+use App\Domain\Realtime\Events\NotificationSignal;
 use App\Domain\Realtime\Events\SessionTerminated;
 use Closure;
 use Illuminate\Events\Dispatcher;
@@ -53,6 +55,7 @@ final class BroadcastRealtimeEvents
             AttachmentStored::class => 'attachmentStored',          // liste : non
             AttachmentFailed::class => 'attachmentFailed',          // liste : non
             UserDeactivated::class => 'userDeactivated',
+            NotificationCreated::class => 'notificationCreated',   // canal personnel seul
         ];
     }
 
@@ -106,6 +109,14 @@ final class BroadcastRealtimeEvents
         $this->guarded(
             ['event' => RealtimeEvent::SessionTerminated->value, 'id' => $event->userId],
             fn () => event(new SessionTerminated($event->userId)),
+        );
+    }
+
+    public function notificationCreated(NotificationCreated $event): void
+    {
+        $this->guarded(
+            ['event' => RealtimeEvent::NotificationCreated->value, 'id' => $event->notificationId, 'user_id' => $event->userId],
+            fn () => event(new NotificationSignal($event->notificationId, $event->userId)),
         );
     }
 
@@ -170,7 +181,7 @@ final class BroadcastRealtimeEvents
      * identifiants : le message de l'exception peut porter l'URL du serveur avec
      * ses paramètres de signature (INV-4).
      *
-     * @param  array{event: string, id: int, conversation_id?: int}  $context
+     * @param  array{event: string, id: int, conversation_id?: int, user_id?: int}  $context
      */
     private function guarded(array $context, Closure $work): void
     {

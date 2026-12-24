@@ -128,7 +128,7 @@ it('writes ticket.status_changed with from and to and dispatches TicketStatusCha
         ->and($log->subject_id)->toBe($ticket->id);
     Event::assertDispatchedTimes(TicketStatusChanged::class, 1);
     Event::assertDispatched(TicketStatusChanged::class, fn (TicketStatusChanged $event): bool => $event->ticketId === $ticket->id
-        && $event->from === 'new' && $event->to === 'open');
+        && $event->from === 'new' && $event->to === 'open' && $event->byUserId === $data['users']['agent']->id);
 });
 
 it('rolls back the status and its dates and sends no event when the history cannot be written (E04-REQ-50)', function () {

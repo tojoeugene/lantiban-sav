@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Contracts\LinkedMessageAccess;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Notifications\NotifyConcernedUsers;
 use App\Domain\Realtime\BroadcastRealtimeEvents;
 use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\VisibleTicketMessages;
@@ -42,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Seul abonné temps réel aux événements du domaine (Q49 §2).
         Event::subscribe(BroadcastRealtimeEvents::class);
+        // Seul abonné qui crée des notifications (AD-4, Q62).
+        Event::subscribe(NotifyConcernedUsers::class);
     }
 
     /**

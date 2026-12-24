@@ -11,6 +11,7 @@ import {
     LIST_PROPS,
     THREAD_PROPS,
 } from '@/lib/realtime';
+import { notificationProps } from '@/lib/notifications';
 import { RealtimeEvent } from '@/types/enums.generated';
 
 // Temps réel de la coque et de la boîte de conversations (Q49). Le serveur ne
@@ -19,6 +20,9 @@ import { RealtimeEvent } from '@/types/enums.generated';
 
 /** Bannière « Connexion temps réel perdue » : partagée entre la coque et la page. */
 const bannerVisible = ref(false);
+
+/** Cloche des notifications ouverte : sa liste se recharge alors en direct. */
+export const bellOpen = ref(false);
 
 // Le sous-ensemble d'un canal Echo dont on se sert.
 type ListeningChannel = {
@@ -70,17 +74,25 @@ export function useRealtimeShell() {
     const page = usePage();
     let unsubscribe: (() => void) | null = null;
 
+    // Une rafale de notifications ne fait qu'un rechargement.
+    const notifications = createReloadScheduler({ reload: reloadProps });
+    const onNotification = () =>
+        notifications.request(notificationProps(page.component, bellOpen.value));
+
     // Le sondage recharge ce que l'écran suit en direct.
     const fallback = createFallback({
         reload: () =>
-            reloadProps(
-                page.component === 'conversations/Index'
-                    ? [
-                          ...LIST_PROPS,
-                          ...(page.props.conversationChannel ? THREAD_PROPS : []),
-                      ]
-                    : ['navigation'],
-            ),
+            reloadProps([
+                ...new Set([
+                    ...(page.component === 'conversations/Index'
+                        ? [
+                              ...LIST_PROPS,
+                              ...(page.props.conversationChannel ? THREAD_PROPS : []),
+                          ]
+                        : []),
+                    ...notificationProps(page.component, bellOpen.value),
+                ]),
+            ]),
         onBanner: (visible) => {
             bannerVisible.value = visible;
         },
@@ -114,13 +126,15 @@ export function useRealtimeShell() {
         if (ownChannel) {
             echo()
                 .private(ownChannel)
-                .listen(echoEvent(RealtimeEvent.SessionTerminated), onSessionTerminated);
+                .listen(echoEvent(RealtimeEvent.SessionTerminated), onSessionTerminated)
+                .listen(echoEvent(RealtimeEvent.NotificationCreated), onNotification);
         }
     });
 
     // Changement de mise en page (déconnexion) : tout est quitté.
     onBeforeUnmount(() => {
         fallback.stop();
+        notifications.cancel();
         bannerVisible.value = false;
         unsubscribe?.();
         stopEcho();

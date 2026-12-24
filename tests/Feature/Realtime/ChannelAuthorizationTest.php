@@ -83,6 +83,20 @@ it('authorises the personal channel for its owner only', function () {
     authorizeChannel("user.{$data['users']['admin']->id}")->assertForbidden();
 });
 
+it('authorises the personal channel for its owner of every role, and for nobody else (E05-REQ-19)', function (string $actor) {
+    $data = conversationPerimeter();
+    $user = $data['users'][$actor];
+    $other = $data['users'][$actor === 'admin' ? 'agent' : 'admin'];
+    $this->actingAs($user);
+
+    authorizeChannel("user.{$user->id}")->assertOk();
+    authorizeChannel("user.{$other->id}")->assertForbidden();
+})->with(['admin', 'supervisor', 'agent', 'observer', 'intervenant']);
+
+it('refuses the personal channel to a guest (E05-REQ-19)', function () {
+    authorizeChannel('user.'.conversationPerimeter()['users']['agent']->id)->assertForbidden();
+});
+
 it('refuses every channel to a deactivated account, even without the web middleware', function () {
     $data = conversationPerimeter();
     $agent = $data['users']['agent'];

@@ -9,6 +9,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Notifications\Models\Notification;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramParticipant;
@@ -32,9 +33,11 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -1152,4 +1155,40 @@ function withCommittedFixtures(array $tables, Closure $test): void
     }
 
     expect($left)->toBe(0);
+}
+
+/**
+ * Types des notifications d'un compte, dans l'ordre de création (story 5.3).
+ *
+ * @return list<string>
+ */
+function notificationTypes(User $user): array
+{
+    return array_values(Notification::query()->where('user_id', $user->id)->orderBy('id')->pluck('type')->all());
+}
+
+/**
+ * Tout ce que l'application journalise à partir de maintenant.
+ *
+ * @return ArrayObject<int, MessageLogged>
+ */
+function captureLogs(): ArrayObject
+{
+    $logged = new ArrayObject;
+
+    Event::listen(MessageLogged::class, fn (MessageLogged $log) => $logged->append($log));
+
+    return $logged;
+}
+
+/**
+ * Rechargement partiel d'une page, comme à l'ouverture de la cloche.
+ */
+function reloadBell(string $url, string $component): TestResponse
+{
+    return test()->get($url, [
+        ...inertiaHeaders(),
+        'X-Inertia-Partial-Component' => $component,
+        'X-Inertia-Partial-Data' => 'notificationBell,navigation',
+    ]);
 }

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 
 it('waits for the other writer of a ticket, then records the value it replaces (E05-REQ-11)', function () {
-    $tables = ['ticket_assignments', 'tickets', 'team_members', 'users', 'teams'];
+    $tables = ['notifications', 'ticket_assignments', 'tickets', 'team_members', 'users', 'teams'];
 
     withCommittedFixtures($tables, function (Connection $other, Closure $commit): void {
         [$support, $logistique, $fanja, $lova, $lina, $id] = $commit(function (): array {

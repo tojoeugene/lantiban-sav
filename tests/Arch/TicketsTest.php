@@ -146,7 +146,7 @@ it('dispatches TicketUpdated and TicketStatusChanged after commit, with ids and 
     }
 
     expect($parameters(TicketUpdated::class))->toBe(['ticketId', 'fields'])
-        ->and($parameters(TicketStatusChanged::class))->toBe(['ticketId', 'from', 'to']);
+        ->and($parameters(TicketStatusChanged::class))->toBe(['ticketId', 'from', 'to', 'byUserId']);
 });
 
 it('calculates "overdue" only in Ticket::overdue(), never stored nor compared elsewhere (AD-15)', function () {

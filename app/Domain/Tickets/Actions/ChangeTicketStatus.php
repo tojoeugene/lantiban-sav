@@ -52,7 +52,7 @@ class ChangeTicketStatus
                 'to' => $to->value,
             ]);
 
-            TicketStatusChanged::dispatch($row->id, $from->value, $to->value);
+            TicketStatusChanged::dispatch($row->id, $from->value, $to->value, $by->id);
 
             return true;
         });
