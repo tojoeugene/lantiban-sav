@@ -3,7 +3,7 @@ title: "L'intervenant suit ses tickets et lit seulement leurs messages liés, ja
 type: feature
 ticket: '7'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '9e95d1b3a59de32ebe49410f06c57a8de719124a'
 route: full
 route_source: auto
