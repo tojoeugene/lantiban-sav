@@ -163,23 +163,6 @@ it('shows a conversation assigned to the agent even when it belongs to another t
     expect($data['users']['agent']->can('view', $data['conversations']['L-assigned']))->toBeTrue();
 });
 
-/**
- * Nombre de requêtes SQL d'une visite.
- */
-function countQueries(string $url): int
-{
-    // Première visite à blanc : elle charge le rôle du compte, une fois pour toutes.
-    inertiaGet($url)->assertOk();
-
-    DB::flushQueryLog();
-    DB::enableQueryLog();
-    inertiaGet($url)->assertOk();
-    $count = count(DB::getQueryLog());
-    DB::disableQueryLog();
-
-    return $count;
-}
-
 it('runs the same number of queries for 3 and for 30 visible conversations', function () {
     $data = conversationPerimeter();
     $this->actingAs($data['users']['admin']);

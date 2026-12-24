@@ -20,8 +20,8 @@ it('lists 50 visible tickets per page, newest first, and none out of the perimet
 
     $this->actingAs($data['users']['agent']);
 
-    $first = inertiaGet(route('tickets.index'))->assertOk()->json('props.tickets');
-    $second = inertiaGet(route('tickets.index', ['page' => 2]))->assertOk()->json('props.tickets');
+    $first = inertiaGet(route('tickets.index', ['vue' => 'mon-equipe']))->assertOk()->json('props.tickets');
+    $second = inertiaGet(route('tickets.index', ['vue' => 'mon-equipe', 'page' => 2]))->assertOk()->json('props.tickets');
 
     $expected = array_reverse(array_column($visible, 'id'));
     expect(array_column($first['data'], 'id'))->toBe(array_slice($expected, 0, 50))
@@ -38,7 +38,7 @@ it('breaks a creation date tie by the identifier', function () {
 
     $this->actingAs($data['users']['agent']);
 
-    expect(inertiaGet(route('tickets.index'))->json('props.tickets.data.*.id'))->toBe([$b->id, $a->id]);
+    expect(inertiaGet(route('tickets.index', ['vue' => 'mon-equipe']))->json('props.tickets.data.*.id'))->toBe([$b->id, $a->id]);
 });
 
 it('redirects a page past the last one to the last page', function () {
@@ -46,25 +46,27 @@ it('redirects a page past the last one to the last page', function () {
     TicketFactory::new()->count(55)->inTeam($data['teams']['Support'])->create();
     $this->actingAs($data['users']['agent']);
 
-    $this->get(route('tickets.index', ['page' => 9]))->assertRedirect(route('tickets.index').'?page=2');
+    $this->get(route('tickets.index', ['vue' => 'mon-equipe', 'page' => 9]))->assertRedirect(route('tickets.index').'?vue=mon-equipe&page=2');
 });
 
 it('answers an empty list with no ticket', function () {
     $data = ticketPerimeter();
     $this->actingAs($data['users']['agent']);
 
-    $this->get(route('tickets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get(route('tickets.index', ['vue' => 'mon-equipe']))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('tickets.data', [])
         ->where('tickets.pagination.total', 0));
 });
 
 it('gives every row the fields of the list', function () {
+    // Avant l'échéance : « en retard » ne dépend pas du jour où tourne le test.
+    $this->travelTo(Carbon::parse('2026-12-01 09:00:00', 'UTC'));
     $data = ticketPerimeter();
     $ticket = TicketFactory::new()->inTeam($data['teams']['Support'])->assignedTo($data['users']['agent'])->create(['due_at' => '2026-12-12']);
     $other = TicketFactory::new()->inTeam($data['teams']['Support'])->create();
     $this->actingAs($data['users']['agent']);
 
-    $rows = inertiaGet(route('tickets.index'))->json('props.tickets.data');
+    $rows = inertiaGet(route('tickets.index', ['vue' => 'mon-equipe']))->json('props.tickets.data');
     $row = collect($rows)->firstWhere('id', $ticket->id);
 
     expect($row)->toBe([
@@ -76,6 +78,10 @@ it('gives every row the fields of the list', function () {
         'dueAt' => '2026-12-12',
         'team' => ['id' => $data['teams']['Support']->id, 'name' => 'Support'],
         'assignee' => ['id' => $data['users']['agent']->id, 'name' => 'Hery R.'],
+        'customer' => null,
+        'requester' => ['id' => $ticket->created_by, 'name' => $ticket->requester->name],
+        'createdAt' => $ticket->created_at->toIso8601ZuluString(),
+        'overdue' => false,
     ]);
     expect(collect($rows)->firstWhere('id', $other->id)['assignee'])->toBeNull();
 });

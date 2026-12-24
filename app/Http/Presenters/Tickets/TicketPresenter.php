@@ -4,7 +4,9 @@ namespace App\Http\Presenters\Tickets;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
+use App\Domain\Tickets\Enums\TicketStatus;
 use App\Domain\Tickets\Models\Ticket;
+use App\Domain\Tickets\Queries\TicketListFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -30,6 +32,65 @@ class TicketPresenter
                 'prevUrl' => $page->previousPageUrl(),
                 'nextUrl' => $page->nextPageUrl(),
             ],
+        ];
+    }
+
+    /**
+     * Page de la liste des tickets (F10, Q59) : les lignes détaillées, avec
+     * « en retard » calculé par `Ticket::overdue()` seulement (AD-15).
+     *
+     * @param  LengthAwarePaginator<int, Ticket>  $page
+     * @param  list<int>  $overdueIds
+     * @return array<string, mixed>
+     */
+    public function listPage(LengthAwarePaginator $page, array $overdueIds): array
+    {
+        return [
+            'data' => array_map(
+                fn (Ticket $ticket): array => $this->listRow($ticket, in_array($ticket->id, $overdueIds, true)),
+                array_values($page->items()),
+            ),
+            'pagination' => [
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'total' => $page->total(),
+                'prevUrl' => $page->previousPageUrl(),
+                'nextUrl' => $page->nextPageUrl(),
+            ],
+        ];
+    }
+
+    /**
+     * Ligne de la liste : celle de `row()` avec le client, le demandeur, la
+     * date de création et « en retard ».
+     *
+     * @return array<string, mixed>
+     */
+    public function listRow(Ticket $ticket, bool $overdue): array
+    {
+        return [
+            ...$this->row($ticket),
+            'customer' => $ticket->customer === null ? null : ['id' => $ticket->customer->id, 'name' => $ticket->customer->name],
+            'requester' => $this->user($ticket->requester),
+            'createdAt' => $ticket->created_at->toIso8601ZuluString(),
+            'overdue' => $overdue,
+        ];
+    }
+
+    /**
+     * Vue et filtres tels que le frontend les lit.
+     *
+     * @return array<string, mixed>
+     */
+    public function filters(TicketListFilters $filters): array
+    {
+        return [
+            'view' => $filters->view->value,
+            'statuses' => array_map(fn (TicketStatus $status): string => $status->value, $filters->statuses),
+            'priority' => $filters->priority?->value,
+            'teamId' => $filters->teamId,
+            'agentId' => $filters->agentId,
+            'overdue' => $filters->overdue,
         ];
     }
 

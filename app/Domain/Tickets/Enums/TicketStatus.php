@@ -13,6 +13,16 @@ enum TicketStatus: string
     case Resolved = 'resolved';
     case Closed = 'closed';
 
+    /**
+     * Statuts « ouverts » : nouveau, ouvert, en attente (Q01, F17, Q59).
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return [self::New, self::Open, self::Pending];
+    }
+
     public function label(): string
     {
         return match ($this) {

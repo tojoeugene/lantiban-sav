@@ -174,3 +174,11 @@ it('keeps ticket edits behind permission and perimeter policies, without role na
         ->and($policy)->toContain('visibleTo(')
         ->and($policy)->not->toContain('RoleName');
 });
+
+it('builds the ticket list from permissions and perimeter, without role names (INV-1)', function (string $file) {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/app/'.$file))->not->toContain('RoleName');
+})->with([
+    'Domain/Tickets/Queries/ListTickets.php',
+    'Domain/Tickets/Queries/TicketListFilters.php',
+    'Http/Requests/Tickets/TicketListRequest.php',
+]);

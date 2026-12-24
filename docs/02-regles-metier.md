@@ -97,6 +97,8 @@ Les limites de visibilité par rôle et par équipe doivent être appliquées de
 
 **Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 
+**Liste des tickets (Q53, Q59) :** chaque vue, chaque filtre, chaque page et le compteur de navigation restent dans le périmètre ; un filtre « Équipe » ou « Agent » n'élargit jamais ce que l'utilisateur voit. La vue « Tous » demande l'accès global aux tickets : demandée par l'URL sans cette permission, elle laisse place à la vue par défaut.
+
 **Matrice des droits (Q03, Q21) :**
 
 | Action | Admin | Superviseur | Agent relation client | Intervenant | Observateur |

@@ -1,5 +1,9 @@
 import type { NamedRef, ConversationPagination } from '@/types/conversations';
-import type { TicketPriority, TicketStatus } from '@/types/enums.generated';
+import type {
+    TicketListView,
+    TicketPriority,
+    TicketStatus,
+} from '@/types/enums.generated';
 
 // Formes des props envoyées par TicketPresenter (F09, F10, Q55).
 
@@ -15,8 +19,33 @@ export type TicketRow = {
     assignee: NamedRef | null;
 };
 
+// Ligne de la liste des tickets (Q59) : les champs de la fiche en plus.
+export type TicketListRow = TicketRow & {
+    customer: NamedRef | null;
+    requester: NamedRef | null;
+    // Instant ISO 8601 UTC.
+    createdAt: string;
+    // « En retard » calculé par le serveur (AD-15).
+    overdue: boolean;
+};
+
+export type TicketListFilters = {
+    view: TicketListView;
+    statuses: TicketStatus[];
+    priority: TicketPriority | null;
+    teamId: number | null;
+    agentId: number | null;
+    overdue: boolean;
+};
+
+export type TicketListFilterOptions = {
+    views: TicketListView[];
+    teams: NamedRef[];
+    agents: NamedRef[];
+};
+
 export type TicketList = {
-    data: TicketRow[];
+    data: TicketListRow[];
     pagination: ConversationPagination;
 };
 

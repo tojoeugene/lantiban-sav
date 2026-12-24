@@ -65,3 +65,14 @@ it('shares a null counter with a guest', function () {
     $this->get(route('login'))
         ->assertInertia(fn (Assert $page) => $page->where('navigation.openConversations', null));
 });
+
+it('shares a zero ticket counter with every role and null with a guest', function () {
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('navigation.openTickets', null));
+
+    foreach (RoleName::cases() as $role) {
+        actingAsRole($role);
+        $this->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('navigation.openTickets', 0));
+    }
+});

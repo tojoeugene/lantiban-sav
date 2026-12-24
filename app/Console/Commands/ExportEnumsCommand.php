@@ -16,6 +16,7 @@ use App\Domain\Telegram\Enums\BotStatus;
 use App\Domain\Telegram\Enums\ChatMemberStatus;
 use App\Domain\Telegram\Enums\ChatType;
 use App\Domain\Telegram\Enums\UpdateStatus;
+use App\Domain\Tickets\Enums\TicketListView;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use BackedEnum;
@@ -60,6 +61,7 @@ class ExportEnumsCommand extends Command
         RealtimeEvent::class,
         TicketStatus::class,
         TicketPriority::class,
+        TicketListView::class,
     ];
 
     public static function path(): string
