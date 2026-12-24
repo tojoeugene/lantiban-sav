@@ -179,6 +179,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Vues Mes tickets, Mes demandes, Mon équipe, Non affectés et Tous, combinées aux filtres, limitées au périmètre ; compteur de navigation des tickets ouverts de l'utilisateur (Q53).
 - `vue=tous` forcée par un agent : vue par défaut ; `statut=new,inconnu` ne garde que « Nouveau » ; un agent hors de l'équipe choisie est ignoré ; un superviseur Logistique qui filtre sur Support ne voit que les tickets Support de son périmètre (ceux qu'il a demandés) ; page au-delà de la dernière renvoyée à la dernière avec la vue et les filtres ; même nombre de requêtes pour 3 et 50 lignes (Q59).
 - Un superviseur d'une autre équipe voit les messages liés au ticket sans lien vers la conversation ; le rappel d'un message cité non lié est omis ; la pièce jointe d'un message lié se télécharge, celle d'un message non lié renvoie 404 (Q53).
+- Un intervenant ne lit que les messages liés à ses tickets : chaque chemin de lecture (détail, fichier et aperçu, conversations, fiches clients et participants, compteurs, canaux, signaux sur le canal personnel) est vérifié ; un message lié au seul ticket d'une autre équipe, une note liée en base et une photo non liée du même envoi restent cachés ; un ticket réaffecté hors du périmètre retire ses messages et ses fichiers ; le fil d'un agent ne change pas (Q60).
 - Le demandeur reçoit une notification au changement de statut (Q25).
 - Charge de l'équipe : les nombres correspondent aux tickets en base, limités aux équipes du superviseur (Q22).
 

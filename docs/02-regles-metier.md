@@ -93,7 +93,7 @@ Les limites de visibilité par rôle et par équipe doivent être appliquées de
 
 **Exception (Q04) :** les fiches clients et les participants Telegram sont communs à toute l'entreprise et visibles par tout utilisateur connecté. Les conversations et tickets qui leur sont liés restent filtrés selon le périmètre.
 
-**Messages liés (Q21, Q53) :** tout utilisateur qui voit un ticket lit ses messages liés et leurs pièces jointes, même sans voir leur conversation ; le lien vers la conversation et le rappel d'un message cité non lié n'apparaissent qu'à qui peut les voir.
+**Messages liés (Q21, Q53) :** tout utilisateur qui voit un ticket lit ses messages liés et leurs pièces jointes, même sans voir leur conversation ; le lien vers la conversation et le rappel d'un message cité non lié n'apparaissent qu'à qui peut les voir. Un message lié n'ouvre rien d'autre : ni fil, ni liste, ni compteur, ni canal, ni les autres messages de la conversation ; jamais une note interne. L'accès est recalculé à chaque requête et cesse quand le ticket sort du périmètre. Le canal personnel de l'agent affecté à une conversation n'en reçoit les signaux que s'il peut encore la voir (Q60).
 
 **Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 
@@ -137,7 +137,7 @@ Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchar
 
 Les images JPEG, PNG, WebP et GIF s'affichent en aperçu dans le fil, servies par la même route contrôlée ; les autres fichiers s'affichent en carte avec « Télécharger » (Q42).
 
-Seul un utilisateur qui voit le message (permission et périmètre, R17) télécharge le fichier ou son aperçu ; pour tout autre, comme pour un fichier non récupéré, la réponse est « introuvable ». Le fichier téléchargé porte son nom d'origine nettoyé et n'est jamais interprété par le navigateur ; seul un contenu reconnu comme image JPEG, PNG, WebP ou GIF s'affiche en ligne (Q47).
+Seul un utilisateur qui voit le message (permission et périmètre, R17) télécharge le fichier ou son aperçu ; pour tout autre, comme pour un fichier non récupéré, la réponse est « introuvable ». Le fichier téléchargé porte son nom d'origine nettoyé et n'est jamais interprété par le navigateur ; seul un contenu reconnu comme image JPEG, PNG, WebP ou GIF s'affiche en ligne (Q47). Le fichier d'un message lié à un ticket visible suit cette règle ; un autre fichier du même envoi groupé, non lié, reste introuvable (Q60).
 
 ## R20 — Dates
 Les dates sont enregistrées en UTC et affichées dans le fuseau horaire configuré pour l'application. La date Telegram d'origine est conservée.

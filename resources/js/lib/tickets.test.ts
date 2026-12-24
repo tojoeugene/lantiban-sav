@@ -6,9 +6,11 @@ import {
     defaultTeamForConversation,
     defaultTeamId,
     editTicketDefaults,
+    LINKED_ONLY_HINT,
     NO_AGENT,
     NO_AGENT_LABEL,
     proposedCustomer,
+    showsLinkedOnlyHint,
     TICKET_COMMENT_COPY,
     ticketStatusOptions,
 } from './tickets';
@@ -190,5 +192,16 @@ describe('TICKET_COMMENT_COPY', () => {
             submit: 'Ajouter le commentaire',
             empty: 'Aucun commentaire.',
         });
+    });
+});
+
+describe('showsLinkedOnlyHint', () => {
+    it('shows the Q60 hint only for a conversation the user does not see', () => {
+        expect(showsLinkedOnlyHint({ hasConversation: true, conversationId: null })).toBe(true);
+        expect(showsLinkedOnlyHint({ hasConversation: true, conversationId: 7 })).toBe(false);
+        expect(showsLinkedOnlyHint({ hasConversation: false, conversationId: null })).toBe(false);
+        expect(LINKED_ONLY_HINT).toBe(
+            'Vous voyez uniquement les messages liés à ce ticket, pas le reste de la conversation.',
+        );
     });
 });

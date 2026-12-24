@@ -11,12 +11,13 @@ import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import TicketStatusMenu from '@/components/tickets/TicketStatusMenu.vue';
 import { Button } from '@/components/ui/button';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
+import { LINKED_ONLY_HINT, showsLinkedOnlyHint } from '@/lib/tickets';
 import { show as showCustomer } from '@/routes/customers';
 import { show as showConversation } from '@/routes/conversations';
 import { index } from '@/routes/tickets';
 import type {
     CustomerOption,
-    ThreadMessage,
+    LinkedMessage,
     TicketComment,
     TicketDetail,
     TicketDetailCan,
@@ -26,7 +27,7 @@ import { TicketPriorityLabels } from '@/types/enums.generated';
 
 defineProps<{
     ticket: TicketDetail;
-    linkedMessages: ThreadMessage[];
+    linkedMessages: LinkedMessage[];
     comments: TicketComment[];
     history: TicketHistoryEntry[];
     can: TicketDetailCan;
@@ -117,6 +118,13 @@ const editing = ref(false);
                         Messages liés ({{ linkedMessages.length }})
                     </h2>
                     <LinkedMessages :messages="linkedMessages" />
+                    <p
+                        v-if="showsLinkedOnlyHint(ticket)"
+                        class="border-t px-4 py-2 text-xs text-muted-foreground"
+                        data-test="linked-only-hint"
+                    >
+                        {{ LINKED_ONLY_HINT }}
+                    </p>
                 </section>
                 <section
                     v-else

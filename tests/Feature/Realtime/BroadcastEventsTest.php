@@ -3,6 +3,7 @@
 use App\Domain\Activity\ActivityLogger;
 use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Enums\SendStatus;
 use App\Domain\Messages\Events\MessageReceived;
 use App\Domain\Messages\Events\MessageSendFailed;
@@ -106,6 +107,52 @@ it('adds the personal channel of the assigned agent', function () {
             "private-user.{$data['users']['agent']->id}",
         ]],
     ]);
+});
+
+it('drops the personal channel of an assignee who no longer sees the conversation (Q60 §7)', function (string $who) {
+    fakeBroadcasts();
+    $data = conversationPerimeter();
+    $conversation = $data['conversations']['S-open'];
+    $assignee = $who === 'intervenant'
+        ? $data['users']['intervenant']
+        : tap($data['users']['agent'])->forceFill(['is_active' => false]);
+    $assignee->save();
+    $conversation->forceFill(['assigned_user_id' => $assignee->id])->save();
+    $message = Message::factory()->for($conversation)->create();
+
+    MessageReceived::dispatch($message->id, $conversation->id);
+
+    expect(broadcastUpdates())->toBe([['message.received', $message->id, $conversation->id, [
+        "private-conversation.{$conversation->id}",
+        "private-team.{$data['teams']['Support']->id}.conversations",
+    ]]]);
+})->with(['intervenant', 'deactivated agent']);
+
+it('keeps the conversation and team signals when the assignee check fails, and logs only ids', function () {
+    fakeBroadcasts();
+    $data = conversationPerimeter();
+    $conversation = $data['conversations']['S-open'];
+    $agent = $data['users']['agent'];
+    $conversation->forceFill(['assigned_user_id' => $agent->id])->save();
+    $message = Message::factory()->for($conversation)->create();
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$logged): void {
+        $logged[] = $log;
+    });
+    // La lecture du compte affecté échoue, avec une adresse signée dans le message.
+    User::retrieved(function (): never {
+        throw new RuntimeException('http://db/?auth_signature=SIG');
+    });
+
+    MessageReceived::dispatch($message->id, $conversation->id);
+
+    expect(broadcastUpdates())->toBe([['message.received', $message->id, $conversation->id, [
+        "private-conversation.{$conversation->id}",
+        "private-team.{$data['teams']['Support']->id}.conversations",
+    ]]])
+        ->and($logged)->toHaveCount(1)
+        ->and($logged[0]->message)->toBe('Realtime assignee check failed')
+        ->and($logged[0]->context)->toBe(['conversation_id' => $conversation->id, 'user_id' => $agent->id]);
 });
 
 it('sends a conversation without a team to the unrouted channel instead of a team channel', function () {

@@ -1,4 +1,8 @@
-import type { NamedRef, ConversationPagination } from '@/types/conversations';
+import type {
+    ConversationPagination,
+    NamedRef,
+    ThreadMessage,
+} from '@/types/conversations';
 import type {
     TicketListView,
     TicketPriority,
@@ -60,6 +64,20 @@ export type TicketDetail = TicketRow & {
     // « En retard » calculé par le serveur au chargement (Q57 §4, AD-15).
     overdue: boolean;
 };
+
+// Message lié du détail (Q60 §1) : les champs de lecture du fil, et eux seuls.
+export type LinkedMessage = Pick<
+    ThreadMessage,
+    | 'id'
+    | 'direction'
+    | 'type'
+    | 'author'
+    | 'sentAt'
+    | 'content'
+    | 'notice'
+    | 'replyTo'
+    | 'attachments'
+>;
 
 export type TicketTeamOption = {
     id: number;

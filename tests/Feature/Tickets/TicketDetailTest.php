@@ -83,7 +83,7 @@ it('lists the linked messages oldest first, without the notes, and links back to
         ->and(json_encode($props, JSON_THROW_ON_ERROR))->not->toContain('Note interne');
 });
 
-it('hides the linked messages and the conversation link from a user who does not see the conversation (E04-REQ-41)', function () {
+it('shows the linked messages, without the conversation link, to a user who does not see the conversation (E04-REQ-63)', function () {
     $data = ticketConversation();
     $g = $data['conversations']['G'];
     $this->actingAs($data['users']['admin']);
@@ -93,7 +93,7 @@ it('hides the linked messages and the conversation link from a user who does not
     $this->actingAs($data['users']['mamy']);
     $props = inertiaGet(route('tickets.show', $ticket))->assertOk()->json('props');
 
-    expect($props['linkedMessages'])->toBe([])
+    expect(array_column($props['linkedMessages'], 'id'))->toBe([$data['messages']['m1']->id])
         ->and($props['ticket']['conversationId'])->toBeNull()
         ->and($props['ticket']['hasConversation'])->toBeTrue();
 });

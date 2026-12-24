@@ -33,8 +33,7 @@ class MessagePresenter
      */
     public function present(Message $message, array $tickets = []): array
     {
-        $content = trim((string) $message->content) !== '' ? $message->content : null;
-        $quoted = $message->replyTo;
+        $content = $this->content($message);
 
         return [
             'id' => $message->id,
@@ -51,10 +50,7 @@ class MessagePresenter
             'retryable' => $message->send_failure !== SendFailure::FileMissing,
             // Un message se cite s'il porte un identifiant Telegram : une note ou une réponse en attente non (Q41 §4).
             'quotable' => $message->direction !== MessageDirection::Internal && $message->telegram_message_id !== null,
-            'replyTo' => $quoted === null ? null : [
-                'author' => $this->author($quoted),
-                'excerpt' => $quoted->preview(),
-            ],
+            'replyTo' => $this->quote($message),
             // Pastilles (Q56 §6) et fiches de l'auteur, pour proposer le client du ticket (Q56 §4).
             'tickets' => array_map(fn (Ticket $ticket): array => [
                 'id' => $ticket->id,
@@ -62,18 +58,76 @@ class MessagePresenter
                 'status' => $ticket->status->value,
             ], $tickets),
             'senderCustomers' => $this->senderCustomers($message),
-            'attachments' => array_values($message->attachments
-                ->map(fn (Attachment $attachment): array => [
-                    'id' => $attachment->id,
-                    'status' => $attachment->status->value,
-                    'name' => $attachment->original_name,
-                    'mimeType' => $attachment->mime_type,
-                    'size' => $attachment->size,
-                    'previewable' => $attachment->isPreviewable(),
-                    'notice' => $this->attachmentNotice($attachment),
-                ])
-                ->all()),
+            'attachments' => $this->attachments($message),
         ];
+    }
+
+    /**
+     * Message lié d'un ticket (Q60 §1) : les seuls champs de lecture, ni statut
+     * d'envoi, ni modification, ni pastilles, ni fiches de l'auteur. La
+     * citation est celle que la requête a chargée.
+     *
+     * @return array{
+     *     id: int, direction: string, type: string, author: string, sentAt: string,
+     *     content: string|null, notice: string|null,
+     *     replyTo: array{author: string, excerpt: string}|null,
+     *     attachments: list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null, previewable: bool, notice: string|null}>
+     * }
+     */
+    public function linked(Message $message): array
+    {
+        $content = $this->content($message);
+
+        return [
+            'id' => $message->id,
+            'direction' => $message->direction->value,
+            'type' => $message->message_type->value,
+            'author' => $this->author($message),
+            'sentAt' => $message->sentAt()->toIso8601ZuluString(),
+            'content' => $content,
+            'notice' => $this->notice($message, $content),
+            'replyTo' => $this->quote($message),
+            'attachments' => $this->attachments($message),
+        ];
+    }
+
+    /**
+     * Texte du message, nul s'il est blanc.
+     */
+    private function content(Message $message): ?string
+    {
+        return trim((string) $message->content) !== '' ? $message->content : null;
+    }
+
+    /**
+     * @return array{author: string, excerpt: string}|null
+     */
+    private function quote(Message $message): ?array
+    {
+        $quoted = $message->replyTo;
+
+        return $quoted === null ? null : [
+            'author' => $this->author($quoted),
+            'excerpt' => $quoted->preview(),
+        ];
+    }
+
+    /**
+     * @return list<array{id: int, status: string, name: string|null, mimeType: string|null, size: int|null, previewable: bool, notice: string|null}>
+     */
+    private function attachments(Message $message): array
+    {
+        return array_values($message->attachments
+            ->map(fn (Attachment $attachment): array => [
+                'id' => $attachment->id,
+                'status' => $attachment->status->value,
+                'name' => $attachment->original_name,
+                'mimeType' => $attachment->mime_type,
+                'size' => $attachment->size,
+                'previewable' => $attachment->isPreviewable(),
+                'notice' => $this->attachmentNotice($attachment),
+            ])
+            ->all());
     }
 
     /**

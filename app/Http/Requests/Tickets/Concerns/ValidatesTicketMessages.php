@@ -72,7 +72,7 @@ trait ValidatesTicketMessages
         }
 
         $valid = $user instanceof User && Message::query()
-            ->visibleTo($user)
+            ->inVisibleConversations($user)
             ->withoutNotes()
             ->where('messages.conversation_id', $this->conversation()->id)
             ->whereKey($ids)

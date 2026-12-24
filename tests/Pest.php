@@ -24,6 +24,7 @@ use Database\Factories\CustomerFactory;
 use Database\Factories\MessageFactory;
 use Database\Factories\TelegramChatFactory;
 use Database\Factories\TelegramParticipantFactory;
+use Database\Factories\TicketFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -419,7 +420,8 @@ function fakeTelegramFile(array $responses): void
  * Message entrant de la conversation avec une pièce jointe `stored` dont les
  * octets (`tests/Fixtures/files/{fixture}`) sont sur le disque `attachments`
  * (le faux disque du test). Le type enregistré vient du contenu, comme en
- * production.
+ * production. Avec `message_id` dans les attributs, la pièce jointe s'attache à
+ * ce message au lieu d'en créer un.
  *
  * @param  array<string, mixed>  $attributes  attributs de la pièce jointe, prioritaires
  */
@@ -427,12 +429,12 @@ function storedAttachment(Conversation $conversation, string $fixture, array $at
 {
     $bytes = (string) file_get_contents(base_path("tests/Fixtures/files/{$fixture}"));
     $path = $attributes['storage_path'] ?? '2026/12/'.Str::uuid();
-    $message = Message::factory()->for($conversation)->ofType(MessageType::Document, null)->create();
+    $messageId = $attributes['message_id'] ?? Message::factory()->for($conversation)->ofType(MessageType::Document, null)->create()->id;
 
     Storage::disk('attachments')->put($path, $bytes);
 
     return AttachmentFactory::new()->stored($path)->create([
-        'message_id' => $message->id,
+        'message_id' => $messageId,
         'original_name' => $fixture,
         'mime_type' => (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes) ?: 'application/octet-stream',
         'size' => strlen($bytes),
@@ -454,7 +456,8 @@ function runFetchJob(int $attachmentId): FetchTelegramAttachment
 
 /**
  * Comptes qui téléchargent un fichier stocké de S-open (200) et ceux qui
- * reçoivent 404, selon R17 et Q47 §6 : l'intervenant n'a aucun accès avant le Lot 4.
+ * reçoivent 404, selon R17 et Q47 §6 : l'intervenant ne voit pas la
+ * conversation, et le message n'est lié à aucun ticket visible (Q60).
  */
 dataset('attachment roles', [
     'admin' => ['admin', 200],
@@ -880,4 +883,62 @@ function countQueries(string $url): int
     DB::disableQueryLog();
 
     return $count;
+}
+
+/**
+ * Jeu de données « intervenant » de la story 4.7, par-dessus
+ * `ticketConversation()` (le disque `attachments` doit être simulé) :
+ *
+ * - T : ticket de Support affecté à l'intervenant, conversation G, lié à `m1`
+ *   et `m2` ; `m2` cite `m3`, non lié, et porte `pixel.png` ; `m3` porte
+ *   `facture.pdf` ;
+ * - X : ticket de Direction demandé par l'administrateur, conversation G, lié à
+ *   `m4`, qui porte `notes.txt`.
+ *
+ * @return array{
+ *     users: array<string, User>,
+ *     teams: array<string, Team>,
+ *     conversations: array<string, Conversation>,
+ *     messages: array<string, Message>,
+ *     customers: array<string, Customer>,
+ *     tickets: array<string, Ticket>,
+ *     attachments: array<string, Attachment>
+ * }
+ */
+function intervenantTicket(): array
+{
+    $data = ticketConversation();
+    ['users' => $users, 'teams' => $teams, 'conversations' => ['G' => $g], 'messages' => $m] = $data;
+
+    $m['m2']->forceFill(['reply_to_message_id' => $m['m3']->id])->save();
+
+    $attachments = [
+        'm2' => storedAttachment($g, 'pixel.png', ['message_id' => $m['m2']->id]),
+        'm3' => storedAttachment($g, 'facture.pdf', ['message_id' => $m['m3']->id]),
+        'm4' => storedAttachment($g, 'notes.txt', ['message_id' => $m['m4']->id]),
+    ];
+
+    $tickets = [
+        'T' => TicketFactory::new()->inTeam($teams['Support'])->assignedTo($users['intervenant'])->createdBy($users['admin'])->forConversation($g)->create(),
+        'X' => TicketFactory::new()->inTeam($teams['Direction'])->createdBy($users['admin'])->forConversation($g)->create(),
+    ];
+
+    linkTicketMessages($tickets['T'], [$m['m1'], $m['m2']]);
+    linkTicketMessages($tickets['X'], [$m['m4']]);
+
+    return [...$data, 'tickets' => $tickets, 'attachments' => $attachments];
+}
+
+/**
+ * Lie des messages à un ticket en base, sans passer par les règles de
+ * `TicketMessageLinks` : un test peut ainsi lier ce que l'application refuse.
+ *
+ * @param  list<Message>  $messages
+ */
+function linkTicketMessages(Ticket $ticket, array $messages): void
+{
+    DB::table('ticket_messages')->insert(array_map(
+        fn (Message $message): array => ['ticket_id' => $ticket->id, 'message_id' => $message->id],
+        $messages,
+    ));
 }

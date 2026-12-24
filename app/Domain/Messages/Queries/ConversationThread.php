@@ -30,7 +30,7 @@ class ConversationThread
         $limit = self::BLOCK_SIZE * $blocks;
 
         $newestFirst = Message::query()
-            ->visibleTo($user, $perimeter)
+            ->inVisibleConversations($user, $perimeter)
             ->where('messages.conversation_id', $conversation->id)
             ->timeline()
             ->with([

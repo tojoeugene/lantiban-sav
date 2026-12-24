@@ -5,6 +5,7 @@ namespace App\Domain\Messages\Models;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Messages\Contracts\LinkedMessageAccess;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Enums\SendFailure;
@@ -135,14 +136,34 @@ class Message extends Model
 
     /**
      * Messages des conversations que l'utilisateur peut lire (AD-2) : une seule
-     * source, celle de `Conversation::visibleTo`.
+     * source, celle de `Conversation::visibleTo`. C'est la portée du fil et de
+     * la sélection de messages.
+     *
+     * @param  Builder<Message>  $query
+     */
+    #[Scope]
+    protected function inVisibleConversations(Builder $query, User $user, ?Perimeter $perimeter = null): void
+    {
+        $query->whereIn('messages.conversation_id', Conversation::query()->visibleTo($user, $perimeter)->select('conversations.id'));
+    }
+
+    /**
+     * Portée élargie (R17, Q60) : les messages des conversations lisibles, ou,
+     * sans les notes internes, ceux liés à un ticket visible. Réservée au
+     * détail du ticket et aux pièces jointes. Les deux branches restent
+     * groupées : un « ou » nu échapperait aux filtres chaînés.
      *
      * @param  Builder<Message>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user, ?Perimeter $perimeter = null): void
     {
-        $query->whereIn('messages.conversation_id', Conversation::query()->visibleTo($user, $perimeter)->select('conversations.id'));
+        $perimeter ??= Perimeter::for($user);
+        $linked = app(LinkedMessageAccess::class)->messageIds($user, $perimeter);
+
+        $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $c) => $c->inVisibleConversations($user, $perimeter))
+            ->orWhere(fn (Builder $l) => $l->withoutNotes()->whereIn('messages.id', $linked)));
     }
 
     /**

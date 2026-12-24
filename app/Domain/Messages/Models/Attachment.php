@@ -75,8 +75,8 @@ class Attachment extends Model
     }
 
     /**
-     * Pièces jointes des messages que l'utilisateur peut lire : la permission de
-     * voir les conversations et le périmètre (R17) viennent de
+     * Pièces jointes des messages que l'utilisateur peut lire : ceux de ses
+     * conversations et ceux liés à un ticket visible (R17, Q60), selon
      * `Message::visibleTo`, seule source de l'accès (INV-1, Q47 §6).
      *
      * @param  Builder<Attachment>  $query

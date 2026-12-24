@@ -3,7 +3,7 @@ title: "La liste des tickets offre les vues Mes tickets, Mes demandes, Mon équi
 type: feature
 ticket: '6'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '2e5a73c1f7b32edea12ed444b8c4be4db82aecec'
 route: full
 route_source: auto
