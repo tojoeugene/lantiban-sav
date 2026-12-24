@@ -96,6 +96,9 @@ export type TicketDetailCan = {
     update: boolean;
     changeStatus: boolean;
     comment: boolean;
+    assign: boolean;
+    // Faux dès que le ticket a un responsable.
+    selfAssign: boolean;
 };
 
 // Ligne de « Historique » : la phrase est construite par le serveur (Q57 §6).

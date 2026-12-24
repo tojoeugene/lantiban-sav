@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Assignments\Events\ConversationAssigned;
+use App\Domain\Assignments\Events\TicketAssigned;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Realtime\BroadcastRealtimeEvents;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -63,6 +64,18 @@ it('dispatches ConversationAssigned after commit, with ids only, and does not br
         ->and(array_unique($types))->toBe(['int']);
 });
 
+it('dispatches TicketAssigned after commit, with ids only, and does not broadcast it (AD-4)', function () {
+    $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
+    $types = array_map(
+        fn (ReflectionParameter $parameter): string => ltrim((string) $parameter->getType(), '?'),
+        (new ReflectionClass(TicketAssigned::class))->getConstructor()?->getParameters() ?? [],
+    );
+
+    expect(class_implements(TicketAssigned::class))->toContain(ShouldDispatchAfterCommit::class)
+        ->and(array_keys($listened))->not->toContain(TicketAssigned::class)
+        ->and(array_unique($types))->toBe(['int']);
+});
+
 it('decides assignment rights from permissions and perimeter, without role names (INV-1)', function (string $file) {
     expect((string) file_get_contents(dirname(__DIR__, 2).'/app/'.$file))->not->toContain('RoleName');
 })->with([
@@ -70,4 +83,8 @@ it('decides assignment rights from permissions and perimeter, without role names
     'Domain/Assignments/AssignmentService.php',
     'Domain/Assignments/Queries/AssignableConversationTeams.php',
     'Http/Requests/Conversations/AssignConversationRequest.php',
+    'Domain/Assignments/Queries/AssignableTeams.php',
+    'Http/Requests/Tickets/AssignTicketRequest.php',
+    'Http/Controllers/AssignTicketController.php',
+    'Policies/TicketPolicy.php',
 ]);

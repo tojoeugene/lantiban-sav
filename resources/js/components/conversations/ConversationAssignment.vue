@@ -3,9 +3,11 @@ import { router } from '@inertiajs/vue3';
 import { UserCheck, UserPlus } from '@lucide/vue';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
-import AssignConversationDialog from '@/components/conversations/AssignConversationDialog.vue';
+import AssignDialog from '@/components/assignments/AssignDialog.vue';
 import { Button } from '@/components/ui/button';
-import { self } from '@/routes/conversations/assignment';
+import { unavailableAssigneeText } from '@/lib/assignments';
+import { canOpenAssignment } from '@/lib/shortcuts';
+import { self, update } from '@/routes/conversations/assignment';
 import type { ConversationDetail, TicketTeamOption } from '@/types';
 
 // « M'affecter » et « Affecter » de l'en-tête (F11, Q61, Q70), chacun selon son
@@ -16,13 +18,23 @@ const props = defineProps<{
     teams: TicketTeamOption[];
 }>();
 
-// « M'affecter » disparaît après la prise : l'appelant replace le focus.
+// « M'affecter » disparaît après la prise, la sienne ou celle d'un collègue
+// (refus) : l'appelant replace le focus.
 const emit = defineEmits<{
     taken: [];
 }>();
 
 const busy = ref(false);
 const open = ref(false);
+
+// Raccourci `A` : sans effet sans le droit d'affecter (Q71 §9).
+defineExpose({
+    openAssignment: () => {
+        if (canOpenAssignment(props.conversation.can)) {
+            open.value = true;
+        }
+    },
+});
 
 function take(): void {
     router.post(
@@ -41,6 +53,7 @@ function take(): void {
             onError: (errors) => {
                 if (errors.assignment) {
                     toast.error(errors.assignment);
+                    emit('taken');
                 }
             },
         },
@@ -66,16 +79,21 @@ function take(): void {
             type="button"
             variant="outline"
             size="sm"
+            title="Affecter ( A )"
             data-test="assign-conversation"
             @click="open = true"
         >
             <UserPlus :stroke-width="1.75" />
             Affecter
         </Button>
-        <AssignConversationDialog
+        <AssignDialog
             v-model:open="open"
-            :conversation="conversation"
+            title="Affecter la conversation"
+            :current="conversation"
             :teams="teams"
+            :url="update(conversation.id).url"
+            :reload-only="['assignmentTeams', 'conversation']"
+            :unavailable-text="unavailableAssigneeText"
         />
     </template>
 </template>

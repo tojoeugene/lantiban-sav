@@ -20,24 +20,24 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    initialAssignment,
-    unavailableAssigneeText,
-    withTeam,
-} from '@/lib/assignments';
-import type { InitialAssignment } from '@/lib/assignments';
+import { initialAssignment, withTeam } from '@/lib/assignments';
+import type { AssignmentCurrent, InitialAssignment } from '@/lib/assignments';
 import { agentChoices, NO_AGENT } from '@/lib/tickets';
-import { update } from '@/routes/conversations/assignment';
-import type { ConversationDetail, TicketTeamOption } from '@/types';
+import type { TicketTeamOption } from '@/types';
 
-// Dialogue « Affecter la conversation » (F11, Q61, Q70) : Équipe puis Agent.
-// L'ouverture relit les équipes et la conversation puis pose les valeurs, une
-// seule fois : des options périmées ne retirent pas un agent sans le dire, et un
-// rechargement du temps réel n'efface pas un choix en cours.
+// Dialogue « Affecter » (F11, Q61, Q70, Q71) d'une conversation ou d'un ticket :
+// Équipe puis Agent. L'ouverture relit les équipes et l'élément puis pose les
+// valeurs, une seule fois : des options périmées ne retirent pas un agent sans
+// le dire, et un rechargement du temps réel n'efface pas un choix en cours.
 const props = defineProps<{
     open: boolean;
-    conversation: Pick<ConversationDetail, 'id' | 'team' | 'assignee'>;
+    title: string;
+    current: AssignmentCurrent;
     teams: TicketTeamOption[];
+    url: string;
+    // Props relues à l'ouverture.
+    reloadOnly: string[];
+    unavailableText: (name: string) => string;
 }>();
 
 const emit = defineEmits<{
@@ -61,7 +61,7 @@ const agents = computed(() => agentChoices(props.teams, form.team_id));
 // Le message ne vaut que pour l'équipe présélectionnée.
 const unavailable = computed(() =>
     initial.value?.unavailable && form.team_id === initial.value.teamId
-        ? unavailableAssigneeText(initial.value.unavailable)
+        ? props.unavailableText(initial.value.unavailable)
         : null,
 );
 
@@ -80,7 +80,7 @@ watch(
         form.clearErrors();
         initial.value = null;
         router.reload({
-            only: ['assignmentTeams', 'conversation'],
+            only: props.reloadOnly,
             onSuccess: async () => {
                 // Les props du dialogue suivent la page au rendu suivant.
                 await nextTick();
@@ -89,7 +89,7 @@ watch(
                     return;
                 }
 
-                initial.value = initialAssignment(props.conversation, props.teams);
+                initial.value = initialAssignment(props.current, props.teams);
                 form.team_id = initial.value.teamId;
                 form.assigned_user_id = initial.value.agentId;
                 ready.value = true;
@@ -114,7 +114,7 @@ function setAgent(value: unknown): void {
 }
 
 function submit(): void {
-    form.put(update(props.conversation.id).url, {
+    form.put(props.url, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => emit('update:open', false),
@@ -127,7 +127,7 @@ function submit(): void {
         <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[420px]">
             <form class="grid gap-4" novalidate @submit.prevent="submit">
                 <DialogHeader>
-                    <DialogTitle>Affecter la conversation</DialogTitle>
+                    <DialogTitle>{{ title }}</DialogTitle>
                     <DialogDescription class="sr-only">
                         Choisissez l'équipe puis l'agent responsables.
                     </DialogDescription>

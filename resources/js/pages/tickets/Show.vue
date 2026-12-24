@@ -5,11 +5,13 @@ import { ref } from 'vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import EditTicketDialog from '@/components/tickets/EditTicketDialog.vue';
 import LinkedMessages from '@/components/tickets/LinkedMessages.vue';
+import TicketAssignment from '@/components/tickets/TicketAssignment.vue';
 import TicketComments from '@/components/tickets/TicketComments.vue';
 import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import TicketStatusMenu from '@/components/tickets/TicketStatusMenu.vue';
 import { Button } from '@/components/ui/button';
+import { useShortcuts } from '@/composables/useShortcuts';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
 import { LINKED_ONLY_HINT, showsLinkedOnlyHint } from '@/lib/tickets';
 import { show as showCustomer } from '@/routes/customers';
@@ -22,6 +24,7 @@ import type {
     TicketDetail,
     TicketDetailCan,
     TicketHistoryEntry,
+    TicketTeamOption,
 } from '@/types';
 import { TicketPriorityLabels } from '@/types/enums.generated';
 
@@ -33,10 +36,21 @@ defineProps<{
     can: TicketDetailCan;
     // Fiches proposées par le champ Client de « Modifier » ; absentes tant que le serveur n'a pas répondu.
     customerOptions?: CustomerOption[];
+    // Équipes et membres du dialogue « Affecter » ; vide sans le droit d'affecter.
+    assignmentTeams?: TicketTeamOption[];
 }>();
 
 const page = usePage();
 const editing = ref(false);
+const heading = ref<HTMLElement | null>(null);
+const assignment = ref<InstanceType<typeof TicketAssignment> | null>(null);
+
+useShortcuts((key, event) => {
+    if (key === 'a') {
+        event.preventDefault();
+        assignment.value?.openAssignment();
+    }
+});
 </script>
 
 <template>
@@ -55,6 +69,8 @@ const editing = ref(false);
                     {{ ticket.number }}
                 </span>
                 <h1
+                    ref="heading"
+                    tabindex="-1"
                     class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
                     data-test="ticket-title"
                 >
@@ -70,15 +86,25 @@ const editing = ref(false);
                     </Link>
                 </p>
             </div>
-            <Button
-                v-if="can.update"
-                variant="outline"
-                data-test="edit-ticket"
-                @click="editing = true"
-            >
-                <Pencil />
-                Modifier
-            </Button>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <TicketAssignment
+                    ref="assignment"
+                    :key="ticket.id"
+                    :ticket="ticket"
+                    :can="can"
+                    :teams="assignmentTeams ?? []"
+                    @taken="heading?.focus()"
+                />
+                <Button
+                    v-if="can.update"
+                    variant="outline"
+                    data-test="edit-ticket"
+                    @click="editing = true"
+                >
+                    <Pencil />
+                    Modifier
+                </Button>
+            </div>
         </header>
 
         <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">

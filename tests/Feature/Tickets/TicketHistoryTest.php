@@ -153,3 +153,19 @@ it('says "a ajouté un commentaire" for a comment, without its text (E04-REQ-57)
         ->and($entries[0]['author'])->toBe('Hery R.')
         ->and(json_encode($entries))->not->toContain('confidentiel');
 });
+
+it('says « réaffecté » when the ticket had an assignee, « affecté » otherwise (E05-REQ-11, Q71)', function (string $key, bool $assignee, string $sentence) {
+    $data = assignmentTickets();
+    $ticket = $data['tickets'][$key];
+    $target = $key === 'T' ? $data['users']['fanja'] : $data['users']['agent'];
+    $this->actingAs($data['users']['lina']);
+
+    putTicketAssignment($ticket, ['team_id' => $data['teams']['Support']->id, 'assigned_user_id' => $assignee ? $target->id : null])
+        ->assertSessionHasNoErrors();
+
+    expect(historySentences($ticket)[0])->toBe($sentence);
+})->with([
+    'another assignee' => ['T', true, 'a réaffecté le ticket de Support · Hery R. à Support · Fanja'],
+    'assignee removed' => ['T', false, 'a réaffecté le ticket de Support · Hery R. à Support'],
+    'first assignee' => ['F', true, 'a affecté le ticket à Support · Hery R.'],
+]);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Assignments\Models\ConversationAssignment;
+use App\Domain\Assignments\Models\TicketAssignment;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
@@ -26,6 +27,7 @@ use Database\Factories\MessageFactory;
 use Database\Factories\TelegramChatFactory;
 use Database\Factories\TelegramParticipantFactory;
 use Database\Factories\TicketFactory;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -1021,4 +1023,133 @@ function takeConversation(Conversation $conversation): TestResponse
 function assignmentLines(Conversation $conversation): EloquentCollection
 {
     return ConversationAssignment::query()->where('conversation_id', $conversation->id)->orderBy('id')->get();
+}
+
+/**
+ * Jeu de données « affectation des tickets » de la story 5.2 :
+ * `assignmentPerimeter()` plus des tickets créés par l'administrateur, chacun
+ * avec sa ligne ouverte. `T` est dans Support, affecté à Hery R. ; `F` est dans
+ * Support, libre ; `D` est dans Logistique, libre, demandé par Sophie.
+ *
+ * @return array{
+ *     users: array<string, User>,
+ *     teams: array<string, Team>,
+ *     conversations: array<string, Conversation>,
+ *     tickets: array<string, Ticket>
+ * }
+ */
+function assignmentTickets(): array
+{
+    $data = assignmentPerimeter();
+    ['users' => $users, 'teams' => $teams] = $data;
+
+    $data['tickets'] = [
+        'T' => openTicket($users['admin'], $teams['Support'], $users['agent']),
+        'F' => openTicket($users['admin'], $teams['Support']),
+        'D' => openTicket($users['supervisor'], $teams['Logistique'], null, $users['admin']),
+    ];
+
+    return $data;
+}
+
+/**
+ * Ticket de test avec sa ligne d'affectation ouverte, comme après la création.
+ */
+function openTicket(User $requester, Team $team, ?User $assignee = null, ?User $by = null): Ticket
+{
+    $ticket = TicketFactory::new()->inTeam($team)->createdBy($requester)
+        ->state(['assigned_user_id' => $assignee?->id])->create();
+
+    TicketAssignment::query()->create([
+        'ticket_id' => $ticket->id,
+        'team_id' => $team->id,
+        'user_id' => $assignee?->id,
+        'assigned_by' => ($by ?? $requester)->id,
+        'assigned_at' => now()->subHour(),
+    ]);
+
+    return $ticket;
+}
+
+/**
+ * Demande « Affecter » pour un ticket, comme le dialogue.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function putTicketAssignment(Ticket $ticket, array $data): TestResponse
+{
+    return test()->put(route('tickets.assignment.update', $ticket), $data);
+}
+
+/**
+ * Demande « M'affecter » pour un ticket.
+ */
+function takeTicket(Ticket $ticket): TestResponse
+{
+    return test()->post(route('tickets.assignment.self', $ticket));
+}
+
+/**
+ * Lignes d'affectation d'un ticket, dans l'ordre d'écriture.
+ *
+ * @return EloquentCollection<int, TicketAssignment>
+ */
+function ticketAssignmentLines(Ticket $ticket): EloquentCollection
+{
+    return TicketAssignment::query()->where('ticket_id', $ticket->id)->orderBy('id')->get();
+}
+
+/**
+ * Pour un test à deux connexions : `RefreshDatabase` cache à une seconde
+ * connexion les données de la première. `$test` reçoit la seconde connexion et
+ * une fonction qui valide des données de départ par elle ; les `$tables`
+ * (enfants d'abord ; les rôles viennent des migrations et restent) sont ensuite
+ * vidées à la main, et il n'y doit rien rester.
+ *
+ * @param  list<string>  $tables
+ * @param  Closure(Connection, Closure): void  $test
+ */
+function withCommittedFixtures(array $tables, Closure $test): void
+{
+    $default = DB::getDefaultConnection();
+    config(['database.connections.pgsql_concurrent' => config('database.connections.pgsql')]);
+    $other = DB::connection('pgsql_concurrent');
+    $left = null;
+
+    $commit = function (Closure $fixtures) use ($default): mixed {
+        DB::setDefaultConnection('pgsql_concurrent');
+
+        try {
+            return $fixtures();
+        } finally {
+            DB::setDefaultConnection($default);
+        }
+    };
+
+    try {
+        $test($other, $commit);
+    } finally {
+        DB::setDefaultConnection($default);
+
+        try {
+            // Les deux transactions rendent leurs verrous avant l'effacement.
+            if ($other->transactionLevel() > 0) {
+                $other->rollBack(0);
+            }
+            DB::rollBack(0);
+
+            foreach ($tables as $table) {
+                $other->table($table)->delete();
+            }
+
+            $left = array_sum(array_map(fn (string $table): int => $other->table($table)->count(), $tables));
+        } finally {
+            DB::purge('pgsql_concurrent');
+
+            // `RefreshDatabase` attend une transaction ouverte en fin de test.
+            DB::beginTransaction();
+        }
+    }
+
+    expect($left)->toBe(0);
 }

@@ -1,7 +1,13 @@
 import { agentAfterTeamChange, agentsForTeam } from '@/lib/tickets';
-import type { ConversationDetail, TicketTeamOption } from '@/types';
+import type { NamedRef, TicketTeamOption } from '@/types';
 
-/** Choix du dialogue « Affecter la conversation » (Q61, Q70). */
+/** Équipe et responsable en place d'une conversation ou d'un ticket. */
+export type AssignmentCurrent = {
+    team: NamedRef | null;
+    assignee: NamedRef | null;
+};
+
+/** Choix du dialogue « Affecter » (Q61, Q70, Q71). */
 export type AssignmentSelection = {
     teamId: number | null;
     agentId: number | null;
@@ -18,12 +24,12 @@ export type InitialAssignment = AssignmentSelection & {
  * responsable qui n'est plus proposé.
  */
 export function initialAssignment(
-    conversation: Pick<ConversationDetail, 'team' | 'assignee'>,
+    current: AssignmentCurrent,
     teams: readonly TicketTeamOption[],
 ): InitialAssignment {
     const teamId =
-        teams.find((team) => team.id === conversation.team?.id)?.id ?? null;
-    const assignee = conversation.assignee;
+        teams.find((team) => team.id === current.team?.id)?.id ?? null;
+    const assignee = current.assignee;
     const proposed =
         assignee !== null &&
         agentsForTeam(teams, teamId).some((member) => member.id === assignee.id);
@@ -51,4 +57,18 @@ export function withTeam(
 
 export function unavailableAssigneeText(name: string): string {
     return `${name} ne peut plus recevoir cette conversation.`;
+}
+
+export function unavailableTicketAssigneeText(name: string): string {
+    return `${name} ne peut plus recevoir ce ticket.`;
+}
+
+/** Bouton et titre du dialogue d'un ticket : « Réaffecter » s'il a un responsable (Q71 §2). */
+export function ticketAssignLabels(assignee: NamedRef | null): {
+    button: string;
+    title: string;
+} {
+    return assignee === null
+        ? { button: 'Affecter', title: 'Affecter le ticket' }
+        : { button: 'Réaffecter', title: 'Réaffecter le ticket' };
 }

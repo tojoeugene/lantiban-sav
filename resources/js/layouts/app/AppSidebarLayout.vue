@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CloudOff } from '@lucide/vue';
 import AppSidebar from '@/components/AppSidebar.vue';
+import ShortcutsHelp from '@/components/ShortcutsHelp.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { useRealtimeShell } from '@/composables/useRealtime';
 
@@ -28,6 +29,7 @@ const { bannerVisible } = useRealtimeShell();
             </p>
             <slot />
         </main>
+        <ShortcutsHelp />
         <Toaster />
     </div>
 </template>

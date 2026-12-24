@@ -69,6 +69,7 @@ const composer = ref<InstanceType<typeof ReplyComposer> | null>(null);
 const quoted = ref<ThreadMessage | null>(null);
 const retryingId = ref<number | null>(null);
 const heading = ref<HTMLElement | null>(null);
+const assignment = ref<InstanceType<typeof ConversationAssignment> | null>(null);
 
 const days = computed(() =>
     groupByDay(props.thread.messages, page.props.app.displayTimezone),
@@ -296,6 +297,7 @@ defineExpose({
     openSelection,
     closeSelection,
     createFromSelection,
+    openAssignment: () => assignment.value?.openAssignment(),
 });
 
 // « Afficher les messages précédents » : recharge le seul fil avec un bloc de
@@ -420,6 +422,7 @@ function initials(title: string): string {
                 </span>
                 <div class="ml-auto flex flex-wrap items-center gap-2">
                     <ConversationAssignment
+                        ref="assignment"
                         :key="conversation.id"
                         :conversation="conversation"
                         :teams="assignmentTeams ?? []"

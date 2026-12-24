@@ -10,45 +10,42 @@ use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use Database\Factories\ConversationFactory;
 use Database\Factories\TelegramChatFactory;
+use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /*
  * Deux réaffectations simultanées (E05-REQ-05). `RefreshDatabase` cache à une
- * seconde connexion les données de la première : elles sont donc validées par
- * la seconde, puis effacées à la main.
+ * seconde connexion les données de la première : `withCommittedFixtures` les
+ * valide par la seconde, puis les efface.
  */
 
 it('waits for the other writer, then records the value it replaces (E05-REQ-05)', function () {
-    $default = DB::getDefaultConnection();
-    config(['database.connections.pgsql_concurrent' => config('database.connections.pgsql')]);
-    $other = DB::connection('pgsql_concurrent');
-    // Enfants d'abord ; les rôles viennent des migrations et restent.
     $tables = ['conversation_assignments', 'conversations', 'telegram_chats', 'telegram_bots', 'team_members', 'users', 'teams'];
 
-    try {
-        DB::setDefaultConnection('pgsql_concurrent');
+    withCommittedFixtures($tables, function (Connection $other, Closure $commit): void {
+        [$support, $logistique, $hery, $fanja, $lova, $lina, $id] = $commit(function (): array {
+            $support = Team::query()->create(['name' => 'Support']);
+            $hery = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Hery R.']);
+            $fanja = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Fanja']);
+            $lova = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Lova']);
+            $lina = User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Lina']);
+            $logistique = Team::query()->create(['name' => 'Logistique']);
+            $support->members()->attach([$hery->id, $fanja->id, $lina->id]);
+            $logistique->members()->attach([$lova->id, $lina->id]);
+            $bot = TelegramBot::factory()->create(['default_team_id' => $support->id]);
+            $chat = TelegramChatFactory::new()->private()->create(['telegram_bot_id' => $bot->id]);
+            $id = ConversationFactory::new()->forChat($chat)->inTeam($support)->assignedTo($hery)->create()->id;
+            ConversationAssignment::query()->create([
+                'conversation_id' => $id,
+                'team_id' => $support->id,
+                'user_id' => $hery->id,
+                'assigned_by' => $lina->id,
+                'assigned_at' => now()->subHour(),
+            ]);
 
-        $support = Team::query()->create(['name' => 'Support']);
-        $hery = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Hery R.']);
-        $fanja = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Fanja']);
-        $lova = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Lova']);
-        $lina = User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Lina']);
-        $logistique = Team::query()->create(['name' => 'Logistique']);
-        $support->members()->attach([$hery->id, $fanja->id, $lina->id]);
-        $logistique->members()->attach([$lova->id, $lina->id]);
-        $bot = TelegramBot::factory()->create(['default_team_id' => $support->id]);
-        $chat = TelegramChatFactory::new()->private()->create(['telegram_bot_id' => $bot->id]);
-        $id = ConversationFactory::new()->forChat($chat)->inTeam($support)->assignedTo($hery)->create()->id;
-        ConversationAssignment::query()->create([
-            'conversation_id' => $id,
-            'team_id' => $support->id,
-            'user_id' => $hery->id,
-            'assigned_by' => $lina->id,
-            'assigned_at' => now()->subHour(),
-        ]);
-
-        DB::setDefaultConnection($default);
+            return [$support, $logistique, $hery, $fanja, $lova, $lina, $id];
+        });
 
         $by = User::query()->findOrFail($lina->id);
         $target = Team::query()->findOrFail($logistique->id);
@@ -85,28 +82,5 @@ it('waits for the other writer, then records the value it replaces (E05-REQ-05)'
             ->and(ConversationAssignment::query()->where('conversation_id', $id)->whereNull('unassigned_at')->sole()->user_id)
             ->toBe($lova->id)
             ->and(ConversationAssignment::query()->where('conversation_id', $id)->count())->toBe(3);
-    } finally {
-        DB::setDefaultConnection($default);
-
-        try {
-            // Les deux transactions rendent leurs verrous avant l'effacement.
-            if ($other->transactionLevel() > 0) {
-                $other->rollBack(0);
-            }
-            DB::rollBack(0);
-
-            foreach ($tables as $table) {
-                $other->table($table)->delete();
-            }
-
-            $left = array_sum(array_map(fn (string $table): int => $other->table($table)->count(), $tables));
-        } finally {
-            DB::purge('pgsql_concurrent');
-
-            // `RefreshDatabase` attend une transaction ouverte en fin de test.
-            DB::beginTransaction();
-        }
-    }
-
-    expect($left)->toBe(0);
+    });
 });
