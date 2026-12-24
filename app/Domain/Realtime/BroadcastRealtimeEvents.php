@@ -7,6 +7,7 @@ use App\Domain\Conversations\Events\ConversationPriorityChanged;
 use App\Domain\Conversations\Events\ConversationReopened;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Events\UserDeactivated;
+use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Events\AttachmentFailed;
 use App\Domain\Messages\Events\AttachmentStored;
 use App\Domain\Messages\Events\MessageReceived;
@@ -25,8 +26,8 @@ use Throwable;
  * Seul abonné aux événements du domaine pour le temps réel (Q49 §2) : la
  * table de `subscribe()` fait foi des événements diffusés et de leurs canaux.
  * « Liste » = aussi diffusé sur le canal de l'équipe (ou `conversations.unrouted`
- * sans équipe) et sur celui de l'agent affecté, pour les lignes et le compteur. Une réponse enregistrée ou
- * relancée, un message modifié et une remise à zéro des non-lus ne sont pas
+ * sans équipe) et sur celui de l'agent affecté s'il la voit encore (Q60 §7), pour les lignes
+ * et le compteur. Une réponse enregistrée ou relancée, un message modifié et une remise à zéro des non-lus ne sont pas
  * diffusés.
  *
  * Les événements du domaine sont publiés après validation ; la diffusion est
@@ -129,7 +130,7 @@ final class BroadcastRealtimeEvents
                         $channels[] = Channels::teamConversations($conversation->team_id);
                     }
 
-                    if ($conversation->assigned_user_id !== null) {
+                    if ($conversation->assigned_user_id !== null && $this->assigneeSees($conversation)) {
                         $channels[] = Channels::user($conversation->assigned_user_id);
                     }
                 }
@@ -137,6 +138,28 @@ final class BroadcastRealtimeEvents
                 event(new ConversationUpdate($type, $id, $conversationId, $channels));
             },
         );
+    }
+
+    /**
+     * Une affectation ne suffit pas (Q60 §7) : le canal personnel ne reçoit le
+     * signal que si le compte est actif et voit encore la conversation. Un échec
+     * de cette vérification écarte le seul canal personnel : les signaux de la
+     * conversation et de l'équipe partent quand même.
+     */
+    private function assigneeSees(Conversation $conversation): bool
+    {
+        try {
+            $assignee = User::query()->whereKey($conversation->assigned_user_id)->first();
+
+            return $assignee !== null && $assignee->is_active && $assignee->can('view', $conversation);
+        } catch (Throwable) {
+            Log::warning('Realtime assignee check failed', [
+                'conversation_id' => $conversation->id,
+                'user_id' => $conversation->assigned_user_id,
+            ]);
+
+            return false;
+        }
     }
 
     /**

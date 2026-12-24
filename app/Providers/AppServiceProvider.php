@@ -6,9 +6,11 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Messages\Contracts\LinkedMessageAccess;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Realtime\BroadcastRealtimeEvents;
 use App\Domain\Tickets\Models\Ticket;
+use App\Domain\Tickets\Queries\VisibleTicketMessages;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
@@ -25,7 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Accès aux messages par un ticket (Q60) : les messages ne dépendent pas des tickets.
+        $this->app->bind(LinkedMessageAccess::class, VisibleTicketMessages::class);
     }
 
     /**

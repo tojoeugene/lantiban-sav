@@ -182,3 +182,48 @@ it('builds the ticket list from permissions and perimeter, without role names (I
     'Domain/Tickets/Queries/TicketListFilters.php',
     'Http/Requests/Tickets/TicketListRequest.php',
 ]);
+
+it('uses the widened message scope only for files and the ticket detail (INV-1, Q60)', function () {
+    $callers = [];
+
+    foreach (appSources() as $path => $source) {
+        // Sans les commentaires : ils nomment les portées sans les appeler.
+        $code = implode('', array_map(
+            fn (PhpToken $token): string => $token->is([T_COMMENT, T_DOC_COMMENT]) ? ' ' : $token->text,
+            PhpToken::tokenize($source),
+        ));
+
+        // Fermé par défaut : tout `visibleTo` qui ne part pas directement d'une
+        // conversation, d'un ticket ou d'une pièce jointe compte comme un message.
+        $calls = preg_match_all('/(?:->|::)\s*visibleTo\b|[\'"]visibleTo[\'"]/', $code);
+        $others = preg_match_all('/\b(?:Conversation|Ticket|Attachment)::query\(\)\s*->\s*visibleTo\(/', $code);
+
+        if ($calls > $others) {
+            $callers[] = $path;
+        }
+    }
+
+    sort($callers);
+
+    expect($callers)->toBe([
+        'app/Domain/Messages/Models/Attachment.php',
+        'app/Domain/Tickets/Queries/LinkedMessages.php',
+    ]);
+});
+
+it('selects the widened scope from the ticket detail only through LinkedMessages (INV-1, Q60)', function () {
+    $callers = array_keys(array_filter(
+        appSources(),
+        fn (string $source, string $path): bool => str_contains($source, 'LinkedMessageAccess')
+            && ! str_starts_with($path, 'app/Domain/Messages/Contracts/'),
+        ARRAY_FILTER_USE_BOTH,
+    ));
+
+    sort($callers);
+
+    expect($callers)->toBe([
+        'app/Domain/Messages/Models/Message.php',
+        'app/Domain/Tickets/Queries/VisibleTicketMessages.php',
+        'app/Providers/AppServiceProvider.php',
+    ]);
+});

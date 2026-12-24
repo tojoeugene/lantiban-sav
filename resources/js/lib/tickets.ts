@@ -152,3 +152,14 @@ export const TICKET_COMMENT_COPY = {
     submit: 'Ajouter le commentaire',
     empty: 'Aucun commentaire.',
 } as const;
+
+/** Texte de Q60, affiché quand la conversation n'est pas lisible. */
+export const LINKED_ONLY_HINT =
+    'Vous voyez uniquement les messages liés à ce ticket, pas le reste de la conversation.';
+
+/** Le ticket a une conversation que l'utilisateur ne voit pas (Q60). */
+export function showsLinkedOnlyHint(
+    ticket: Pick<TicketDetail, 'hasConversation' | 'conversationId'>,
+): boolean {
+    return ticket.hasConversation && ticket.conversationId === null;
+}

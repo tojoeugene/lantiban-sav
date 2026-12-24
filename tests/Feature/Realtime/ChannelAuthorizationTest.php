@@ -34,6 +34,17 @@ it('authorises a conversation channel like the thread itself', function (string 
     'admin on N-none' => ['admin', 'N-none', 200],
 ]);
 
+it('refuses the conversation channel to an assignee without the permission to read conversations (E04-REQ-66)', function () {
+    $data = conversationPerimeter();
+    $intervenant = $data['users']['intervenant'];
+    $conversation = $data['conversations']['S-open'];
+    $conversation->forceFill(['assigned_user_id' => $intervenant->id])->save();
+    $this->actingAs($intervenant);
+
+    authorizeChannel("conversation.{$conversation->id}")->assertForbidden();
+    authorizeChannel("user.{$intervenant->id}")->assertOk();
+});
+
 it('refuses a missing conversation and a guest', function () {
     $data = conversationPerimeter();
 

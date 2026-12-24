@@ -2,13 +2,13 @@
 import { usePage } from '@inertiajs/vue3';
 import AttachmentCard from '@/components/conversations/AttachmentCard.vue';
 import { formatFull } from '@/lib/dates';
-import type { ThreadMessage } from '@/types';
+import type { LinkedMessage } from '@/types';
 import { MessageTypeLabels } from '@/types/enums.generated';
 
 // Messages liés d'un ticket (Q56 §8), du plus ancien au plus récent : auteur,
-// date, texte sinon le type, fichiers. Aucun message cité, aucune note.
+// date, message cité lisible, texte sinon le type, fichiers. Aucune note.
 defineProps<{
-    messages: ThreadMessage[];
+    messages: LinkedMessage[];
 }>();
 
 const page = usePage();
@@ -34,6 +34,16 @@ const page = usePage();
                     {{ formatFull(message.sentAt, page.props.app.displayTimezone) }}
                 </time>
             </span>
+            <div
+                v-if="message.replyTo"
+                class="rounded-sm border-l-2 border-primary bg-muted/60 px-2 py-1 text-xs text-foreground"
+                data-test="linked-message-quote"
+            >
+                <b>{{ message.replyTo.author }}</b>
+                <p class="truncate text-muted-foreground">
+                    {{ message.replyTo.excerpt }}
+                </p>
+            </div>
             <AttachmentCard
                 v-for="attachment in message.attachments"
                 :key="attachment.id"

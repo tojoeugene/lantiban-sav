@@ -148,7 +148,7 @@ class TicketController extends Controller
         return Inertia::render('tickets/Show', [
             'ticket' => $this->presenter->detail($found, $conversationId, $overdue),
             'linkedMessages' => fn (): array => array_values($linked->handle($user, $perimeter, $found)
-                ->map(fn ($message): array => $this->messages->present($message))
+                ->map(fn ($message): array => $this->messages->linked($message))
                 ->all()),
             'comments' => fn (): array => $this->comments->present($commentsQuery->handle($found)),
             'history' => fn (): array => $this->history->present($historyQuery->handle($found)),

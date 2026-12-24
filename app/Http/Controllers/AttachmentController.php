@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Fichiers reçus (F19, R19, Q47 §6) : seul chemin par lequel leurs octets
  * quittent le serveur (INV-4). Aucun middleware `can:` : l'accès est celui de
- * `Attachment::visibleTo` (permission de voir les conversations et périmètre,
- * R17). Tout refus est un 404, le même que pour une pièce jointe non stockée
- * ou un fichier absent du disque. L'intervenant n'a donc pas accès avant le Lot 4.
+ * `Attachment::visibleTo` (conversation lisible, ou message lié à un ticket
+ * visible, R17, Q60). Tout refus est un 404, le même que pour une pièce jointe
+ * non stockée ou un fichier absent du disque.
  *
  * Tout est servi en `application/octet-stream` et `nosniff`, sauf les images
  * de l'aperçu, servies en ligne avec leur type lu dans le contenu.

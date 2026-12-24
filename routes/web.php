@@ -154,8 +154,8 @@ Route::middleware('auth')->group(function () {
     });
 
     // Fichiers reçus (F19, Q47 §6) : aucun `can:` ici. L'accès est celui de
-    // `Attachment::visibleTo` (permission de voir les conversations et périmètre,
-    // R17) ; tout refus est un 404, l'intervenant compris jusqu'au Lot 4 (INV-1).
+    // `Attachment::visibleTo` (conversation lisible, ou message lié à un ticket
+    // visible, R17, Q60) ; tout refus est un 404 (INV-1).
     Route::get('/pieces-jointes/{attachment}', [AttachmentController::class, 'download'])
         ->where('attachment', '[0-9]{1,18}')
         ->name('attachments.download');
