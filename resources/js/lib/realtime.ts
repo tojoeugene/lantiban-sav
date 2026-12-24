@@ -26,8 +26,8 @@ export const CONVERSATION_EVENTS: readonly string[] = Object.values(
 /** Props de la liste (lignes et compteur de la navigation). */
 export const LIST_PROPS = ['conversations', 'navigation'] as const;
 
-/** Props du fil ouvert (messages, et l'en-tête qui change avec le statut). */
-export const THREAD_PROPS = ['thread', 'conversation'] as const;
+/** Props du fil ouvert (messages, en-tête qui change avec le statut, historique). */
+export const THREAD_PROPS = ['thread', 'conversation', 'conversationHistory'] as const;
 
 export type ReloadScheduler = {
     request: (props: readonly string[]) => void;

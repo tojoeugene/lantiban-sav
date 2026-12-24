@@ -13,6 +13,7 @@ enum ActivityAction: string
     case ConversationClosed = 'conversation.closed';
     case ConversationReopened = 'conversation.reopened';
     case ConversationPriorityChanged = 'conversation.priority_changed';
+    case ConversationAssigned = 'conversation.assigned';
     case CustomerCreated = 'customer.created';
     case CustomerUpdated = 'customer.updated';
     case CustomerIdentityLinked = 'customer.identity_linked';

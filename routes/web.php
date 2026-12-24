@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserActivationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
+use App\Http\Controllers\AssignConversationController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ConversationStateController;
@@ -77,6 +78,18 @@ Route::middleware('auth')->group(function () {
             Route::put('/conversations/{conversation}/priorite', [ConversationStateController::class, 'updatePriority'])
                 ->where('conversation', '[0-9]{1,18}')
                 ->name('conversations.priority.update');
+        });
+
+        // Affectation (F11, Q61) : la requête exige l'une des permissions de
+        // réaffectation (403), qu'aucun `can:` ne sait dire, puis périmètre
+        // (404), politique (403) et saisie (422). « M'affecter » a la sienne.
+        Route::put('/conversations/{conversation}/affectation', [AssignConversationController::class, 'update'])
+            ->where('conversation', '[0-9]{1,18}')
+            ->name('conversations.assignment.update');
+        Route::middleware('can:conversations.self_assign')->group(function () {
+            Route::post('/conversations/{conversation}/affectation/moi', [AssignConversationController::class, 'self'])
+                ->where('conversation', '[0-9]{1,18}')
+                ->name('conversations.assignment.self');
         });
 
         // Tickets depuis la conversation (F09, R31, Q56) : permission

@@ -1,28 +1,33 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import LinkCustomerDialog from '@/components/customers/LinkCustomerDialog.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { contextCustomerState } from '@/lib/customers';
+import { formatFull, formatRelative } from '@/lib/dates';
 import { show as showCustomer } from '@/routes/customers';
 import { show as showParticipant } from '@/routes/participants';
 import { show as showTicket } from '@/routes/tickets';
 import type {
     ConversationDetail,
+    ConversationHistoryEntry,
     ConversationTicketList,
     CustomerOption,
 } from '@/types';
 
 // Panneau de contexte : l'interlocuteur d'une conversation privée et ses
 // fiches clients, le bot, le sujet et les membres présents d'un groupe
-// (Q44 §4, Q54 §6), puis les tickets visibles de la conversation (Q56 §7).
+// (Q44 §4, Q54 §6), puis les tickets visibles de la conversation (Q56 §7) et
+// son « Historique » (Q61 §8).
 const props = defineProps<{
     conversation: ConversationDetail;
     customerOptions?: CustomerOption[];
     conversationTickets?: ConversationTicketList;
+    conversationHistory?: ConversationHistoryEntry[];
 }>();
 
+const page = usePage();
 const linkOpen = ref(false);
 
 // Lier demande un participant enregistré : sans lui, la fiche n'existe pas.
@@ -191,6 +196,36 @@ const customerState = computed(() =>
         </ul>
         <p v-else class="text-muted-foreground" data-test="panel-no-ticket">
             Aucun ticket.
+        </p>
+
+        <h3
+            class="mt-5 mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
+        >
+            Historique
+        </h3>
+        <ol
+            v-if="conversationHistory && conversationHistory.length > 0"
+            class="flex flex-col gap-2"
+            data-test="panel-history"
+        >
+            <li
+                v-for="entry in conversationHistory"
+                :key="entry.id"
+                data-test="panel-history-entry"
+            >
+                <b v-if="entry.author">{{ entry.author }}</b>
+                {{ entry.sentence }}
+                <time
+                    :datetime="entry.at"
+                    :title="formatFull(entry.at, page.props.app.displayTimezone)"
+                    class="block text-xs text-muted-foreground"
+                >
+                    {{ formatRelative(entry.at, page.props.app.displayTimezone) }}
+                </time>
+            </li>
+        </ol>
+        <p v-else class="text-muted-foreground" data-test="panel-no-history">
+            Aucune action enregistrée.
         </p>
     </aside>
 </template>

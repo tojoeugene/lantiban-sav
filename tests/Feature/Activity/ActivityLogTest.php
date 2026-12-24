@@ -72,7 +72,7 @@ it('exposes no route to read or change the history', function () {
     }
 });
 
-it('knows exactly the history actions of the replies, notes, status, priority, customers and tickets', function () {
+it('knows exactly the history actions of the replies, notes, status, priority, assignments, customers and tickets', function () {
     expect(array_map(fn (ActivityAction $action): string => $action->value, ActivityAction::cases()))
         ->toBe([
             'message.sent',
@@ -81,6 +81,7 @@ it('knows exactly the history actions of the replies, notes, status, priority, c
             'conversation.closed',
             'conversation.reopened',
             'conversation.priority_changed',
+            'conversation.assigned',
             'customer.created',
             'customer.updated',
             'customer.identity_linked',

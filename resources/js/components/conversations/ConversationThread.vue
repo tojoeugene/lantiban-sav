@@ -4,6 +4,7 @@ import { CircleAlert, ListChecks, PanelRight } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import ConversationActions from '@/components/conversations/ConversationActions.vue';
+import ConversationAssignment from '@/components/conversations/ConversationAssignment.vue';
 import MessageBubble from '@/components/conversations/MessageBubble.vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import ReplyComposer from '@/components/conversations/ReplyComposer.vue';
@@ -53,6 +54,7 @@ const props = defineProps<{
     contextOpen: boolean;
     conversationTickets?: ConversationTicketList;
     teamOptions?: TicketTeamOption[];
+    assignmentTeams?: TicketTeamOption[];
     customerOptions?: CustomerOption[];
 }>();
 
@@ -66,6 +68,7 @@ const loadingPrevious = ref(false);
 const composer = ref<InstanceType<typeof ReplyComposer> | null>(null);
 const quoted = ref<ThreadMessage | null>(null);
 const retryingId = ref<number | null>(null);
+const heading = ref<HTMLElement | null>(null);
 
 const days = computed(() =>
     groupByDay(props.thread.messages, page.props.app.displayTimezone),
@@ -342,6 +345,8 @@ function initials(title: string): string {
                 </Avatar>
                 <div class="min-w-0 flex-1">
                     <h2
+                        ref="heading"
+                        tabindex="-1"
                         class="truncate text-[15px] leading-tight font-semibold"
                         data-test="thread-title"
                     >
@@ -413,11 +418,19 @@ function initials(title: string): string {
                 <span v-else class="font-medium text-warning">
                     · Non affectée
                 </span>
-                <ConversationActions
-                    v-if="conversation.can.update"
-                    :key="conversation.id"
-                    :conversation="conversation"
-                />
+                <div class="ml-auto flex flex-wrap items-center gap-2">
+                    <ConversationAssignment
+                        :key="conversation.id"
+                        :conversation="conversation"
+                        :teams="assignmentTeams ?? []"
+                        @taken="heading?.focus()"
+                    />
+                    <ConversationActions
+                        v-if="conversation.can.update"
+                        :key="conversation.id"
+                        :conversation="conversation"
+                    />
+                </div>
             </div>
         </header>
 

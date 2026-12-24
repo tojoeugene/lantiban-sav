@@ -151,7 +151,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Statut ou priorité déjà en place : rien ne change, aucune ligne d'historique ; valeur inconnue refusée (Q46).
 - Compteur de non lus : augmente à la réception, revient à zéro à l'ouverture ou à la réponse.
 - Consultation par un utilisateur non autorisé.
-- Affectation, transfert et « M'affecter » pour chaque rôle ; superviseur vers une équipe étrangère, agent sans droit de répondre et élément déjà pris refusés ; affectation identique sans écriture ; une seule ligne ouverte après deux réaffectations simultanées ; statut, non-lus et tickets liés inchangés (Q61).
+- Affectation, transfert et « M'affecter » pour chaque rôle ; superviseur vers une équipe étrangère, agent sans droit de répondre et élément déjà pris refusés ; affectation identique sans écriture ; une seule ligne ouverte après deux réaffectations simultanées ; statut, non-lus et tickets liés inchangés (Q61). Élément transféré ou pris entre l'ouverture du dialogue et l'enregistrement : droits revérifiés et `from` exact ; responsable désactivé gardé par une demande identique ; phrases d'historique (Q70).
 - Tag conservé après rechargement, jamais envoyé à Telegram ; nom en double refusé sans tenir compte de la casse ; suppression sans perte d'élément ; historique des fiches (Q66).
 - Réponse prédéfinie insérée au curseur sans effacer la saisie ni créer de message ; gestion refusée à l'agent (Q67).
 

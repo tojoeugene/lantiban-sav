@@ -16,6 +16,7 @@ import type {
     ConversationDetail,
     ConversationFilterOptions,
     ConversationFilters,
+    ConversationHistoryEntry,
     ConversationPagination,
     ConversationRow,
     ConversationThreadData,
@@ -40,6 +41,8 @@ const props = defineProps<{
     customerOptions?: CustomerOption[];
     conversationTickets?: ConversationTicketList;
     teamOptions?: TicketTeamOption[];
+    assignmentTeams?: TicketTeamOption[];
+    conversationHistory?: ConversationHistoryEntry[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -297,6 +300,7 @@ watch(
                 :context-open="contextOpen"
                 :conversation-tickets="conversationTickets"
                 :team-options="teamOptions"
+                :assignment-teams="assignmentTeams"
                 :customer-options="customerOptions"
                 @toggle-context="toggleContext"
             />
@@ -305,6 +309,7 @@ watch(
                 :conversation="conversation"
                 :conversation-tickets="conversationTickets"
                 :customer-options="customerOptions"
+                :conversation-history="conversationHistory"
             />
         </template>
         <div
