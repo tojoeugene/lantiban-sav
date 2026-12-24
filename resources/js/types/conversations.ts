@@ -86,7 +86,18 @@ export type ConversationDetail = {
         linkCustomer: boolean;
         createTicket: boolean;
         attachMessages: boolean;
+        assign: boolean;
+        selfAssign: boolean;
     };
+};
+
+// Ligne de « Historique » du panneau de contexte : phrase construite par le serveur (Q70 §7).
+export type ConversationHistoryEntry = {
+    id: number;
+    author: string | null;
+    sentence: string;
+    // Instant ISO 8601 UTC.
+    at: string;
 };
 
 export type MessageAttachment = {

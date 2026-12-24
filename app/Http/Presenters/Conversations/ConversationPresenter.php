@@ -89,6 +89,9 @@ class ConversationPresenter
             // Créer un ticket ou y ajouter des messages (F09, R17) : permission et périmètre de la conversation.
             'createTicket' => $user->can('createTicket', $conversation),
             'attachMessages' => $user->can('attachMessages', $conversation),
+            // Affecter et « M'affecter » (F11, Q61) : indépendants de `update`.
+            'assign' => $user->can('assign', $conversation),
+            'selfAssign' => $conversation->assigned_user_id === null && $user->can('selfAssign', $conversation),
         ];
 
         return [

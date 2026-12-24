@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Assignments\Queries\AssignableConversationTeams;
 use App\Domain\Conversations\Actions\MarkConversationRead;
 use App\Domain\Conversations\Models\Conversation;
+use App\Domain\Conversations\Queries\ConversationHistory;
 use App\Domain\Conversations\Queries\ListConversations;
 use App\Domain\Customers\Queries\SearchCustomers;
 use App\Domain\Identity\Enums\Permission;
@@ -16,6 +18,7 @@ use App\Domain\Realtime\Channels;
 use App\Domain\Tickets\Queries\ConversationTickets;
 use App\Domain\Tickets\Queries\MessageTickets;
 use App\Domain\Tickets\Queries\TicketTeamOptions;
+use App\Http\Presenters\Conversations\ConversationHistoryPresenter;
 use App\Http\Presenters\Conversations\ConversationPresenter;
 use App\Http\Presenters\Conversations\MessagePresenter;
 use App\Http\Presenters\Tickets\TicketPresenter;
@@ -63,6 +66,9 @@ class ConversationController extends Controller
         MessageTickets $messageTickets,
         ConversationTickets $conversationTickets,
         TicketTeamOptions $teamOptions,
+        AssignableConversationTeams $assignableTeams,
+        ConversationHistory $history,
+        ConversationHistoryPresenter $historyPresenter,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -121,6 +127,12 @@ class ConversationController extends Controller
             'teamOptions' => fn (): array => $user->can('createTicket', $current)
                 ? $this->tickets->teamOptions($teamOptions->handle(), $perimeter->teamIds())
                 : [],
+            // Équipes et agents du dialogue « Affecter » (Q61) : vides sans le droit d'affecter.
+            'assignmentTeams' => fn (): array => $user->can('assign', $current)
+                ? $this->tickets->teamOptions($assignableTeams->handle($user), $perimeter->teamIds())
+                : [],
+            // « Historique » du panneau de contexte (F18, Q61 §8) : phrases construites par le serveur.
+            'conversationHistory' => fn (): array => $historyPresenter->present($history->handle($current)),
             // Fiches proposées par « Lier à un client » (Q54 §3) et par le champ Client du ticket (Q55 §2) : lues à la demande.
             'customerOptions' => Inertia::optional(fn (): array => $user->hasPermission(Permission::CustomersManage) || $user->hasPermission(Permission::TicketsCreate)
                 ? $search->handle($request->query('recherche_client'))

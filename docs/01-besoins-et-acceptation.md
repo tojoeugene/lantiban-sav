@@ -140,7 +140,7 @@ Les utilisateurs autorisés peuvent affecter une conversation ou un ticket à un
 
 **Critère d'acceptation :** après affectation, l'équipe et l'agent responsables sont affichés. L'historique conserve l'ancien responsable, le nouveau responsable, l'auteur du changement et la date.
 
-Confier un élément à un collègue ou changer son équipe demande le droit de réaffecter, limité aux équipes du superviseur ; l'agent et l'intervenant peuvent seulement s'affecter un élément sans responsable de leur équipe. L'agent d'une conversation doit pouvoir y répondre. Une affectation ne change rien d'autre, et une affectation identique n'écrit rien (Q61).
+Confier un élément à un collègue ou changer son équipe demande le droit de réaffecter, limité aux équipes du superviseur ; l'agent et l'intervenant peuvent seulement s'affecter un élément sans responsable de leur équipe. L'agent d'une conversation doit pouvoir y répondre. Une affectation ne change rien d'autre, et une affectation identique n'écrit rien (Q61). Les droits, l'équipe et l'agent sont revérifiés au moment de l'écriture, sur l'état réel de l'élément (Q70).
 
 ### F12 — Fiche client et participants Telegram
 L'application distingue la fiche client de l'identité Telegram d'une personne. Elle conserve les identifiants Telegram numériques, le nom et le nom d'utilisateur disponibles. Une fiche client peut être associée à une ou plusieurs identités Telegram.
@@ -195,7 +195,7 @@ Chaque chiffre du tableau de bord ouvre une liste qui compte les mêmes élémen
 **Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes. Un agent n'accède pas à l'écran Charge de l'équipe.
 
 ### F18 — Historique des actions
-L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57). Le panneau de contexte d'une conversation affiche ses 50 dernières actions (Q61), les fiches client et participant les leurs, tags compris (Q66).
+L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57). Le panneau de contexte d'une conversation affiche ses 50 dernières actions (Q61), avec l'ancien et le nouveau responsables d'une réaffectation (Q70), les fiches client et participant les leurs, tags compris (Q66).
 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 

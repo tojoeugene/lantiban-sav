@@ -17,9 +17,9 @@ use App\Jobs\Telegram\FetchTelegramAttachment;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Schema;
 
 const PM_SECRET = 'private-message-secret-0123456789';
 
@@ -144,8 +144,8 @@ it('creates the conversation in the default team, open, normal, unassigned', fun
         ->and($conversation->status)->toBe(ConversationStatus::Open)
         ->and($conversation->priority)->toBe(ConversationPriority::Normal)
         ->and($conversation->telegram_message_thread_id)->toBeNull()
-        // La table des affectations et le service Assignments n'existent pas encore (INV-7).
-        ->and(Schema::hasTable('conversation_assignments'))->toBeFalse();
+        // La réception ne passe pas par le service d'affectation : aucune ligne d'affectation (R26, INV-7).
+        ->and(DB::table('conversation_assignments')->count())->toBe(0);
 });
 
 it('reopens a closed conversation on a new incoming message', function () {

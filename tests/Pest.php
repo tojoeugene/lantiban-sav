@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Assignments\Models\ConversationAssignment;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
@@ -25,6 +26,7 @@ use Database\Factories\MessageFactory;
 use Database\Factories\TelegramChatFactory;
 use Database\Factories\TelegramParticipantFactory;
 use Database\Factories\TicketFactory;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -941,4 +943,82 @@ function linkTicketMessages(Ticket $ticket, array $messages): void
         fn (Message $message): array => ['ticket_id' => $ticket->id, 'message_id' => $message->id],
         $messages,
     ));
+}
+
+/**
+ * Jeu de données « affectation » de la story 5.1 : `conversationPerimeter()`
+ * avec Lova (agent, Logistique), Fanja (agent, Support), Ancien Agent (agent
+ * désactivé, Support) et Lina (superviseur, Support et Logistique). `C` est
+ * dans Support, affectée à Hery R. avec sa ligne ouverte ; `F` est `S-open`
+ * (Support, libre) ; `N` est `N-none` (sans équipe).
+ *
+ * @return array{
+ *     users: array<string, User>,
+ *     teams: array<string, Team>,
+ *     conversations: array<string, Conversation>
+ * }
+ */
+function assignmentPerimeter(): array
+{
+    $data = conversationPerimeter();
+    $support = $data['teams']['Support'];
+    $logistique = $data['teams']['Logistique'];
+
+    $data['users'] += [
+        'lova' => User::factory()->withRole(RoleName::Agent)->create(['name' => 'Lova']),
+        'fanja' => User::factory()->withRole(RoleName::Agent)->create(['name' => 'Fanja']),
+        'ancien' => User::factory()->withRole(RoleName::Agent)->inactive()->create(['name' => 'Ancien Agent']),
+        'lina' => User::factory()->withRole(RoleName::Supervisor)->create(['name' => 'Lina']),
+    ];
+
+    $logistique->members()->attach([$data['users']['lova']->id, $data['users']['lina']->id]);
+    $support->members()->attach([$data['users']['fanja']->id, $data['users']['ancien']->id, $data['users']['lina']->id]);
+
+    $chat = TelegramChatFactory::new()->private()->create([
+        'telegram_bot_id' => $data['conversations']['S-open']->chat->telegram_bot_id,
+    ]);
+    $assigned = ConversationFactory::new()->forChat($chat)->inTeam($support)->assignedTo($data['users']['agent'])->create();
+    ConversationAssignment::query()->create([
+        'conversation_id' => $assigned->id,
+        'team_id' => $support->id,
+        'user_id' => $data['users']['agent']->id,
+        'assigned_by' => $data['users']['supervisor']->id,
+        'assigned_at' => now()->subHour(),
+    ]);
+
+    $data['conversations'] += [
+        'C' => $assigned,
+        'F' => $data['conversations']['S-open'],
+        'N' => $data['conversations']['N-none'],
+    ];
+
+    return $data;
+}
+
+/**
+ * Demande « Affecter » pour une conversation, comme le dialogue.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function putAssignment(Conversation $conversation, array $data): TestResponse
+{
+    return test()->put(route('conversations.assignment.update', $conversation), $data);
+}
+
+/**
+ * Demande « M'affecter » pour une conversation.
+ */
+function takeConversation(Conversation $conversation): TestResponse
+{
+    return test()->post(route('conversations.assignment.self', $conversation));
+}
+
+/**
+ * Lignes d'affectation d'une conversation, dans l'ordre d'écriture.
+ *
+ * @return EloquentCollection<int, ConversationAssignment>
+ */
+function assignmentLines(Conversation $conversation): EloquentCollection
+{
+    return ConversationAssignment::query()->where('conversation_id', $conversation->id)->orderBy('id')->get();
 }

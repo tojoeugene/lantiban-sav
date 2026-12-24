@@ -320,11 +320,11 @@ it('makes the observer read-only and lets the agent and the administrator act', 
     $admin = detailProps($conversation)['conversation'];
 
     expect($observer['readOnly'])->toBeTrue()
-        ->and($observer['can'])->toBe(['reply' => false, 'addNote' => false, 'update' => false, 'linkCustomer' => false, 'createTicket' => false, 'attachMessages' => false])
+        ->and($observer['can'])->toBe(['reply' => false, 'addNote' => false, 'update' => false, 'linkCustomer' => false, 'createTicket' => false, 'attachMessages' => false, 'assign' => false, 'selfAssign' => false])
         ->and($agent['readOnly'])->toBeFalse()
-        ->and($agent['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true, 'createTicket' => true, 'attachMessages' => true])
+        ->and($agent['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true, 'createTicket' => true, 'attachMessages' => true, 'assign' => false, 'selfAssign' => true])
         ->and($admin['readOnly'])->toBeFalse()
-        ->and($admin['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true, 'createTicket' => true, 'attachMessages' => true]);
+        ->and($admin['can'])->toBe(['reply' => true, 'addNote' => true, 'update' => true, 'linkCustomer' => true, 'createTicket' => true, 'attachMessages' => true, 'assign' => true, 'selfAssign' => false]);
 });
 
 it('returns both the list and the detail on the same page component', function () {

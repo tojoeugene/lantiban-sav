@@ -49,7 +49,7 @@ describe('createReloadScheduler', () => {
 
         expect(reload).toHaveBeenCalledTimes(1);
         expect(reload.mock.calls[0]?.[0].sort()).toEqual(
-            ['conversation', 'conversations', 'navigation', 'thread'],
+            ['conversation', 'conversationHistory', 'conversations', 'navigation', 'thread'],
         );
     });
 

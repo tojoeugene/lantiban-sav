@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
+use App\Http\Presenters\Concerns\NamesAssignments;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,6 +18,8 @@ use Illuminate\Support\Collection;
  */
 class TicketHistoryPresenter
 {
+    use NamesAssignments;
+
     private const FIELD_LABELS = [
         'title' => 'le titre',
         'description' => 'la description',
@@ -31,8 +34,8 @@ class TicketHistoryPresenter
      */
     public function present(Collection $logs): array
     {
-        $teams = $this->names(Team::class, $logs, 'team_id');
-        $users = $this->names(User::class, $logs, 'user_id');
+        $teams = $this->assignmentNames(Team::class, $logs, ActivityAction::TicketAssigned, 'team_id');
+        $users = $this->assignmentNames(User::class, $logs, ActivityAction::TicketAssigned, 'user_id');
         $entries = [];
 
         foreach ($logs as $log) {
@@ -79,9 +82,7 @@ class TicketHistoryPresenter
      */
     private function assigned(array $details, array $teams, array $users): string
     {
-        $team = $teams[(int) ($details['team_id'] ?? 0)] ?? null;
-        $agent = $users[(int) ($details['user_id'] ?? 0)] ?? null;
-        $target = implode(' · ', array_filter([$team, $agent], fn (?string $name): bool => $name !== null));
+        $target = $this->assignmentTarget($details, $teams, $users);
 
         return $target === '' ? 'a affecté le ticket' : "a affecté le ticket à {$target}";
     }
@@ -140,30 +141,5 @@ class TicketHistoryPresenter
         $last = array_pop($labels);
 
         return 'a modifié '.($labels === [] ? $last : implode(', ', $labels).' et '.$last);
-    }
-
-    /**
-     * Noms actuels des équipes ou des agents cités par `ticket.assigned`.
-     *
-     * @param  class-string<Team|User>  $model
-     * @param  Collection<int, ActivityLog>  $logs
-     * @return array<int, string>
-     */
-    private function names(string $model, Collection $logs, string $key): array
-    {
-        $ids = $logs
-            ->filter(fn (ActivityLog $log): bool => $log->action === ActivityAction::TicketAssigned->value)
-            ->map(fn (ActivityLog $log): mixed => ($log->details ?? [])[$key] ?? null)
-            ->filter(fn (mixed $id): bool => is_int($id))
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($ids === []) {
-            return [];
-        }
-
-        /** @var array<int, string> */
-        return $model::query()->whereKey($ids)->pluck('name', 'id')->all();
     }
 }
