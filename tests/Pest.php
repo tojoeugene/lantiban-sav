@@ -1192,3 +1192,61 @@ function reloadBell(string $url, string $component): TestResponse
         'X-Inertia-Partial-Data' => 'notificationBell,navigation',
     ]);
 }
+
+/**
+ * Entrée `mentions` comme le navigateur l'envoie (story 5.5) : la place de
+ * `@{nom}` dans le texte enregistré, en unités UTF-16.
+ *
+ * @return array{user_id: int, offset: int, length: int}
+ */
+function mentionEntry(User $user, string $text, ?string $name = null): array
+{
+    $units = fn (string $value): int => intdiv(strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')), 2);
+    $token = '@'.($name ?? $user->name);
+    $before = explode($token, $text, 2);
+
+    expect($before)->toHaveCount(2, "{$token} absent du texte");
+
+    return ['user_id' => $user->id, 'offset' => $units($before[0]), 'length' => $units($token)];
+}
+
+/**
+ * Mentions en base, dans l'ordre d'écriture : compte, position, longueur.
+ *
+ * @return list<array{0: int, 1: int, 2: int}>
+ */
+function storedMentions(): array
+{
+    return array_values(DB::table('message_mentions')->orderBy('id')->get()
+        ->map(fn (object $row): array => [(int) $row->mentioned_user_id, (int) $row->offset, (int) $row->length])
+        ->all());
+}
+
+/**
+ * Prop `mentionables` d'une conversation ou d'un ticket, demandée comme à
+ * l'ouverture du menu « @ ».
+ *
+ * @return list<array{id: int, name: string, detail: string|null}>
+ */
+function mentionablesProp(Conversation|Ticket $element): array
+{
+    [$url, $component] = $element instanceof Ticket
+        ? [route('tickets.show', $element), 'tickets/Show']
+        : [route('conversations.show', $element), 'conversations/Index'];
+
+    return test()->get($url, [
+        ...inertiaHeaders(),
+        'X-Inertia-Partial-Component' => $component,
+        'X-Inertia-Partial-Data' => 'mentionables',
+    ])->assertOk()->json('props.mentionables');
+}
+
+/**
+ * Noms proposés par le menu « @ », dans l'ordre.
+ *
+ * @return list<string>
+ */
+function mentionableNames(Conversation|Ticket $element): array
+{
+    return array_column(mentionablesProp($element), 'name');
+}

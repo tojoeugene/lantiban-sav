@@ -7,6 +7,7 @@ use App\Domain\Customers\Queries\SearchCustomers;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Mentions\Queries\MentionableColleagues;
 use App\Domain\Tickets\Actions\ChangeTicketStatus;
 use App\Domain\Tickets\Actions\CreateTicket;
 use App\Domain\Tickets\Actions\UpdateTicket;
@@ -117,6 +118,7 @@ class TicketController extends Controller
         TicketComments $commentsQuery,
         SearchCustomers $search,
         AssignableTeams $assignable,
+        MentionableColleagues $mentionable,
         string $ticket,
     ): Response {
         $user = $this->user($request);
@@ -160,6 +162,10 @@ class TicketController extends Controller
             'assignmentTeams' => fn (): array => $can['assign']
                 ? $this->presenter->teamOptions($assignable->handle($user), $perimeter->teamIds())
                 : [],
+            // Collègues proposés après « @ » dans un commentaire (Q64, Q74) : lus à la demande.
+            'mentionables' => Inertia::optional(fn (): array => $can['comment']
+                ? $mentionable->list($user, $found)
+                : []),
             // Fiches proposées par le champ Client du dialogue « Modifier » (Q57 §1) : lues à la demande.
             'customerOptions' => Inertia::optional(fn (): array => $can['update']
                 ? $search->handle($request->query('recherche_client'))

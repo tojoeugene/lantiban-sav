@@ -39,6 +39,7 @@ class ConversationThread
                 'replyTo.sender',
                 'replyTo.senderUser:id,name',
                 'attachments',
+                'mentions',
             ])
             ->limit($limit + 1)
             ->get();

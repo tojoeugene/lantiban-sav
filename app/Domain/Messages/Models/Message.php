@@ -5,6 +5,7 @@ namespace App\Domain\Messages\Models;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Mentions\Models\Mention;
 use App\Domain\Messages\Contracts\LinkedMessageAccess;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
@@ -53,6 +54,7 @@ use Illuminate\Support\Str;
  * @property-read User|null $senderUser
  * @property-read Message|null $replyTo
  * @property-read Collection<int, Attachment> $attachments
+ * @property-read Collection<int, Mention> $mentions
  */
 #[UseFactory(MessageFactory::class)]
 class Message extends Model
@@ -122,6 +124,16 @@ class Message extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    /**
+     * Mentions enregistrées, par position dans le texte (R18).
+     *
+     * @return HasMany<Mention, $this>
+     */
+    public function mentions(): HasMany
+    {
+        return $this->hasMany(Mention::class)->orderBy('offset');
     }
 
     /**

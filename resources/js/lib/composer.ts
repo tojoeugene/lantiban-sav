@@ -2,6 +2,8 @@
 // Telegram et la note interne qui n'en sort jamais. Les textes de l'interface
 // vivent ici, une seule fois, pour le composeur, le fil et les tests.
 
+import { nextTab } from '@/lib/tabs';
+
 export type ComposerMode = 'reply' | 'note';
 
 export type ComposerCopy = {
@@ -58,29 +60,11 @@ export function composerCopy(mode: ComposerMode, title: string): ComposerCopy {
     };
 }
 
-// Navigation clavier d'une liste d'onglets (WAI-ARIA) : flèches gauche et
-// droite en boucle, Début et Fin. Une autre touche ne déplace rien (null).
+// Navigation clavier des onglets du composeur : la règle générale des onglets.
 export function nextComposerMode(
     modes: ComposerMode[],
     current: ComposerMode,
     key: string,
 ): ComposerMode | null {
-    const index = modes.indexOf(current);
-
-    if (index === -1 || modes.length === 0) {
-        return null;
-    }
-
-    switch (key) {
-        case 'ArrowRight':
-            return modes[(index + 1) % modes.length];
-        case 'ArrowLeft':
-            return modes[(index - 1 + modes.length) % modes.length];
-        case 'Home':
-            return modes[0];
-        case 'End':
-            return modes[modes.length - 1];
-        default:
-            return null;
-    }
+    return nextTab(modes, current, key);
 }

@@ -11,6 +11,7 @@ import ConversationThread from '@/components/conversations/ConversationThread.vu
 import { Button } from '@/components/ui/button';
 import { useConversationRealtime } from '@/composables/useRealtime';
 import { useShortcuts } from '@/composables/useShortcuts';
+import type { Mentionable } from '@/lib/mentions';
 import { index, show } from '@/routes/conversations';
 import type {
     AttachmentRules,
@@ -44,6 +45,8 @@ const props = defineProps<{
     teamOptions?: TicketTeamOption[];
     assignmentTeams?: TicketTeamOption[];
     conversationHistory?: ConversationHistoryEntry[];
+    // Collègues du menu « @ » d'une note, lus à la demande (Q74).
+    mentionables?: Mentionable[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -273,6 +276,7 @@ watch(
                 :team-options="teamOptions"
                 :assignment-teams="assignmentTeams"
                 :customer-options="customerOptions"
+                :mentionables="mentionables"
                 @toggle-context="toggleContext"
             />
             <ContextPanel

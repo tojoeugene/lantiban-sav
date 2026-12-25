@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
 import { failedReplyCount, failureBannerText, showFailureBanner } from '@/lib/sendStatus';
 import type { ComposerMode } from '@/lib/composer';
+import type { Mentionable } from '@/lib/mentions';
 import {
     inThreadOrder,
     isSelectable,
@@ -56,6 +57,7 @@ const props = defineProps<{
     teamOptions?: TicketTeamOption[];
     assignmentTeams?: TicketTeamOption[];
     customerOptions?: CustomerOption[];
+    mentionables?: Mentionable[];
 }>();
 
 const emit = defineEmits<{
@@ -540,6 +542,7 @@ function initials(title: string): string {
             :conversation="conversation"
             :can="conversation.can"
             :attachment-rules="attachmentRules"
+            :mentionables="mentionables"
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"

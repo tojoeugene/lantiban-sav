@@ -129,6 +129,8 @@ export type ThreadMessage = {
     // Fiches liées à l'auteur d'un message entrant, pour proposer le client (Q56 §4).
     senderCustomers: NamedRef[];
     attachments: MessageAttachment[];
+    // Noms à distinguer dans une note, en unités UTF-16 (R18, Q74).
+    mentions: { offset: number; length: number }[];
 };
 
 // Limites du fichier joint à une réponse, envoyées avec le fil (Q48 §2, §3).

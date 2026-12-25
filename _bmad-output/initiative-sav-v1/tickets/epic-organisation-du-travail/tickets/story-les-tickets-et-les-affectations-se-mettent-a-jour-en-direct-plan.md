@@ -3,7 +3,7 @@ title: "Les tickets et les affectations se mettent à jour en direct chez ceux q
 type: feature
 ticket: '4'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto

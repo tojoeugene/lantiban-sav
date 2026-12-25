@@ -138,7 +138,7 @@ Les mentions internes identifient un compte de l'application. Les mentions Teleg
 
 Pour une mention Telegram, utiliser les entités et les positions de texte conformes au format Telegram. Ne pas construire les offsets à partir d'une simple estimation visuelle.
 
-Mention interne : seuls les comptes actifs qui voient l'élément sont acceptés ; une mention ne donne aucun accès ; 20 au plus par texte (Q64). Mention Telegram : dans un groupe seulement, un membre présent et non bot ; `@nom_utilisateur` fourni par Telegram, sinon une entité `text_mention` portant son identifiant ; positions en unités UTF-16 calculées par le serveur sur le texte envoyé (Q65).
+Mention interne : seuls les comptes actifs qui voient l'élément sont acceptés ; une mention ne donne aucun accès ; 20 au plus par texte (Q64). Le serveur refuse d'abord un compte non mentionnable, puis garde comme texte simple une mention dont le texte ne correspond plus à `@{nom actuel}` ou touche une lettre ou un chiffre (Q74). Mention Telegram : dans un groupe seulement, un membre présent et non bot ; `@nom_utilisateur` fourni par Telegram, sinon une entité `text_mention` portant son identifiant ; positions en unités UTF-16 calculées par le serveur sur le texte envoyé (Q65).
 
 ## R19 — Pièces jointes privées
 Les fichiers ne sont pas exposés par une URL publique permanente. Le téléchargement doit passer par une vérification des droits de l'utilisateur.

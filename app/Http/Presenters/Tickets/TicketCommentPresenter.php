@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters\Tickets;
 
+use App\Domain\Mentions\Models\Mention;
 use App\Domain\Tickets\Models\TicketComment;
 use Illuminate\Support\Collection;
 
@@ -13,7 +14,7 @@ class TicketCommentPresenter
 {
     /**
      * @param  Collection<int, TicketComment>  $comments
-     * @return list<array{id: int, author: string, body: string, at: string}>
+     * @return list<array{id: int, author: string, body: string, mentions: list<array{offset: int, length: int}>, at: string}>
      */
     public function present(Collection $comments): array
     {
@@ -21,6 +22,10 @@ class TicketCommentPresenter
             'id' => $comment->id,
             'author' => $comment->author->name,
             'body' => $comment->body,
+            // Place des noms à distinguer, sans le compte mentionné (R18, Q74).
+            'mentions' => array_values($comment->mentions
+                ->map(fn (Mention $mention): array => ['offset' => $mention->offset, 'length' => $mention->length])
+                ->all()),
             'at' => $comment->created_at->toIso8601ZuluString(),
         ])->all());
     }

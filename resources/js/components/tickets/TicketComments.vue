@@ -3,27 +3,47 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import { Lock } from '@lucide/vue';
 import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
+import MentionedText from '@/components/mentions/MentionedText.vue';
+import MentionTextarea from '@/components/mentions/MentionTextarea.vue';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { formatFull, formatRelative } from '@/lib/dates';
+import {
+    describedByErrors,
+    mentionsToSend,
+    trimLikeServer,
+} from '@/lib/mentions';
+import type { DraftMention, Mentionable } from '@/lib/mentions';
 import { TICKET_COMMENT_COPY as copy } from '@/lib/tickets';
 import { store } from '@/routes/tickets/comments';
 import type { TicketComment } from '@/types';
 
 // « Commentaires internes » du ticket (F09, R32, Q58) : vus de l'équipe,
 // jamais envoyés sur Telegram. Le texte est affiché tel quel (interpolation,
-// retours à la ligne gardés) ; ni modification ni suppression en V1.
+// retours à la ligne gardés), les mentions « @ » en gras ; ni modification ni
+// suppression en V1.
 const props = defineProps<{
     ticketId: number;
     comments: TicketComment[];
     canComment: boolean;
+    // Collègues du menu « @ » ; absents tant qu'il n'a pas été ouvert.
+    mentionables?: Mentionable[];
 }>();
 
 const page = usePage();
-const form = useForm<{ body: string }>({ body: '' });
+const form = useForm<{ body: string; mentions: DraftMention[] }>({
+    body: '',
+    mentions: [],
+});
 // Le serveur refuse un fichier sous la clé `file` ; le composeur n'en envoie jamais.
 const fileError = computed(
     () => (form.errors as Record<string, string | undefined>).file,
+);
+const describedBy = computed(() =>
+    describedByErrors([
+        ['comment-body-error', form.errors.body],
+        ['comment-mentions-error', form.errors.mentions],
+        ['comment-file-error', fileError.value],
+    ]),
 );
 
 function submit(): void {
@@ -31,7 +51,10 @@ function submit(): void {
         return;
     }
 
-    form.post(store(props.ticketId).url, {
+    form.transform((data) => ({
+        body: trimLikeServer(data.body),
+        mentions: mentionsToSend(data.body, data.mentions),
+    })).post(store(props.ticketId).url, {
         preserveScroll: true,
         onSuccess: () => form.reset(),
     });
@@ -68,7 +91,12 @@ function submit(): void {
                         {{ formatRelative(comment.at, page.props.app.displayTimezone) }}
                     </time>
                 </p>
-                <p class="whitespace-pre-wrap">{{ comment.body }}</p>
+                <p class="whitespace-pre-wrap">
+                    <MentionedText
+                        :text="comment.body"
+                        :mentions="comment.mentions"
+                    />
+                </p>
             </li>
         </ol>
         <p
@@ -84,19 +112,26 @@ function submit(): void {
             class="flex flex-col gap-2 border-t px-4 py-3"
             @submit.prevent="submit"
         >
-            <Textarea
+            <MentionTextarea
                 v-model="form.body"
+                v-model:mentions="form.mentions"
+                :mentionables="mentionables"
                 rows="3"
                 class="border-note-border bg-note text-note-foreground placeholder:text-note-foreground/70"
                 :aria-label="copy.label"
                 :placeholder="copy.placeholder"
-                :aria-invalid="form.errors.body || fileError ? true : undefined"
+                :aria-invalid="describedBy ? true : undefined"
+                :aria-describedby="describedBy"
                 data-test="comment-input"
                 @keydown.ctrl.enter.prevent="submit"
                 @keydown.meta.enter.prevent="submit"
             />
-            <InputError :message="form.errors.body" />
-            <InputError :message="fileError" />
+            <InputError id="comment-body-error" :message="form.errors.body" />
+            <InputError
+                id="comment-mentions-error"
+                :message="form.errors.mentions"
+            />
+            <InputError id="comment-file-error" :message="fileError" />
 
             <div class="flex items-center justify-end gap-3">
                 <span class="text-xs text-muted-foreground">{{ copy.help }}</span>

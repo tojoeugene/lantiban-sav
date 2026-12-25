@@ -3,6 +3,7 @@
 namespace App\Http\Presenters\Conversations;
 
 use App\Domain\Customers\Models\Customer;
+use App\Domain\Mentions\Models\Mention;
 use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
@@ -24,6 +25,7 @@ class MessagePresenter
      * @return array{
      *     id: int, direction: string, type: string, author: string, sentAt: string, editedAt: string|null,
      *     content: string|null, notice: string|null,
+     *     mentions: list<array{offset: int, length: int}>,
      *     sendStatus: string|null, sendError: string|null, retryable: bool, quotable: bool,
      *     replyTo: array{author: string, excerpt: string}|null,
      *     tickets: list<array{id: int, number: string, status: string}>,
@@ -44,6 +46,10 @@ class MessagePresenter
             'editedAt' => $message->edited_at?->toIso8601ZuluString(),
             'content' => $content,
             'notice' => $this->notice($message, $content),
+            // Place des noms à distinguer, sans le compte mentionné (R18, Q74).
+            'mentions' => array_values($message->mentions
+                ->map(fn (Mention $mention): array => ['offset' => $mention->offset, 'length' => $mention->length])
+                ->all()),
             'sendStatus' => $message->direction === MessageDirection::Outgoing ? $message->send_status?->value : null,
             'sendError' => $this->sendError($message),
             // « Réessayer » n'a pas de sens quand le fichier a disparu du disque : il faut le joindre à une nouvelle réponse (Q48 §6).

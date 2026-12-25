@@ -283,7 +283,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - timestamps
 - contrainte : exactement un de message_id et ticket_comment_id (Q64)
 
-`offset` et `length` sont en unités UTF-16. Une mention interne renseigne `mentioned_user_id` (Q64), une mention Telegram `mentioned_telegram_user_id`, l'identifiant numérique Telegram en BIGINT (Q65).
+`offset` et `length` sont en unités UTF-16. Une mention interne renseigne `mentioned_user_id` (Q64), une mention Telegram `mentioned_telegram_user_id`, l'identifiant numérique Telegram en BIGINT (Q65). La base impose le compte qui correspond au type, une position positive ou nulle, une longueur positive et une seule mention par position d'un même texte ; une mention `telegram` ne se rattache qu'à un message (Q74).
 
 **notifications**
 - id
@@ -294,7 +294,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - read_at nullable
 - timestamps
 
-Un même événement ne crée qu'une notification par destinataire ; aucune n'est supprimée en V1 (Q62). `type` : `conversation.assigned`, `conversation.unassigned`, `ticket.assigned`, `ticket.unassigned`, `ticket.status_changed`. `data` porte `conversation_id` ou `ticket_id`, `by_user_id` et, pour un statut, `from` et `to`. Index sur `(user_id, id)`, et index partiel sur `user_id` pour les non lues (Q72).
+Un même événement ne crée qu'une notification par destinataire ; aucune n'est supprimée en V1 (Q62). `type` : `conversation.assigned`, `conversation.unassigned`, `ticket.assigned`, `ticket.unassigned`, `ticket.status_changed`. `data` porte `conversation_id` ou `ticket_id`, `by_user_id` et, pour un statut, `from` et `to`. Index sur `(user_id, id)`, et index partiel sur `user_id` pour les non lues (Q72). Une mention ajoute les types `conversation.mentioned` et `ticket.mentioned`, sans l'identifiant de la note ni du commentaire (Q74).
 
 **activity_logs**
 - id

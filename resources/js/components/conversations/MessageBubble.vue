@@ -2,6 +2,7 @@
 import { Check, CircleAlert, Clock, Lock, Reply, Ticket } from '@lucide/vue';
 import { computed } from 'vue';
 import AttachmentCard from '@/components/conversations/AttachmentCard.vue';
+import MentionedText from '@/components/mentions/MentionedText.vue';
 import TicketChip from '@/components/tickets/TicketChip.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -207,7 +208,12 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
             class="break-words whitespace-pre-wrap"
             data-test="message-content"
         >
-            {{ message.content }}
+            <MentionedText
+                v-if="message.direction === MessageDirection.Internal"
+                :text="message.content"
+                :mentions="message.mentions"
+            />
+            <template v-else>{{ message.content }}</template>
         </p>
         <p
             v-else-if="message.notice"

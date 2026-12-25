@@ -2,6 +2,7 @@
 
 use App\Domain\Assignments\Events\ConversationAssigned;
 use App\Domain\Assignments\Events\TicketAssigned;
+use App\Domain\Mentions\Events\ColleaguesMentioned;
 use App\Domain\Notifications\Enums\NotificationType;
 use App\Domain\Notifications\Events\NotificationCreated;
 use App\Domain\Notifications\NotifyConcernedUsers;
@@ -69,7 +70,7 @@ it('creates notifications from one subscriber and inserts them in one action (AD
 
     expect($dispatching)->toBe(['app/Domain/Notifications/NotifyConcernedUsers.php'])
         ->and($inserting)->toBe(['app/Domain/Notifications/Actions/CreateNotification.php'])
-        ->and($events)->toBe([ConversationAssigned::class, TicketAssigned::class, TicketCreated::class, TicketStatusChanged::class])
+        ->and($events)->toBe([ConversationAssigned::class, TicketAssigned::class, TicketCreated::class, TicketStatusChanged::class, ColleaguesMentioned::class])
         ->and(class_implements(NotificationCreated::class))->toContain(ShouldDispatchAfterCommit::class);
 });
 

@@ -20,7 +20,7 @@ class TicketComments
     {
         return TicketComment::query()
             ->where('ticket_id', $ticket->id)
-            ->with('author:id,name')
+            ->with(['author:id,name', 'mentions'])
             ->orderBy('id')
             ->get();
     }

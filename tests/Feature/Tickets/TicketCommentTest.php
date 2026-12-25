@@ -52,6 +52,7 @@ it('adds a comment, redirects back to the ticket without a flash and shows it to
         'id' => $comment->id,
         'author' => 'Hery R.',
         'body' => 'Client rappelé',
+        'mentions' => [],
         'at' => '2026-12-19T08:00:00Z',
     ]]);
 });

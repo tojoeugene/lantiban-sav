@@ -115,6 +115,8 @@ export type TicketComment = {
     id: number;
     author: string;
     body: string;
+    // Noms à distinguer, en unités UTF-16 (R18, Q74).
+    mentions: { offset: number; length: number }[];
     // Instant ISO 8601 UTC.
     at: string;
 };

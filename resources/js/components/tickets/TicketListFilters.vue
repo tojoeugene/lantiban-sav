@@ -31,7 +31,9 @@ import {
     TicketPriorityLabels,
 } from '@/types/enums.generated';
 
-// Onglets de vue puis filtres (Q59). Le composant ne navigue pas : il annonce
+// Choix de la vue puis filtres (Q59). Les vues filtrent une seule liste : un
+// groupe de boutons à bascule, pas des onglets sans panneaux.
+// Le composant ne navigue pas : il annonce
 // les nouveaux filtres, la page met l'URL à jour.
 const props = defineProps<{
     filters: TicketListFilters;
@@ -90,16 +92,15 @@ const chipClass = (pressed: boolean): string =>
 
 <template>
     <div class="mb-4 flex flex-col gap-2" data-test="ticket-filters">
-        <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Vue">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Vue">
             <Button
                 v-for="view in options.views"
                 :key="view"
                 type="button"
                 variant="outline"
                 size="sm"
-                role="tab"
                 :class="chipClass(current.view === view)"
-                :aria-selected="current.view === view"
+                :aria-pressed="current.view === view"
                 :data-test="`view-${view}`"
                 @click="change({ view })"
             >

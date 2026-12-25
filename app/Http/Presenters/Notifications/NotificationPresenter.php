@@ -142,10 +142,16 @@ class NotificationPresenter
                 return null;
             }
 
-            $verb = $type === NotificationType::ConversationAssigned ? 'affecté' : 'retiré';
+            $name = $conversation->displayName();
+            $text = match ($type) {
+                NotificationType::ConversationAssigned => "{$author} vous a affecté la conversation {$name}",
+                NotificationType::ConversationUnassigned => "{$author} vous a retiré la conversation {$name}",
+                NotificationType::ConversationMentioned => "{$author} vous mentionne dans une note de la conversation {$name}",
+                default => null,
+            };
 
-            return [
-                'text' => "{$author} vous a {$verb} la conversation {$conversation->displayName()}",
+            return $text === null ? null : [
+                'text' => $text,
                 'detail' => $conversation->topicLabel(),
                 'url' => route('conversations.show', $conversation->id),
             ];
@@ -160,7 +166,9 @@ class NotificationPresenter
         $text = match ($type) {
             NotificationType::TicketAssigned => "{$author} vous a affecté le ticket {$ticket->ticket_number}",
             NotificationType::TicketUnassigned => "{$author} vous a retiré le ticket {$ticket->ticket_number}",
-            default => $this->statusChanged($row, $author, $ticket),
+            NotificationType::TicketStatusChanged => $this->statusChanged($row, $author, $ticket),
+            NotificationType::TicketMentioned => "{$author} vous mentionne dans un commentaire du ticket {$ticket->ticket_number}",
+            default => null,
         };
 
         return $text === null ? null : [

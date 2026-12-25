@@ -92,6 +92,21 @@ it('refuses a blank or too long note and accepts exactly 4 096 characters', func
     expect(Message::query()->sole()->content)->toBe(str_repeat('é', 4096));
 });
 
+it('refuses a NUL byte or invalid UTF-8 as an input error, not a server error (E05-REQ-30)', function (string $content) {
+    Queue::fake();
+    $data = conversationPerimeter();
+    $this->actingAs($data['users']['agent']);
+
+    storeNote($data['conversations']['S-open'], ['content' => $content])
+        ->assertStatus(302)
+        ->assertSessionHasErrors(['content' => 'Saisissez une note.']);
+
+    expect(Message::query()->count())->toBe(0)->and(ActivityLog::query()->count())->toBe(0);
+})->with([
+    'nul byte' => ["Bonjour\0client"],
+    'invalid utf-8' => ["Bonjour \xFF\xFE client"],
+]);
+
 it('leaves the conversation row alone: unread, last message date, status, priority and updated_at', function () {
     Queue::fake();
     $data = conversationPerimeter();
