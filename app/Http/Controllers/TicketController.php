@@ -92,13 +92,15 @@ class TicketController extends Controller
                 $loaded = $load();
                 $global = $perimeter->globalFor(Permission::TicketsViewAll);
 
+                // « Tous » avec l'accès global (Q59), sinon « Tout mon périmètre » (Q68).
+                $hidden = $global ? TicketListView::Perimeter : TicketListView::All;
+
                 return [
-                    // « Tous » seulement avec l'accès global (Q59), dans l'ordre de l'énumération.
-                    // Le filtre ne retire que le dernier cas : le tableau reste une liste.
-                    'views' => array_map(
+                    // Dans l'ordre de l'énumération ; `array_values` : le tableau reste une liste.
+                    'views' => array_values(array_map(
                         fn (TicketListView $view): string => $view->value,
-                        array_filter(TicketListView::cases(), fn (TicketListView $view): bool => $view !== TicketListView::All || $global),
-                    ),
+                        array_filter(TicketListView::cases(), fn (TicketListView $view): bool => $view !== $hidden),
+                    )),
                     ...$loaded['options'],
                 ];
             },

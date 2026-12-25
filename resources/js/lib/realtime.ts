@@ -67,10 +67,14 @@ export const CONVERSATION_TICKET_PROPS = [
     'navigation',
 ] as const;
 
+/** Tableau de bord : chiffres, listes de travail et compteurs de la navigation (Q68). */
+export const DASHBOARD_PROPS = ['tiles', 'lists', 'navigation'] as const;
+
 /**
- * Props à recharger quand un signal de ticket arrive (Q73 §6). La liste et la
- * conversation ouverte rechargent toujours : un ticket peut y entrer. Le détail
- * ne se recharge que pour son propre ticket ; sinon le compteur seul.
+ * Props à recharger quand un signal de ticket arrive (Q73 §6). La liste, le
+ * tableau de bord et la conversation ouverte rechargent toujours : un ticket
+ * peut y entrer. Le détail ne se recharge que pour son propre ticket ; sinon le
+ * compteur seul.
  */
 export function ticketSignalProps(
     component: string,
@@ -82,6 +86,10 @@ export function ticketSignalProps(
 ): readonly string[] {
     if (component === 'tickets/Index') {
         return TICKET_LIST_PROPS;
+    }
+
+    if (component === 'Dashboard') {
+        return DASHBOARD_PROPS;
     }
 
     if (component === 'tickets/Show' && openTicketId === signalTicketId) {
@@ -103,6 +111,10 @@ export function fallbackProps(component: string, conversationOpen: boolean): str
 
     if (component === 'tickets/Show') {
         return [...TICKET_DETAIL_PROPS];
+    }
+
+    if (component === 'Dashboard') {
+        return [...DASHBOARD_PROPS];
     }
 
     if (component === 'conversations/Index') {

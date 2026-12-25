@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ChevronDown } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Select,
     SelectContent,
@@ -8,22 +15,36 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    clearedConversationFilters,
+    CONVERSATION_LIST_COPY,
+    hasConversationFilter,
+    prioritySummary,
+    togglePriority,
+} from '@/lib/conversationList';
 import { cn } from '@/lib/utils';
 import type {
     ConversationFilterOptions,
     ConversationFilters,
 } from '@/types';
-import { ConversationKind } from '@/types/enums.generated';
+import {
+    ConversationKind,
+    ConversationPriority,
+    ConversationPriorityLabels,
+    ConversationStatus,
+    ConversationStatusLabels,
+} from '@/types/enums.generated';
 
-// Puces à bascule + menus Équipe / Agent (EXPERIENCE.md). Le composant ne
-// navigue pas : il annonce le nouveau filtre, la page met l'URL à jour.
+// Puces à bascule + menus Équipe / Agent / Statut / Priorité (EXPERIENCE.md,
+// Q68). Le composant ne navigue pas : il annonce les nouveaux filtres, la page
+// met l'URL à jour.
 const props = defineProps<{
     filters: ConversationFilters;
     options: ConversationFilterOptions;
 }>();
 
 const emit = defineEmits<{
-    change: [patch: Partial<ConversationFilters>];
+    change: [next: ConversationFilters];
     clear: [];
 }>();
 
@@ -35,16 +56,38 @@ const kindChips = [
     { label: 'Groupes', value: ConversationKind.Group },
 ] as const;
 
-const hasFilter = computed(
-    () =>
-        props.filters.type !== null ||
-        props.filters.teamId !== null ||
-        props.filters.agentId !== null ||
-        props.filters.unassigned,
+const statuses = Object.values(ConversationStatus);
+const priorities = Object.values(ConversationPriority);
+
+// Copie locale : deux priorités cochées de suite s'ajoutent avant la réponse du
+// serveur, qui la remplace ensuite.
+const current = ref<ConversationFilters>(props.filters);
+
+watch(
+    () => props.filters,
+    (filters) => (current.value = filters),
 );
+
+const hasFilter = computed(() => hasConversationFilter(current.value));
+
+function change(patch: Partial<ConversationFilters>): void {
+    current.value = { ...current.value, ...patch };
+    emit('change', current.value);
+}
+
+function clear(): void {
+    // La copie locale aussi : un clic avant la réponse ne doit pas ramener les
+    // filtres effacés.
+    current.value = clearedConversationFilters();
+    emit('clear');
+}
 
 function selectedId(value: unknown): number | null {
     return typeof value === 'string' && value !== ALL ? Number(value) : null;
+}
+
+function selectedStatus(value: unknown): ConversationStatus | null {
+    return statuses.find((status) => status === value) ?? null;
 }
 
 const chipClass = (pressed: boolean): string =>
@@ -63,9 +106,9 @@ const chipClass = (pressed: boolean): string =>
                 type="button"
                 variant="outline"
                 size="sm"
-                :class="chipClass(filters.type === chip.value)"
-                :aria-pressed="filters.type === chip.value"
-                @click="emit('change', { type: chip.value })"
+                :class="chipClass(current.type === chip.value)"
+                :aria-pressed="current.type === chip.value"
+                @click="change({ type: chip.value })"
             >
                 {{ chip.label }}
             </Button>
@@ -73,10 +116,10 @@ const chipClass = (pressed: boolean): string =>
                 type="button"
                 variant="outline"
                 size="sm"
-                :class="chipClass(filters.unassigned)"
-                :aria-pressed="filters.unassigned"
+                :class="chipClass(current.unassigned)"
+                :aria-pressed="current.unassigned"
                 data-test="filter-unassigned"
-                @click="emit('change', { unassigned: !filters.unassigned })"
+                @click="change({ unassigned: !current.unassigned })"
             >
                 Non affectées
             </Button>
@@ -85,11 +128,9 @@ const chipClass = (pressed: boolean): string =>
         <div class="flex gap-2">
             <Select
                 :model-value="
-                    filters.teamId === null ? ALL : String(filters.teamId)
+                    current.teamId === null ? ALL : String(current.teamId)
                 "
-                @update:model-value="
-                    emit('change', { teamId: selectedId($event) })
-                "
+                @update:model-value="change({ teamId: selectedId($event) })"
             >
                 <SelectTrigger
                     size="sm"
@@ -113,11 +154,9 @@ const chipClass = (pressed: boolean): string =>
 
             <Select
                 :model-value="
-                    filters.agentId === null ? ALL : String(filters.agentId)
+                    current.agentId === null ? ALL : String(current.agentId)
                 "
-                @update:model-value="
-                    emit('change', { agentId: selectedId($event) })
-                "
+                @update:model-value="change({ agentId: selectedId($event) })"
             >
                 <SelectTrigger
                     size="sm"
@@ -140,6 +179,69 @@ const chipClass = (pressed: boolean): string =>
             </Select>
         </div>
 
+        <div class="flex gap-2">
+            <Select
+                :model-value="current.status ?? ALL"
+                @update:model-value="
+                    change({ status: selectedStatus($event) })
+                "
+            >
+                <SelectTrigger
+                    size="sm"
+                    class="min-w-0 flex-1"
+                    aria-label="Statut"
+                    data-test="filter-status"
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem :value="ALL">
+                        {{ CONVERSATION_LIST_COPY.allStatuses }}
+                    </SelectItem>
+                    <SelectItem
+                        v-for="status in statuses"
+                        :key="status"
+                        :value="status"
+                    >
+                        {{ ConversationStatusLabels[status] }}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="min-w-0 flex-1 justify-between"
+                        data-test="filter-priority"
+                    >
+                        {{ prioritySummary(current.priorities) }}
+                        <ChevronDown />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                    <DropdownMenuCheckboxItem
+                        v-for="priority in priorities"
+                        :key="priority"
+                        :model-value="current.priorities.includes(priority)"
+                        @select.prevent
+                        @update:model-value="
+                            change({
+                                priorities: togglePriority(
+                                    current.priorities,
+                                    priority,
+                                ),
+                            })
+                        "
+                    >
+                        {{ ConversationPriorityLabels[priority] }}
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
         <Button
             v-if="hasFilter"
             type="button"
@@ -147,7 +249,7 @@ const chipClass = (pressed: boolean): string =>
             size="sm"
             class="h-auto self-start p-0"
             data-test="clear-filters"
-            @click="emit('clear')"
+            @click="clear"
         >
             Effacer les filtres
         </Button>

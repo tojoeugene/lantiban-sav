@@ -118,6 +118,8 @@ it('filters by kind, team, agent and unassigned, and echoes the filters', functi
         'teamId' => $data['teams']['Support']->id,
         'agentId' => 7,
         'unassigned' => true,
+        'status' => null,
+        'priorities' => [],
     ]);
 });
 
@@ -135,7 +137,7 @@ it('ignores invalid filter values and keeps the perimeter for a foreign team', f
     $props = listProps('?type=xyz&equipe=abc&agent_id=-1&non_affectees=oui');
     $plain = listProps();
 
-    expect($props['filters'])->toBe(['type' => null, 'teamId' => null, 'agentId' => null, 'unassigned' => false])
+    expect($props['filters'])->toBe(['type' => null, 'teamId' => null, 'agentId' => null, 'unassigned' => false, 'status' => null, 'priorities' => []])
         ->and($props['conversations']['data'])->toBe($plain['conversations']['data']);
 
     expect(listedIds('?equipe='.$data['teams']['Logistique']->id))->toBe([]);
@@ -278,7 +280,7 @@ it('returns an empty list with its filters when nothing matches', function () {
     $empty = listProps();
     expect($empty['conversations']['data'])->toBe([])
         ->and($empty['conversations']['pagination']['total'])->toBe(0)
-        ->and($empty['filters'])->toBe(['type' => null, 'teamId' => null, 'agentId' => null, 'unassigned' => false]);
+        ->and($empty['filters'])->toBe(['type' => null, 'teamId' => null, 'agentId' => null, 'unassigned' => false, 'status' => null, 'priorities' => []]);
 
     $filtered = listProps('?type=group');
     expect($filtered['conversations']['data'])->toBe([])

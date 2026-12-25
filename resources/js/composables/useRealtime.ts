@@ -7,6 +7,7 @@ import {
     CONVERSATION_EVENTS,
     createFallback,
     createReloadScheduler,
+    DASHBOARD_PROPS,
     echoEvent,
     fallbackProps,
     handleSessionTerminated,
@@ -342,6 +343,37 @@ export function useTicketRealtime(
 }
 
 /**
+ * Listes de conversations suivies : une par équipe, plus les conversations
+ * sans équipe pour l'accès global (Q49 §13).
+ */
+function followedConversationLists(
+    realtime: ReturnType<typeof usePage>['props']['realtime'],
+): string[] {
+    return [
+        ...(realtime?.conversations ?? []),
+        ...(realtime?.unrouted ? [realtime.unrouted] : []),
+    ];
+}
+
+/**
+ * Tableau de bord : suit les conversations et les tickets. Une rafale, même
+ * mêlée, ne fait qu'un rechargement des chiffres et des listes (Q68).
+ */
+export function useDashboardRealtime() {
+    const page = usePage();
+    const scheduler = createReloadScheduler({ reload: reloadProps });
+
+    useFollowedLists(
+        CONVERSATION_EVENTS,
+        () => scheduler.request(DASHBOARD_PROPS),
+        () => followedConversationLists(page.props.realtime),
+    );
+
+    // Annule aussi l'ordonnanceur en quittant la page.
+    useTicketRealtime(() => ({}), scheduler);
+}
+
+/**
  * Page des conversations : suit la liste de l'équipe, la conversation ouverte
  * et les tickets. Les événements de la liste rechargent la liste et le
  * compteur ; ceux de la conversation rechargent aussi le fil (un rechargement
@@ -360,16 +392,9 @@ export function useConversationRealtime(
     let active = false;
     let openChannel: string | null = null;
 
-    // Listes suivies : une par équipe, plus les conversations sans équipe pour
-    // l'accès global (Q49 §13).
-    useFollowedLists(CONVERSATION_EVENTS, onListEvent, () => {
-        const realtime = page.props.realtime;
-
-        return [
-            ...(realtime?.conversations ?? []),
-            ...(realtime?.unrouted ? [realtime.unrouted] : []),
-        ];
-    });
+    useFollowedLists(CONVERSATION_EVENTS, onListEvent, () =>
+        followedConversationLists(page.props.realtime),
+    );
 
     useTicketRealtime(
         () => ({ conversationOpen: Boolean(conversationChannel()) }),

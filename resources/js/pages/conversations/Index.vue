@@ -11,6 +11,11 @@ import ConversationThread from '@/components/conversations/ConversationThread.vu
 import { Button } from '@/components/ui/button';
 import { useConversationRealtime } from '@/composables/useRealtime';
 import { useShortcuts } from '@/composables/useShortcuts';
+import {
+    clearedConversationFilters,
+    conversationListQuery,
+    hasConversationFilter,
+} from '@/lib/conversationList';
 import type { Mentionable } from '@/lib/mentions';
 import { index, show } from '@/routes/conversations';
 import type {
@@ -61,46 +66,17 @@ const props = defineProps<{
 // et, pour la conversation ouverte, le fil.
 useConversationRealtime(() => props.conversationChannel);
 
-// Clés d'URL des filtres (ConversationFilters::KEY_*) : l'URL est partageable.
-type FilterQuery = {
-    type?: string;
-    equipe?: number;
-    agent_id?: number;
-    non_affectees?: string;
-};
-
-function filterQuery(filters: ConversationFilters): FilterQuery {
-    const query: FilterQuery = {};
-
-    if (filters.type !== null) {
-        query.type = filters.type;
-    }
-
-    if (filters.teamId !== null) {
-        query.equipe = filters.teamId;
-    }
-
-    if (filters.agentId !== null) {
-        query.agent_id = filters.agentId;
-    }
-
-    if (filters.unassigned) {
-        query.non_affectees = '1';
-    }
-
-    return query;
-}
-
-const hasFilter = computed(
-    () => Object.keys(filterQuery(props.filters)).length > 0,
-);
+const hasFilter = computed(() => hasConversationFilter(props.filters));
 
 // Une ligne ouvre sa conversation en gardant les filtres et la page.
 function rowHref(row: ConversationRow) {
     const page = props.conversations.pagination.currentPage;
 
     return show(row.id, {
-        query: { ...filterQuery(props.filters), ...(page > 1 ? { page } : {}) },
+        query: {
+            ...conversationListQuery(props.filters),
+            ...(page > 1 ? { page } : {}),
+        },
     });
 }
 
@@ -111,24 +87,15 @@ function applyFilters(next: ConversationFilters): void {
         ? show.url(props.conversation.id)
         : index.url();
 
-    router.get(path, filterQuery(next), {
+    router.get(path, conversationListQuery(next), {
         preserveState: true,
         preserveScroll: true,
         replace: true,
     });
 }
 
-function changeFilters(patch: Partial<ConversationFilters>): void {
-    applyFilters({ ...props.filters, ...patch });
-}
-
 function clearFilters(): void {
-    applyFilters({
-        type: null,
-        teamId: null,
-        agentId: null,
-        unassigned: false,
-    });
+    applyFilters(clearedConversationFilters());
 }
 
 // Panneau de contexte : ouvert d'office dès 1440 px, replié en dessous ; le
@@ -226,7 +193,7 @@ watch(
                 <ConversationFiltersBar
                     :filters="filters"
                     :options="filterOptions"
-                    @change="changeFilters"
+                    @change="applyFilters"
                     @clear="clearFilters"
                 />
             </div>

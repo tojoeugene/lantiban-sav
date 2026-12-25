@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters\Conversations;
 
+use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Conversations\Queries\ConversationFilters;
 use App\Domain\Identity\Enums\Permission;
@@ -37,6 +38,19 @@ class ConversationPresenter
     }
 
     /**
+     * Ligne de « Mes conversations » du tableau de bord : sans le dernier message.
+     *
+     * @return array<string, mixed>
+     */
+    public function shortRow(Conversation $conversation): array
+    {
+        return [
+            ...$this->summary($conversation),
+            'unreadCount' => $conversation->unread_count,
+        ];
+    }
+
+    /**
      * @param  LengthAwarePaginator<int, Conversation>  $page
      * @return array<string, mixed>
      */
@@ -64,6 +78,8 @@ class ConversationPresenter
             'teamId' => $filters->teamId,
             'agentId' => $filters->agentId,
             'unassigned' => $filters->unassigned,
+            'status' => $filters->status?->value,
+            'priorities' => array_map(fn (ConversationPriority $priority): string => $priority->value, $filters->priorities),
         ];
     }
 

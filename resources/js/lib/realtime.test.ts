@@ -5,6 +5,7 @@ import {
     CONVERSATION_TICKET_PROPS,
     createFallback,
     createReloadScheduler,
+    DASHBOARD_PROPS,
     deactivatedLoginUrl,
     echoEvent,
     fallbackProps,
@@ -249,6 +250,27 @@ describe('ticket props', () => {
     });
 });
 
+describe('dashboard', () => {
+    it('reloads the figures, the lists and the counters on any ticket signal', () => {
+        expect(ticketSignalProps('Dashboard', {}, 7)).toEqual(['tiles', 'lists', 'navigation']);
+    });
+
+    it('makes one reload of a burst of conversation and ticket events', () => {
+        const reload = vi.fn();
+        const scheduler = createReloadScheduler({ reload });
+
+        // Événement de conversation, puis deux signaux de ticket.
+        scheduler.request(DASHBOARD_PROPS);
+        vi.advanceTimersByTime(100);
+        scheduler.request(ticketSignalProps('Dashboard', {}, 7));
+        scheduler.request(ticketSignalProps('Dashboard', {}, 8));
+        vi.advanceTimersByTime(300);
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(reload.mock.calls[0]?.[0]).toEqual(['tiles', 'lists', 'navigation']);
+    });
+});
+
 describe('fallbackProps', () => {
     it('reloads what each live screen follows', () => {
         expect(fallbackProps('tickets/Index', false)).toEqual([...TICKET_LIST_PROPS]);
@@ -262,7 +284,8 @@ describe('fallbackProps', () => {
             'navigation',
             'thread',
         ]);
-        expect(fallbackProps('Dashboard', false)).toEqual([]);
+        expect(fallbackProps('Dashboard', false)).toEqual([...DASHBOARD_PROPS]);
+        expect(fallbackProps('customers/Index', false)).toEqual([]);
     });
 });
 

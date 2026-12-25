@@ -7,20 +7,26 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketListView;
+use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use App\Domain\Tickets\Models\Ticket;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Liste des tickets du périmètre (F10, Q53, Q55 §7, Q59) : une vue et des
  * filtres posés sur `Ticket::visibleTo`, du plus récent au plus ancien (date
- * de création, puis identifiant), 50 par page. Le compteur de navigation lit
- * la même requête que la liste (`query`).
+ * de création, puis identifiant), 50 par page. Le compteur de navigation et le
+ * tableau de bord lisent la même requête que la liste (`query`, AD-14).
  */
 class ListTickets
 {
     public const PER_PAGE = 50;
+
+    /** Relations que lit une ligne de liste (`TicketPresenter::listRow`). */
+    private const ROW_RELATIONS = ['team:id,name', 'assignee:id,name', 'customer:id,name', 'requester:id,name'];
 
     /**
      * Requête de la vue et des filtres : toujours dans le périmètre (INV-1).
@@ -41,7 +47,9 @@ class ListTickets
                     ! $perimeter->globalFor(Permission::TicketsViewAll),
                     fn (Builder $scoped) => $scoped->whereIn('tickets.team_id', $perimeter->teamIds()),
                 ),
-            TicketListView::All => null,
+            // Rien de plus que le périmètre : « Tous » avec l'accès global,
+            // « Tout mon périmètre » sinon (Q68).
+            TicketListView::Perimeter, TicketListView::All => null,
         };
 
         if ($filters->statuses !== []) {
@@ -73,11 +81,58 @@ class ListTickets
     public function handle(User $user, Perimeter $perimeter, TicketListFilters $filters): LengthAwarePaginator
     {
         return $this->query($user, $perimeter, $filters)
-            ->with(['team:id,name', 'assignee:id,name', 'customer:id,name', 'requester:id,name'])
+            ->with(self::ROW_RELATIONS)
             ->orderByDesc('tickets.created_at')
             ->orderByDesc('tickets.id')
             ->paginate(self::PER_PAGE)
             ->appends($filters->toQuery());
+    }
+
+    /**
+     * « Mes demandes » du tableau de bord (Q68) : les tickets de la vue sans
+     * responsable ou confiés à quelqu'un d'autre. Une simple inégalité
+     * perdrait ceux qui n'ont pas de responsable.
+     *
+     * @return Builder<Ticket>
+     */
+    public function confidedToOthers(User $user, Perimeter $perimeter, TicketListFilters $filters): Builder
+    {
+        return $this->query($user, $perimeter, $filters)
+            ->whereRaw('tickets.assigned_user_id IS DISTINCT FROM ?', [$user->id]);
+    }
+
+    /**
+     * Les premières lignes d'une liste de travail du tableau de bord et leur
+     * total (Q68, Q78) : en retard d'abord, puis par priorité décroissante,
+     * puis par échéance la plus proche (sans échéance à la fin), puis du plus
+     * ancien au plus récent. Sans pagination : `?page` de l'adresse du tableau
+     * de bord n'y change rien.
+     *
+     * @param  Builder<Ticket>  $query  issue de `query` ou de `confidedToOthers`
+     * @return array{total: int, tickets: Collection<int, Ticket>}
+     */
+    public function mostPressing(User $user, Perimeter $perimeter, Builder $query, int $limit): array
+    {
+        $total = (clone $query)->count();
+
+        // « En retard » reste dans la portée `overdue` (AD-15), lue en sous-requête.
+        $overdue = Ticket::query()->visibleTo($user, $perimeter)->overdue()->select('tickets.id');
+        // Le rang d'une priorité est sa place dans l'énumération.
+        $priorities = array_map(fn (TicketPriority $priority): string => $priority->value, TicketPriority::cases());
+        $placeholders = implode(', ', array_fill(0, count($priorities), '?'));
+
+        $tickets = $query
+            ->with(self::ROW_RELATIONS)
+            // 1 pour un ticket en retard, sinon NULL, que PostgreSQL range à la fin.
+            ->orderBy(DB::query()->selectRaw('1')->whereIn('tickets.id', $overdue))
+            ->orderByRaw("array_position(ARRAY[{$placeholders}]::text[], tickets.priority::text) DESC", $priorities)
+            ->orderByRaw('tickets.due_at ASC NULLS LAST')
+            ->orderBy('tickets.created_at')
+            ->orderBy('tickets.id')
+            ->limit($limit)
+            ->get();
+
+        return ['total' => $total, 'tickets' => $tickets];
     }
 
     /**

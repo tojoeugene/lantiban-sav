@@ -303,13 +303,15 @@ it('redirects a page beyond the last one to the last page, keeping the filters a
 });
 
 it('keeps the filter URL keys of PHP and of the page in step', function () {
-    $page = (string) file_get_contents(resource_path('js/pages/conversations/Index.vue'));
+    $page = (string) file_get_contents(resource_path('js/lib/conversationList.ts'));
 
     foreach ([
         ConversationFilters::KEY_KIND,
         ConversationFilters::KEY_TEAM,
         ConversationFilters::KEY_AGENT,
         ConversationFilters::KEY_UNASSIGNED,
+        ConversationFilters::KEY_STATUS,
+        ConversationFilters::KEY_PRIORITY,
     ] as $key) {
         expect($page)->toContain("{$key}?:", "query.{$key} =");
     }

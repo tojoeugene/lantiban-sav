@@ -304,6 +304,7 @@ export const TicketListView = {
     Requested: 'mes-demandes',
     Team: 'mon-equipe',
     Unassigned: 'non-affectes',
+    Perimeter: 'perimetre',
     All: 'tous',
 } as const;
 
@@ -314,5 +315,6 @@ export const TicketListViewLabels: Record<TicketListView, string> = {
     'mes-demandes': 'Mes demandes',
     'mon-equipe': 'Mon équipe',
     'non-affectes': 'Non affectés',
+    'perimetre': 'Tout mon périmètre',
     'tous': 'Tous',
 };
