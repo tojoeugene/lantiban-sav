@@ -34,6 +34,8 @@ class AssignTicketRequest extends FormRequest
         return [
             'team_id' => ['bail', 'required', 'integer', 'exists:teams,id'],
             'assigned_user_id' => ['nullable', 'integer'],
+            // Affectation depuis la charge : seulement un ticket sans responsable (Q79 §2).
+            'only_if_free' => ['sometimes', 'boolean'],
         ];
     }
 

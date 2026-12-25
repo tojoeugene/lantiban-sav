@@ -6,7 +6,9 @@ import {
     TICKET_LIST_COPY,
     ticketListQuery,
     toggleStatus,
+    toggleTicketPriority,
 } from './ticketList';
+import { countedLabel } from './utils';
 import type { TicketListFilters } from '@/types';
 import {
     TicketListView,
@@ -18,7 +20,7 @@ import {
 const none: TicketListFilters = {
     view: TicketListView.Mine,
     statuses: [],
-    priority: null,
+    priorities: [],
     teamId: null,
     agentId: null,
     overdue: false,
@@ -27,7 +29,7 @@ const none: TicketListFilters = {
 const all: TicketListFilters = {
     view: TicketListView.Team,
     statuses: [TicketStatus.New, TicketStatus.Open],
-    priority: TicketPriority.High,
+    priorities: [TicketPriority.High, TicketPriority.Urgent],
     teamId: 3,
     agentId: 7,
     overdue: true,
@@ -42,7 +44,7 @@ describe('ticketListQuery', () => {
         expect(ticketListQuery(all)).toEqual({
             vue: 'mon-equipe',
             statut: 'new,open',
-            priorite: 'high',
+            priorite: 'high,urgent',
             equipe: 3,
             agent_id: 7,
             en_retard: '1',
@@ -66,6 +68,20 @@ describe('filters', () => {
             TicketStatus.Closed,
         ]);
         expect(toggleStatus([TicketStatus.New], TicketStatus.New)).toEqual([]);
+    });
+
+    it('toggles a priority in the enum order', () => {
+        expect(toggleTicketPriority([TicketPriority.Urgent], TicketPriority.High)).toEqual([
+            TicketPriority.High,
+            TicketPriority.Urgent,
+        ]);
+        expect(toggleTicketPriority([TicketPriority.High], TicketPriority.High)).toEqual([]);
+    });
+
+    it('counts several priorities on the button and as a filter', () => {
+        expect(countedLabel(TICKET_LIST_COPY.priority, 0)).toBe('Priorité');
+        expect(countedLabel(TICKET_LIST_COPY.priority, 2)).toBe('Priorité (2)');
+        expect(hasTicketFilter({ ...none, priorities: [TicketPriority.Low] })).toBe(true);
     });
 
     it('clears the agent when the team changes', () => {

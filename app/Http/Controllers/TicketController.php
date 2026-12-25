@@ -61,7 +61,7 @@ class TicketController extends Controller
                 return $loaded;
             }
 
-            [$filters, $options] = $list->resolve($request->filters($perimeter->globalFor(Permission::TicketsViewAll)));
+            [$filters, $options] = $list->resolve($user, $perimeter, $request->filters($perimeter->globalFor(Permission::TicketsViewAll)));
             $page = $list->handle($user, $perimeter, $filters);
 
             return $loaded = ['filters' => $filters, 'options' => $options, 'page' => $page];

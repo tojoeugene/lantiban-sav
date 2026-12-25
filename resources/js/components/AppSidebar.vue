@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookUser,
     Bot,
+    ChartColumn,
     LayoutDashboard,
     MessagesSquare,
     Tag,
@@ -15,7 +16,7 @@ import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
 import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { dashboard } from '@/routes';
+import { dashboard, workload } from '@/routes';
 import { index as conversationsIndex } from '@/routes/conversations';
 import { index as customersIndex } from '@/routes/customers';
 import { index as ticketsIndex } from '@/routes/tickets';
@@ -53,6 +54,12 @@ const items = computed<NavItem[]>(() => [
         permission: Permission.TicketsView,
         count: page.props.navigation.openTickets,
         matchChildren: true,
+    },
+    {
+        title: "Charge de l'équipe",
+        href: workload(),
+        icon: ChartColumn,
+        permission: Permission.WorkloadView,
     },
     {
         // Fiches visibles de tout utilisateur connecté (Q04) ; /participants/{id} en dépend.

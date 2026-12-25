@@ -9,3 +9,4 @@ export * from './notifications';
 export * from './tags';
 export * from './tickets';
 export * from './ui';
+export * from './workload';

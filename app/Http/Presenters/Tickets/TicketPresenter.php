@@ -4,6 +4,7 @@ namespace App\Http\Presenters\Tickets;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
+use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\TicketListFilters;
@@ -87,7 +88,7 @@ class TicketPresenter
         return [
             'view' => $filters->view->value,
             'statuses' => array_map(fn (TicketStatus $status): string => $status->value, $filters->statuses),
-            'priority' => $filters->priority?->value,
+            'priorities' => array_map(fn (TicketPriority $priority): string => $priority->value, $filters->priorities),
             'teamId' => $filters->teamId,
             'agentId' => $filters->agentId,
             'overdue' => $filters->overdue,

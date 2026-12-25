@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
 import DashboardCard from '@/components/dashboard/DashboardCard.vue';
 import MetricTile from '@/components/dashboard/MetricTile.vue';
 import TicketTaskRow from '@/components/dashboard/TicketTaskRow.vue';
 import TicketAssignment from '@/components/tickets/TicketAssignment.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useFocusAfterRemoval } from '@/composables/useFocusAfterRemoval';
 import { getInitials } from '@/composables/useInitials';
 import { useDashboardRealtime } from '@/composables/useRealtime';
-import { DASHBOARD_COPY, takenTicketLeft } from '@/lib/dashboard';
+import { DASHBOARD_COPY } from '@/lib/dashboard';
 import { formatFull } from '@/lib/dates';
 import { show as showConversation } from '@/routes/conversations';
 import type { DashboardLists, DashboardTile } from '@/types';
@@ -29,33 +30,12 @@ const currentDateTime = computed(() =>
 // Chiffres et listes en direct (Q68).
 useDashboardRealtime();
 
-// Après « M'affecter », la ligne et son bouton disparaissent : le focus, resté
-// sans élément, va au titre de la carte. Retenu au clic, car le bouton démonté
-// n'annonce plus rien à la réponse.
+// Après « M'affecter », la ligne et son bouton disparaissent : le focus va au
+// titre de la carte.
 const unassignedCard = ref<InstanceType<typeof DashboardCard> | null>(null);
-const takenId = ref<number | null>(null);
-
-watch(
+const takenId = useFocusAfterRemoval(
     () => props.lists?.unassigned?.rows,
-    (rows) => {
-        if (!takenTicketLeft(takenId.value, rows)) {
-            return;
-        }
-
-        takenId.value = null;
-
-        const focused = document.activeElement;
-
-        // Un focus déplacé ailleurs entre-temps n'est pas repris.
-        if (
-            focused === null ||
-            focused === document.body ||
-            unassignedCard.value?.contains(focused)
-        ) {
-            unassignedCard.value?.focusTitle();
-        }
-    },
-    { flush: 'post' },
+    () => unassignedCard.value,
 );
 
 // « @andry » : les initiales viennent du premier mot lisible.

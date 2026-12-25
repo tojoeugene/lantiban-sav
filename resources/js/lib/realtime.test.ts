@@ -18,6 +18,7 @@ import {
     TICKET_EVENTS,
     TICKET_LIST_PROPS,
     ticketSignalProps,
+    WORKLOAD_PROPS,
 } from './realtime';
 
 beforeEach(() => {
@@ -271,6 +272,29 @@ describe('dashboard', () => {
     });
 });
 
+describe('workload', () => {
+    it('reloads the rows, the free tickets and the counters on any ticket signal', () => {
+        expect(ticketSignalProps('Workload', {}, 7)).toEqual(['members', 'unassigned', 'navigation']);
+    });
+
+    it('makes one reload of a burst of conversation and ticket events', () => {
+        const reload = vi.fn();
+        const scheduler = createReloadScheduler({ reload });
+
+        scheduler.request(WORKLOAD_PROPS);
+        scheduler.request(ticketSignalProps('Workload', {}, 7));
+        vi.advanceTimersByTime(300);
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(reload.mock.calls[0]?.[0]).toEqual(['members', 'unassigned', 'navigation']);
+    });
+
+    it('leaves a lost team for the screen without a team', () => {
+        expect(lostElementUrl('/charge', '?equipe=3')).toBe('/charge');
+        expect(lostElementDecision(404, '/charge', '/charge', false)).toBe('leave');
+    });
+});
+
 describe('fallbackProps', () => {
     it('reloads what each live screen follows', () => {
         expect(fallbackProps('tickets/Index', false)).toEqual([...TICKET_LIST_PROPS]);
@@ -285,6 +309,7 @@ describe('fallbackProps', () => {
             'thread',
         ]);
         expect(fallbackProps('Dashboard', false)).toEqual([...DASHBOARD_PROPS]);
+        expect(fallbackProps('Workload', false)).toEqual([...WORKLOAD_PROPS]);
         expect(fallbackProps('customers/Index', false)).toEqual([]);
     });
 });

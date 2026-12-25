@@ -84,7 +84,15 @@ it('decides assignment rights from permissions and perimeter, without role names
     'Domain/Assignments/Queries/AssignableConversationTeams.php',
     'Http/Requests/Conversations/AssignConversationRequest.php',
     'Domain/Assignments/Queries/AssignableTeams.php',
+    'Domain/Tickets/Queries/TeamWorkload.php',
+    'Http/Controllers/WorkloadController.php',
     'Http/Requests/Tickets/AssignTicketRequest.php',
     'Http/Controllers/AssignTicketController.php',
     'Policies/TicketPolicy.php',
 ]);
+
+it('offers « Charge de l\'équipe » in the navigation only with workload.view (E05-REQ-52)', function () {
+    $sidebar = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/AppSidebar.vue');
+
+    expect($sidebar)->toMatch('/href: workload\(\),\s+icon: ChartColumn,\s+permission: Permission\.WorkloadView,/');
+});

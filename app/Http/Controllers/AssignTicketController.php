@@ -32,7 +32,7 @@ class AssignTicketController extends Controller
         $team = Team::query()->findOrFail($request->integer('team_id'));
         $assigneeId = $request->input('assigned_user_id') === null ? null : $request->integer('assigned_user_id');
 
-        if ($this->assignments->reassignTicket($user, $ticket, $team, $assigneeId)) {
+        if ($this->assignments->reassignTicket($user, $ticket, $team, $assigneeId, $request->boolean('only_if_free'))) {
             $this->toast($ticket, $assigneeId === null ? $team->name : (string) User::query()->whereKey($assigneeId)->value('name'));
         }
 
