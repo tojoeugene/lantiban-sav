@@ -3,7 +3,7 @@ title: "Un agent mentionne un participant du groupe dans sa réponse Telegram, a
 type: feature
 ticket: '6'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto
@@ -172,7 +172,7 @@ Status: built. Participant mentions in group replies, by username or `text_menti
 - Review: quick (Opus), 1 medium and 1 low, both patched.
 - Verification: pint, phpstan, eslint, vue-tsc and npm run build clean; npm test 200; full Pest on PostgreSQL 1988 passed (12493 assertions).
 - Test group: a reply with an emoji and a photo with a two-line caption, both mentioning a member with a username, accepted by Telegram.
-- Pending owner check: alert received and mention clickable on the phone.
+- Owner check (2026-12-25): both messages received on the phone, both mentions clickable.
 - Not checked live: member without username (`text_mention`), forum topics, light theme, small screen.
 - To confirm: Q65, Q75.
 - Deployment: restart queue-telegram.
