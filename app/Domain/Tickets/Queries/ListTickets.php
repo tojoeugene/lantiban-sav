@@ -2,6 +2,9 @@
 
 namespace App\Domain\Tickets\Queries;
 
+use App\Domain\Conversations\Enums\ConversationStatus;
+use App\Domain\Conversations\Queries\ConversationFilters;
+use App\Domain\Conversations\Queries\ListConversations;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
@@ -27,6 +30,8 @@ class ListTickets
 
     /** Relations que lit une ligne de liste (`TicketPresenter::listRow`). */
     private const ROW_RELATIONS = ['team:id,name', 'assignee:id,name', 'customer:id,name', 'requester:id,name'];
+
+    public function __construct(private readonly ListConversations $conversations) {}
 
     /**
      * Requête de la vue et des filtres : toujours dans le périmètre (INV-1).
@@ -56,8 +61,8 @@ class ListTickets
             $query->whereIn('tickets.status', array_map(fn (TicketStatus $status): string => $status->value, $filters->statuses));
         }
 
-        if ($filters->priority !== null) {
-            $query->where('tickets.priority', $filters->priority->value);
+        if ($filters->priorities !== []) {
+            $query->whereIn('tickets.priority', array_map(fn (TicketPriority $priority): string => $priority->value, $filters->priorities));
         }
 
         if ($filters->teamId !== null) {
@@ -159,16 +164,18 @@ class ListTickets
     /**
      * Contenu des menus « Équipe » et « Agent » (Q59) : toutes les équipes
      * par nom ; les membres de l'équipe choisie, sinon de toutes les équipes,
-     * désactivés compris.
+     * désactivés compris, et le compte gardé hors de l'équipe (Q79 §1).
      *
      * @return array{teams: list<array{id: int, name: string}>, agents: list<array{id: int, name: string}>}
      */
-    public function filterOptions(?int $teamId): array
+    public function filterOptions(?int $teamId, ?int $keptAgentId = null): array
     {
         $teams = Team::query()->orderBy('name')->orderBy('id')->get(['id', 'name']);
 
         $agents = User::query()
-            ->whereHas('teams', fn (Builder $team) => $teamId === null ? $team : $team->where('teams.id', $teamId))
+            ->where(fn (Builder $agent) => $agent
+                ->whereHas('teams', fn (Builder $team) => $teamId === null ? $team : $team->where('teams.id', $teamId))
+                ->when($keptAgentId !== null, fn (Builder $kept) => $kept->orWhere('users.id', $keptAgentId)))
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
@@ -202,9 +209,9 @@ class ListTickets
      *
      * @return array{0: TicketListFilters, 1: array{teams: list<array{id: int, name: string}>, agents: list<array{id: int, name: string}>}}
      */
-    public function resolve(TicketListFilters $filters): array
+    public function resolve(User $user, Perimeter $perimeter, TicketListFilters $filters): array
     {
-        $options = $this->filterOptions($filters->teamId);
+        $options = $this->filterOptions($filters->teamId, $this->keptAgentId($user, $perimeter, $filters));
         $normalized = $this->normalize($filters, $options);
 
         // Équipe inconnue : les menus et l'agent se relisent sans elle.
@@ -214,6 +221,30 @@ class ListTickets
         }
 
         return [$normalized, $options];
+    }
+
+    /**
+     * Agent demandé qui reste accepté même hors de l'équipe choisie : il est
+     * responsable d'au moins un ticket visible de cette équipe, quel que soit
+     * son statut, ou d'une conversation ouverte visible de celle-ci (Q79 §1).
+     * Le lien d'un ancien membre ouvre ainsi ses seuls tickets, fût-ce aucun.
+     */
+    private function keptAgentId(User $user, Perimeter $perimeter, TicketListFilters $filters): ?int
+    {
+        if ($filters->teamId === null || $filters->agentId === null) {
+            return null;
+        }
+
+        $openConversations = new ConversationFilters(teamId: $filters->teamId, agentId: $filters->agentId, status: ConversationStatus::Open);
+
+        $holds = Ticket::query()
+            ->visibleTo($user, $perimeter)
+            ->where('tickets.team_id', $filters->teamId)
+            ->where('tickets.assigned_user_id', $filters->agentId)
+            ->exists()
+            || $this->conversations->query($user, $openConversations, $perimeter)->exists();
+
+        return $holds ? $filters->agentId : null;
     }
 
     /**

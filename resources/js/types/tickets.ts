@@ -36,7 +36,7 @@ export type TicketListRow = TicketRow & {
 export type TicketListFilters = {
     view: TicketListView;
     statuses: TicketStatus[];
-    priority: TicketPriority | null;
+    priorities: TicketPriority[];
     teamId: number | null;
     agentId: number | null;
     overdue: boolean;

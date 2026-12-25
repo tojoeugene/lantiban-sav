@@ -78,17 +78,18 @@ class AssignmentService
      * Confie un ticket existant à une équipe et, s'il est donné, à un
      * responsable (F11, Q61, Q71). Les droits sont revérifiés sur la ligne
      * verrouillée ; une demande identique n'écrit rien, même si le responsable
-     * en place ne peut plus être choisi.
+     * en place ne peut plus être choisi. `$onlyIfFree` refuse un ticket qui a
+     * déjà un responsable, même celui demandé (Q79 §2).
      *
      * @return bool vrai quand l'affectation a changé
      *
      * @throws ModelNotFoundException le ticket n'est plus dans le périmètre
      * @throws AuthorizationException l'équipe actuelle n'est pas réaffectable
-     * @throws ValidationException équipe choisie ou responsable refusé
+     * @throws ValidationException équipe choisie ou responsable refusé, ou ticket déjà pris
      */
-    public function reassignTicket(User $by, Ticket $ticket, Team $team, ?int $assigneeId): bool
+    public function reassignTicket(User $by, Ticket $ticket, Team $team, ?int $assigneeId, bool $onlyIfFree = false): bool
     {
-        return DB::transaction(function () use ($by, $ticket, $team, $assigneeId): bool {
+        return DB::transaction(function () use ($by, $ticket, $team, $assigneeId, $onlyIfFree): bool {
             $row = $this->lockVisibleTicket($by, $ticket);
             $perimeter = Perimeter::for($by);
 
@@ -98,6 +99,10 @@ class AssignmentService
 
             if (! $this->rights->canReassign($by, $team->id, $perimeter)) {
                 throw ValidationException::withMessages(['team_id' => 'Choisissez une de vos équipes.']);
+            }
+
+            if ($onlyIfFree && $row->assigned_user_id !== null) {
+                throw $this->alreadyAssigned($row->assigned_user_id);
             }
 
             if ($row->team_id === $team->id && $row->assigned_user_id === $assigneeId) {
@@ -139,10 +144,7 @@ class AssignmentService
             }
 
             if ($row->assigned_user_id !== null) {
-                $name = User::query()->whereKey($row->assigned_user_id)->value('name');
-
-                // `finish` : un nom qui se termine par un point (« Hery R. ») n'en reçoit pas un second.
-                throw ValidationException::withMessages(['assignment' => Str::finish("Ce ticket est déjà affecté à {$name}", '.')]);
+                throw $this->alreadyAssigned($row->assigned_user_id);
             }
 
             $this->ensureCanOwn($team, $by->id);
@@ -244,6 +246,17 @@ class AssignmentService
     private function lockVisibleTicket(User $by, Ticket $ticket): Ticket
     {
         return Ticket::query()->visibleTo($by)->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Refus d'un ticket pris entre-temps (Q61 §3, Q79 §2).
+     */
+    private function alreadyAssigned(int $userId): ValidationException
+    {
+        $name = User::query()->whereKey($userId)->value('name');
+
+        // `finish` : un nom qui se termine par un point (« Hery R. ») n'en reçoit pas un second.
+        return ValidationException::withMessages(['assignment' => Str::finish("Ce ticket est déjà affecté à {$name}", '.')]);
     }
 
     /**

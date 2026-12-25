@@ -1,5 +1,10 @@
+import { toggleInOrder } from '@/lib/utils';
 import type { TicketListFilters } from '@/types';
-import { TicketListView, TicketStatus } from '@/types/enums.generated';
+import {
+    TicketListView,
+    TicketPriority,
+    TicketStatus,
+} from '@/types/enums.generated';
 
 // Liste des tickets (F10, Q59) : URL, filtres et textes, sans accès réseau.
 
@@ -22,7 +27,7 @@ export const TICKET_LIST_COPY = {
     none: '—',
     allTeams: 'Toutes les équipes',
     allAgents: 'Tous les agents',
-    allPriorities: 'Toutes les priorités',
+    priority: 'Priorité',
 } as const;
 
 /**
@@ -41,8 +46,8 @@ export function ticketListQuery(filters: TicketListFilters): TicketListQuery {
         query.statut = filters.statuses.join(',');
     }
 
-    if (filters.priority !== null) {
-        query.priorite = filters.priority;
+    if (filters.priorities.length > 0) {
+        query.priorite = filters.priorities.join(',');
     }
 
     if (filters.teamId !== null) {
@@ -70,7 +75,7 @@ export function clearedFilters(filters: TicketListFilters): TicketListFilters {
     return {
         view: filters.view,
         statuses: [],
-        priority: null,
+        priorities: [],
         teamId: null,
         agentId: null,
         overdue: false,
@@ -82,11 +87,15 @@ export function toggleStatus(
     statuses: readonly TicketStatus[],
     status: TicketStatus,
 ): TicketStatus[] {
-    const chosen = statuses.includes(status)
-        ? statuses.filter((value) => value !== status)
-        : [...statuses, status];
+    return toggleInOrder(statuses, status, Object.values(TicketStatus));
+}
 
-    return Object.values(TicketStatus).filter((value) => chosen.includes(value));
+/** Coche ou décoche une priorité, dans l'ordre de l'énumération (Q69). */
+export function toggleTicketPriority(
+    priorities: readonly TicketPriority[],
+    priority: TicketPriority,
+): TicketPriority[] {
+    return toggleInOrder(priorities, priority, Object.values(TicketPriority));
 }
 
 /** Changer d'équipe remet « Tous les agents » (Q59). */

@@ -1,4 +1,4 @@
-import { login } from '@/routes';
+import { login, workload } from '@/routes';
 import { index as conversationsIndex } from '@/routes/conversations';
 import { index as ticketsIndex } from '@/routes/tickets';
 import { RealtimeEvent } from '@/types/enums.generated';
@@ -70,9 +70,12 @@ export const CONVERSATION_TICKET_PROPS = [
 /** Tableau de bord : chiffres, listes de travail et compteurs de la navigation (Q68). */
 export const DASHBOARD_PROPS = ['tiles', 'lists', 'navigation'] as const;
 
+/** Charge de l'équipe : lignes, tickets non affectés et compteurs de la navigation (Q22). */
+export const WORKLOAD_PROPS = ['members', 'unassigned', 'navigation'] as const;
+
 /**
  * Props à recharger quand un signal de ticket arrive (Q73 §6). La liste, le
- * tableau de bord et la conversation ouverte rechargent toujours : un ticket
+ * tableau de bord, la charge et la conversation ouverte rechargent toujours : un ticket
  * peut y entrer. Le détail ne se recharge que pour son propre ticket ; sinon le
  * compteur seul.
  */
@@ -90,6 +93,10 @@ export function ticketSignalProps(
 
     if (component === 'Dashboard') {
         return DASHBOARD_PROPS;
+    }
+
+    if (component === 'Workload') {
+        return WORKLOAD_PROPS;
     }
 
     if (component === 'tickets/Show' && openTicketId === signalTicketId) {
@@ -117,6 +124,10 @@ export function fallbackProps(component: string, conversationOpen: boolean): str
         return [...DASHBOARD_PROPS];
     }
 
+    if (component === 'Workload') {
+        return [...WORKLOAD_PROPS];
+    }
+
     if (component === 'conversations/Index') {
         return [
             ...new Set([
@@ -134,11 +145,15 @@ export const LOST_ELEMENT_MESSAGE = "Cet élément n'est plus accessible.";
 /**
  * Adresse de la liste d'un élément ouvert devenu introuvable (Q73 §3) : les
  * tickets sur la vue par défaut, les conversations avec leurs filtres et leur
- * page. Nulle pour tout autre écran.
+ * page, la charge sans l'équipe quittée (Q79 §7). Nulle pour tout autre écran.
  */
 export function lostElementUrl(pathname: string, search = ''): string | null {
     if (/^\/tickets\/\d+$/.test(pathname)) {
         return ticketsIndex.url();
+    }
+
+    if (pathname === workload.url()) {
+        return workload.url();
     }
 
     if (!/^\/conversations\/\d+$/.test(pathname)) {

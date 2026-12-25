@@ -1,11 +1,13 @@
 <?php
 
+use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use App\Domain\Tickets\Models\Ticket;
+use Database\Factories\ConversationFactory;
 use Database\Factories\CustomerFactory;
 use Database\Factories\TicketFactory;
 use Illuminate\Support\Carbon;
@@ -151,7 +153,7 @@ it('combines the view with the filters (E04-REQ-59)', function () {
         ->and(ticketListProps($query)['filters'])->toBe([
             'view' => 'mon-equipe',
             'statuses' => [],
-            'priority' => 'high',
+            'priorities' => ['high'],
             'teamId' => null,
             'agentId' => null,
             'overdue' => true,
@@ -169,6 +171,81 @@ it('filters several statuses and keeps the known ones (E04-REQ-59)', function ()
         ->and(ticketListProps(['vue' => 'mon-equipe', 'statut' => 'inconnu'])['filters']['statuses'])->toBe([]);
 });
 
+it('filters several priorities and keeps the known ones (E05-REQ-55)', function (mixed $value, array $priorities, array $names) {
+    $data = ticketListFixture();
+    $this->actingAs($data['users']['agent']);
+    $query = ['vue' => 'mon-equipe', 'priorite' => $value];
+
+    expect(ticketListProps($query)['filters']['priorities'])->toBe($priorities)
+        ->and(ticketListNames($data, $query))->toBe($names);
+})->with([
+    'two, in the enum order' => ['urgent,high', ['high', 'urgent'], ['S1']],
+    'normal and high' => ['high,normal,high', ['normal', 'high'], ['S5', 'S4', 'S3', 'S2', 'S1']],
+    'one, as before' => ['high', ['high'], ['S1']],
+    'one known among unknown' => ['urgent,x', ['urgent'], []],
+    'unknown' => ['x', [], ['S5', 'S4', 'S3', 'S2', 'S1']],
+    'array' => [['high'], [], ['S5', 'S4', 'S3', 'S2', 'S1']],
+]);
+
+it('keeps several priorities in the page links (E05-REQ-55)', function () {
+    $data = ticketPerimeter();
+    TicketFactory::new()->count(51)->inTeam($data['teams']['Support'])->assignedTo($data['users']['agent'])
+        ->create(['priority' => TicketPriority::High]);
+    $this->actingAs($data['users']['agent']);
+
+    $pagination = ticketListProps(['priorite' => 'high,urgent'])['tickets']['pagination'];
+
+    expect($pagination['total'])->toBe(51)
+        ->and(urldecode($pagination['nextUrl']))->toContain('priorite=high,urgent')->toContain('page=2');
+});
+
+it('keeps an agent outside the chosen team who holds a visible ticket there (Q79)', function () {
+    $data = ticketListFixture();
+    ['users' => $users, 'teams' => $teams] = $data;
+    $teams['Support']->members()->detach($users['agent']);
+    $query = ['vue' => 'mon-equipe', 'equipe' => $teams['Support']->id, 'agent_id' => $users['agent']->id];
+
+    // `S4` est fermé : quel que soit le statut.
+    $this->actingAs($users['supervisor']);
+    $props = ticketListProps($query);
+    expect($props['filters']['agentId'])->toBe($users['agent']->id)
+        ->and(array_column($props['filterOptions']['agents'], 'name'))->toBe(['Hery R.', 'Ivan Intervenant', 'Olivia Observatrice', 'Sophie Superviseur'])
+        ->and(ticketListNames($data, $query))->toBe(['S4', 'S1']);
+
+    // Aucun ticket dans l'équipe choisie : ignoré, comme avant.
+    $none = ticketListProps([...$query, 'agent_id' => $users['mamy']->id]);
+    expect($none['filters']['agentId'])->toBeNull()
+        ->and(array_column($none['filterOptions']['agents'], 'name'))->not->toContain('Mamy');
+});
+
+it('keeps an agent outside the chosen team who only holds an open conversation there, with no ticket (Q79)', function () {
+    $data = ticketListFixture();
+    ['users' => $users, 'teams' => $teams] = $data;
+    $conversation = ConversationFactory::new()->inTeam($teams['Support'])->assignedTo($users['mamy'])->create();
+    $this->actingAs($users['supervisor']);
+    $query = ['vue' => 'mon-equipe', 'equipe' => $teams['Support']->id, 'agent_id' => $users['mamy']->id];
+
+    $props = ticketListProps($query);
+    expect($props['filters']['agentId'])->toBe($users['mamy']->id)
+        ->and($props['tickets']['pagination']['total'])->toBe(0);
+
+    // Conversation fermée : plus rien à ouvrir, l'agent est de nouveau ignoré.
+    $conversation->update(['status' => ConversationStatus::Closed]);
+    expect(ticketListProps($query)['filters']['agentId'])->toBeNull();
+});
+
+it('ignores an agent whose tickets of the chosen team are not visible (Q79, INV-1)', function () {
+    $data = ticketListFixture();
+    ['users' => $users, 'teams' => $teams] = $data;
+    $teams['Support']->members()->detach($users['agent']);
+    $this->actingAs($users['lina']);
+
+    $props = ticketListProps(['vue' => 'mon-equipe', 'equipe' => $teams['Support']->id, 'agent_id' => $users['agent']->id]);
+
+    expect($props['filters']['agentId'])->toBeNull()
+        ->and(array_column($props['filterOptions']['agents'], 'name'))->not->toContain('Hery R.');
+});
+
 it('ignores unknown filter values without error (E04-REQ-59)', function (string $key, string $value, string $prop, mixed $expected) {
     $data = ticketListFixture();
     $this->actingAs($data['users']['agent']);
@@ -176,7 +253,7 @@ it('ignores unknown filter values without error (E04-REQ-59)', function (string 
     expect(ticketListProps([$key => $value])['filters'][$prop])->toBe($expected)
         ->and(ticketListNames($data, [$key => $value]))->toBe(['L2', 'S4', 'S1']);
 })->with([
-    ['priorite', 'x', 'priority', null],
+    ['priorite', 'x', 'priorities', []],
     ['equipe', 'abc', 'teamId', null],
     ['equipe', '999999', 'teamId', null],
     ['agent_id', '-1', 'agentId', null],

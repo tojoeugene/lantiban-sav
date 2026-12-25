@@ -45,8 +45,8 @@ export function tileAlerts(tile: Pick<DashboardTile, 'key' | 'count'>): boolean 
 }
 
 /**
- * Le ticket pris par « M'affecter » a quitté la liste des tickets non affectés :
- * le focus peut aller au titre de la carte.
+ * Le ticket pris (« M'affecter », « Affecter à… ») a quitté la liste des tickets
+ * non affectés : le focus peut aller au titre de la carte.
  */
 export function takenTicketLeft(
     takenId: number | null,

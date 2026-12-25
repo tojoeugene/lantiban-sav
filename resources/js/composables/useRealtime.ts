@@ -18,6 +18,7 @@ import {
     THREAD_PROPS,
     TICKET_EVENTS,
     ticketSignalProps,
+    WORKLOAD_PROPS,
 } from '@/lib/realtime';
 import type { ReloadScheduler } from '@/lib/realtime';
 import { notificationProps } from '@/lib/notifications';
@@ -356,21 +357,31 @@ function followedConversationLists(
 }
 
 /**
- * Tableau de bord : suit les conversations et les tickets. Une rafale, même
- * mêlée, ne fait qu'un rechargement des chiffres et des listes (Q68).
+ * Écran de chiffres : suit les conversations et les tickets. Une rafale, même
+ * mêlée, ne fait qu'un rechargement des props données.
  */
-export function useDashboardRealtime() {
+function useFiguresRealtime(props: readonly string[]) {
     const page = usePage();
     const scheduler = createReloadScheduler({ reload: reloadProps });
 
     useFollowedLists(
         CONVERSATION_EVENTS,
-        () => scheduler.request(DASHBOARD_PROPS),
+        () => scheduler.request(props),
         () => followedConversationLists(page.props.realtime),
     );
 
     // Annule aussi l'ordonnanceur en quittant la page.
     useTicketRealtime(() => ({}), scheduler);
+}
+
+/** Tableau de bord : chiffres et listes de travail (Q68). */
+export function useDashboardRealtime() {
+    useFiguresRealtime(DASHBOARD_PROPS);
+}
+
+/** Charge de l'équipe : lignes et tickets non affectés (Q22, AD-5). */
+export function useWorkloadRealtime() {
+    useFiguresRealtime(WORKLOAD_PROPS);
 }
 
 /**

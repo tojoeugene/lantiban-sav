@@ -21,9 +21,10 @@ import {
     hasTicketFilter,
     TICKET_LIST_COPY,
     toggleStatus,
+    toggleTicketPriority,
 } from '@/lib/ticketList';
 import { ticketStatusOptions } from '@/lib/tickets';
-import { cn } from '@/lib/utils';
+import { cn, countedLabel } from '@/lib/utils';
 import type { TicketListFilterOptions, TicketListFilters } from '@/types';
 import {
     TicketListViewLabels,
@@ -59,9 +60,10 @@ watch(
 );
 
 const statusSummary = computed(() =>
-    current.value.statuses.length === 0
-        ? 'Statut'
-        : `Statut (${current.value.statuses.length})`,
+    countedLabel('Statut', current.value.statuses.length),
+);
+const prioritySummary = computed(() =>
+    countedLabel(TICKET_LIST_COPY.priority, current.value.priorities.length),
 );
 
 function apply(next: TicketListFilters): void {
@@ -141,35 +143,37 @@ const chipClass = (pressed: boolean): string =>
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            <Select
-                :model-value="current.priority ?? ALL"
-                @update:model-value="
-                    change({
-                        priority: selected($event) as TicketPriority | null,
-                    })
-                "
-            >
-                <SelectTrigger
-                    size="sm"
-                    class="w-44"
-                    aria-label="Priorité"
-                    data-test="filter-priority"
-                >
-                    <SelectValue placeholder="Priorité" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem :value="ALL">
-                        {{ TICKET_LIST_COPY.allPriorities }}
-                    </SelectItem>
-                    <SelectItem
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-test="filter-priority"
+                    >
+                        {{ prioritySummary }}
+                        <ChevronDown />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                    <DropdownMenuCheckboxItem
                         v-for="priority in priorities"
                         :key="priority"
-                        :value="priority"
+                        :model-value="current.priorities.includes(priority)"
+                        @select.prevent
+                        @update:model-value="
+                            change({
+                                priorities: toggleTicketPriority(
+                                    current.priorities,
+                                    priority,
+                                ),
+                            })
+                        "
                     >
                         {{ TicketPriorityLabels[priority] }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
 
             <Select
                 :model-value="

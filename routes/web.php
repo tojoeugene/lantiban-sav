@@ -26,6 +26,7 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ReplyController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -48,6 +49,12 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Charge de l'équipe (F17, Q22, Q69) : permission `workload.view` (403),
+    // puis équipe suivie par l'utilisateur, sinon 404 ; jamais un nom de rôle (INV-1).
+    Route::middleware('can:workload.view')->group(function () {
+        Route::get('/charge', WorkloadController::class)->name('workload');
+    });
 
     // Notifications (F15, Q72) : aucune permission, mais chacun les siennes ;
     // celle d'un autre est introuvable (404). Un GET ne marque rien comme lu.

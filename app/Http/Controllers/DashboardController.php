@@ -72,7 +72,7 @@ class DashboardController extends Controller
             return [
                 $this->ticketTile($user, $perimeter, 'myOpenTickets', new TicketListFilters(statuses: $open)),
                 $this->ticketTile($user, $perimeter, 'myOverdueTickets', new TicketListFilters(statuses: $open, overdue: true)),
-                $this->ticketTile($user, $perimeter, 'myUrgentTickets', new TicketListFilters(statuses: $open, priority: TicketPriority::Urgent)),
+                $this->ticketTile($user, $perimeter, 'myUrgentTickets', new TicketListFilters(statuses: $open, priorities: [TicketPriority::Urgent])),
                 $this->ticketTile($user, $perimeter, 'teamUnassignedTickets', new TicketListFilters(view: TicketListView::Unassigned, statuses: $open)),
             ];
         }

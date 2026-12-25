@@ -17,10 +17,11 @@ defineProps<{
 
 <template>
     <li
-        class="relative flex items-center gap-3 px-4 py-2.5 hover:bg-accent"
+        class="relative flex flex-wrap items-center gap-3 px-4 py-2.5 hover:bg-accent"
         data-test="task-row"
     >
-        <div class="min-w-0 flex-1">
+        <!-- Fenêtre étroite : l'action passe à la ligne avant d'écraser le titre. -->
+        <div class="min-w-48 flex-1">
             <Link
                 :href="show(ticket.id)"
                 class="flex min-w-0 items-baseline gap-2 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"

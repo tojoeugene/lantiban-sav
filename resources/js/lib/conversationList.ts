@@ -1,3 +1,4 @@
+import { countedLabel, toggleInOrder } from '@/lib/utils';
 import type { ConversationFilters } from '@/types';
 import { ConversationPriority } from '@/types/enums.generated';
 import type {
@@ -79,12 +80,10 @@ export function togglePriority(
     priorities: readonly ConversationPriority[],
     priority: ConversationPriority,
 ): ConversationPriority[] {
-    const chosen = priorities.includes(priority)
-        ? priorities.filter((value) => value !== priority)
-        : [...priorities, priority];
-
-    return Object.values(ConversationPriority).filter((value) =>
-        chosen.includes(value),
+    return toggleInOrder(
+        priorities,
+        priority,
+        Object.values(ConversationPriority),
     );
 }
 
@@ -92,7 +91,5 @@ export function togglePriority(
 export function prioritySummary(
     priorities: readonly ConversationPriority[],
 ): string {
-    return priorities.length === 0
-        ? CONVERSATION_LIST_COPY.priority
-        : `${CONVERSATION_LIST_COPY.priority} (${priorities.length})`;
+    return countedLabel(CONVERSATION_LIST_COPY.priority, priorities.length);
 }

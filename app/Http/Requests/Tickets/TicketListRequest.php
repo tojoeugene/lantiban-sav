@@ -54,10 +54,19 @@ class TicketListRequest extends FormRequest
             }
         }
 
+        $priorities = [];
+        foreach (explode(',', $this->queryString(TicketListFilters::KEY_PRIORITY) ?? '') as $value) {
+            $priority = TicketPriority::tryFrom($value);
+
+            if ($priority !== null) {
+                $priorities[] = $priority;
+            }
+        }
+
         return new TicketListFilters(
             view: $view,
             statuses: $statuses,
-            priority: TicketPriority::tryFrom($this->queryString(TicketListFilters::KEY_PRIORITY) ?? ''),
+            priorities: $priorities,
             teamId: $this->queryId(TicketListFilters::KEY_TEAM),
             agentId: $this->queryId(TicketListFilters::KEY_AGENT),
             overdue: $this->queryString(TicketListFilters::KEY_OVERDUE) === '1',

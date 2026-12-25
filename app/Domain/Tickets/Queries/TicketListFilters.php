@@ -28,13 +28,17 @@ final readonly class TicketListFilters
     /** @var list<TicketStatus> */
     public array $statuses;
 
+    /** @var list<TicketPriority> */
+    public array $priorities;
+
     /**
      * @param  list<TicketStatus>  $statuses  dédoublonnés, dans l'ordre de l'énumération
+     * @param  list<TicketPriority>  $priorities  dédoublonnées, dans l'ordre de l'énumération
      */
     public function __construct(
         public TicketListView $view = TicketListView::Mine,
         array $statuses = [],
-        public ?TicketPriority $priority = null,
+        array $priorities = [],
         public ?int $teamId = null,
         public ?int $agentId = null,
         public bool $overdue = false,
@@ -43,6 +47,10 @@ final readonly class TicketListFilters
             TicketStatus::cases(),
             fn (TicketStatus $status): bool => in_array($status, $statuses, true),
         ));
+        $this->priorities = array_values(array_filter(
+            TicketPriority::cases(),
+            fn (TicketPriority $priority): bool => in_array($priority, $priorities, true),
+        ));
     }
 
     /**
@@ -50,7 +58,7 @@ final readonly class TicketListFilters
      */
     public function with(?int $teamId, ?int $agentId): self
     {
-        return new self($this->view, $this->statuses, $this->priority, $teamId, $agentId, $this->overdue);
+        return new self($this->view, $this->statuses, $this->priorities, $teamId, $agentId, $this->overdue);
     }
 
     /**
@@ -65,7 +73,9 @@ final readonly class TicketListFilters
             self::KEY_STATUS => $this->statuses === []
                 ? null
                 : implode(',', array_map(fn (TicketStatus $status): string => $status->value, $this->statuses)),
-            self::KEY_PRIORITY => $this->priority?->value,
+            self::KEY_PRIORITY => $this->priorities === []
+                ? null
+                : implode(',', array_map(fn (TicketPriority $priority): string => $priority->value, $this->priorities)),
             self::KEY_TEAM => $this->teamId,
             self::KEY_AGENT => $this->agentId,
             self::KEY_OVERDUE => $this->overdue ? '1' : null,

@@ -253,6 +253,16 @@ function inertiaGet(string $url): TestResponse
 }
 
 /**
+ * Total de la liste (conversations ou tickets) qu'ouvre une adresse.
+ */
+function openedTotal(string $url): int
+{
+    $props = inertiaGet($url)->assertOk()->json('props');
+
+    return ($props['conversations'] ?? $props['tickets'])['pagination']['total'];
+}
+
+/**
  * Jeu de données « périmètre » de la story 3.1 : équipes Support et
  * Logistique, un compte par rôle (l'administrateur sans équipe ; les autres
  * dans Support) et cinq conversations. Les comptes et les conversations sont

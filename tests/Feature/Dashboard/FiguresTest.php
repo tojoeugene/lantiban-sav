@@ -91,16 +91,6 @@ function dashboardLinks(): array
     return array_column(dashboardProps()['tiles'], 'url', 'key');
 }
 
-/**
- * Total de la liste (conversations ou tickets) qu'ouvre une adresse.
- */
-function openedTotal(string $url): int
-{
-    $props = inertiaGet($url)->assertOk()->json('props');
-
-    return ($props['conversations'] ?? $props['tickets'])['pagination']['total'];
-}
-
 dataset('figures by role', [
     'admin' => ['admin', ['openConversations' => 5, 'unassignedConversations' => 3, 'urgentConversations' => 3, 'openTickets' => 8]],
     'supervisor' => ['supervisor', ['openConversations' => 2, 'unassignedConversations' => 1, 'urgentConversations' => 1, 'openTickets' => 5]],
