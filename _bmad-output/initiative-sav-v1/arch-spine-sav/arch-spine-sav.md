@@ -119,6 +119,7 @@ Aucune note « Saved for this epic » n'existe encore. Signaux transverses relev
 | Tags | `tags`, `taggables` | E05 |
 | Mentions | `message_mentions` | E05 |
 | Notifications | `notifications` | E05 |
+| CannedResponses | `canned_responses` | E05 |
 
 **Sens des dépendances :** les contrôleurs appellent des actions de domaine. Un module n'appelle un autre module que vers le bas du schéma ci-dessous. Les effets de bord vers un module « plus haut » (notifications, diffusion temps réel) passent par des événements de domaine (AD-4).
 
@@ -131,6 +132,7 @@ flowchart TD
   Notifications -. "écoute les événements" .-> Conversations
   Tags --> Identity
   Tags --> Activity
+  CannedResponses --> Identity
   Tickets --> Tags
   Messages --> Mentions
   Tickets --> Mentions

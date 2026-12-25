@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Assignments\Queries\AssignableConversationTeams;
+use App\Domain\CannedResponses\Queries\ListCannedResponses;
 use App\Domain\Conversations\Actions\MarkConversationRead;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Conversations\Queries\ConversationHistory;
@@ -75,6 +76,7 @@ class ConversationController extends Controller
         MentionableColleagues $mentionable,
         MentionableParticipants $participants,
         ElementTags $elementTags,
+        ListCannedResponses $cannedResponses,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -153,6 +155,11 @@ class ConversationController extends Controller
             // répondre ou en discussion privée.
             'groupMembers' => Inertia::optional(fn (): array => $user->can('reply', $current)
                 ? $participants->list($current->chat)
+                : []),
+            // Réponses prédéfinies du composeur (F16, Q67, Q77) : lues à chaque ouverture du menu, vides sans le droit
+            // de répondre ou de les utiliser.
+            'cannedResponses' => Inertia::optional(fn (): array => $user->can('reply', $current) && $user->hasPermission(Permission::CannedResponsesUse)
+                ? $cannedResponses->handle()
                 : []),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
             'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],

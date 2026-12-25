@@ -315,6 +315,7 @@ Une affectation donne `conversation.assigned` ou `ticket.assigned` avec `{"team_
 - id
 - title : 100 caractères au plus (Q67)
 - content : 4 096 caractères au plus (Q67)
+- le titre n'est pas unique (Q77)
 - created_by
 - updated_by nullable
 - timestamps

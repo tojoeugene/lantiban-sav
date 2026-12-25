@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BotController;
 use App\Http\Controllers\Admin\BotTokenController;
 use App\Http\Controllers\Admin\BotVerificationController;
+use App\Http\Controllers\Admin\CannedResponseController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TeamMemberController;
@@ -240,6 +241,19 @@ Route::middleware('auth')->group(function () {
         Route::delete('/tags/{tag}', [TagController::class, 'destroy'])
             ->where('tag', '[0-9]{1,18}')
             ->name('tags.destroy');
+    });
+
+    // Réponses prédéfinies (F16, Q14, Q67) : permission `canned_responses.manage`,
+    // jamais un nom de rôle. S'en servir se décide dans la boîte de conversations.
+    Route::middleware('can:canned_responses.manage')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/reponses', [CannedResponseController::class, 'index'])->name('canned-responses.index');
+        Route::post('/reponses', [CannedResponseController::class, 'store'])->name('canned-responses.store');
+        Route::put('/reponses/{cannedResponse}', [CannedResponseController::class, 'update'])
+            ->where('cannedResponse', '[0-9]{1,18}')
+            ->name('canned-responses.update');
+        Route::delete('/reponses/{cannedResponse}', [CannedResponseController::class, 'destroy'])
+            ->where('cannedResponse', '[0-9]{1,18}')
+            ->name('canned-responses.destroy');
     });
 
     // Bots Telegram (F03, R17) : permission `bots.manage`, jamais un nom de rôle.

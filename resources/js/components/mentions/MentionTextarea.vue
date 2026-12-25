@@ -2,14 +2,21 @@
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { Textarea } from '@/components/ui/textarea';
 import { reloadProps } from '@/composables/useRealtime';
+import { insertAt } from '@/lib/cannedResponses';
 import {
+    atSigns,
     filterColleagues,
     insertMention,
     mentionCountAnnouncement,
     mentionQuery,
     shiftMentions,
 } from '@/lib/mentions';
-import type { DraftMention, Mentionable, MentionQuery } from '@/lib/mentions';
+import type {
+    DraftMention,
+    Mentionable,
+    MentionQuery,
+    MentionRange,
+} from '@/lib/mentions';
 
 // Champ d'une note, d'un commentaire (Q64, Q74) ou d'une réponse à un groupe
 // (Q65, Q75) avec son menu « @ ». La liste (collègues ou participants) est
@@ -47,6 +54,8 @@ const listId = useId();
 const active = ref<MentionQuery | null>(null);
 // Le `@` fermé par Échap ou déjà choisi.
 const dismissedAt = ref<number | null>(null);
+// Les `@` d'un texte inséré sans saisie (`insertText`), suivis comme les mentions.
+const quiet = ref<MentionRange[]>([]);
 const highlighted = ref(0);
 // Saisie par composition (IME, claviers Android) : `v-model` n'émet rien
 // jusqu'à `compositionend`, le modèle est donc en retard sur le champ.
@@ -88,6 +97,7 @@ watch(
         if (value === '') {
             active.value = null;
             dismissedAt.value = null;
+            quiet.value = [];
         }
     },
 );
@@ -96,11 +106,8 @@ function element(): HTMLTextAreaElement | undefined {
     return field.value?.$el as HTMLTextAreaElement | undefined;
 }
 
-function onText(value: string | number): void {
-    const before = props.modelValue;
-    const after = String(value);
-    const caret = element()?.selectionStart ?? after.length;
-
+// Déplace les positions gardées par le champ à travers une modification.
+function shiftKept(before: string, after: string, caret: number): void {
     if (dismissedAt.value !== null) {
         const kept = shiftMentions(
             [{ offset: dismissedAt.value, length: 1 }],
@@ -111,12 +118,25 @@ function onText(value: string | number): void {
         dismissedAt.value = kept[0]?.offset ?? null;
     }
 
+    quiet.value = shiftMentions(quiet.value, before, after, caret);
+}
+
+function onText(value: string | number): void {
+    const before = props.modelValue;
+    const after = String(value);
+    const caret = element()?.selectionStart ?? after.length;
+
+    shiftKept(before, after, caret);
+
     const mentions = shiftMentions(props.mentions, before, after, caret);
 
     emit('update:modelValue', after);
     emit('update:mentions', mentions);
 
-    const next = mentionQuery(after, caret, dismissedAt.value, mentions);
+    const next = mentionQuery(after, caret, dismissedAt.value, [
+        ...mentions,
+        ...quiet.value,
+    ]);
 
     // Redemandée tant qu'elle manque : une demande en échec ne laisse rien.
     // `reloadProps` regroupe les demandes faites pendant un rechargement.
@@ -137,7 +157,7 @@ function onCaretMove(): void {
             target.value,
             target.selectionStart,
             dismissedAt.value,
-            props.mentions,
+            [...props.mentions, ...quiet.value],
         );
     }
 }
@@ -194,11 +214,45 @@ function insert(colleague: Mentionable, start: number, caret: number): void {
         props.mentions,
     );
 
+    shiftKept(props.modelValue, next.text, next.caret);
     emit('update:modelValue', next.text);
     emit('update:mentions', next.mentions);
     // Sa place réelle : des « @ » ont pu être absorbés devant elle.
     dismissedAt.value = next.mentions.at(-1)?.offset ?? start;
     active.value = null;
+
+    void nextTick(() => {
+        target.focus();
+        target.setSelectionRange(next.caret, next.caret);
+    });
+}
+
+// Texte posé sans saisie (réponse prédéfinie, F16, Q77) : au curseur, mentions
+// décalées, et jamais de menu « @ » sur un `@` inséré.
+function insertText(inserted: string): void {
+    const target = element();
+
+    if (target === undefined) {
+        return;
+    }
+
+    const before = props.modelValue;
+    const next = insertAt(before, target.selectionEnd, inserted);
+    const mentions = shiftMentions(
+        props.mentions,
+        before,
+        next.text,
+        next.caret,
+    );
+
+    shiftKept(before, next.text, next.caret);
+    quiet.value = [
+        ...quiet.value,
+        ...atSigns(inserted, next.caret - inserted.length),
+    ];
+    active.value = null;
+    emit('update:modelValue', next.text);
+    emit('update:mentions', mentions);
 
     void nextTick(() => {
         target.focus();
@@ -246,7 +300,7 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault();
 }
 
-defineExpose({ focus: () => element()?.focus() });
+defineExpose({ focus: () => element()?.focus(), insertText });
 </script>
 
 <template>

@@ -155,6 +155,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Tag conservé après rechargement, jamais envoyé à Telegram ; nom en double refusé sans tenir compte de la casse ; suppression sans perte d'élément ; historique des fiches (Q66).
 - Ajout d'un tag supprimé refusé, création de ticket comprise ; retrait répété sans effet ni ligne d'historique (Q76).
 - Réponse prédéfinie insérée au curseur sans effacer la saisie ni créer de message ; gestion refusée à l'agent (Q67).
+- Réponse prédéfinie insérée sans espace ajouté et sans effacer une sélection ; `@` inséré sans menu ; mention déjà choisie décalée, envoyée en texte simple si un mot lui est collé (Q77).
 
 ### Mentions et notifications
 - Notification du responsable, de l'ancien responsable qui voit encore l'élément et du demandeur ; aucune pour l'auteur, un compte désactivé, un compte hors périmètre ou une équipe sans agent ; une seule si le traitement est relancé ; élément devenu inaccessible sans lien ni numéro ; notification d'autrui introuvable (Q62). Aucune si seule l'équipe change ; deux réaffectations identiques à la suite donnent deux notifications ; clic après perte d'accès : lue, retour à la page des notifications (Q72).

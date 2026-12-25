@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Paperclip, Send, X } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import CannedResponseMenu from '@/components/conversations/CannedResponseMenu.vue';
 import InputError from '@/components/InputError.vue';
 import MentionTextarea from '@/components/mentions/MentionTextarea.vue';
 import { Button } from '@/components/ui/button';
@@ -11,6 +13,7 @@ import {
     attachmentSizeError,
     formatFileSize,
 } from '@/lib/attachments';
+import { CANNED_COPY, insertAt } from '@/lib/cannedResponses';
 import {
     composerAllowsAttachment,
     composerCopy,
@@ -27,15 +30,16 @@ import {
 import type { DraftMention, Mentionable } from '@/lib/mentions';
 import { store as storeNote } from '@/routes/conversations/notes';
 import { store } from '@/routes/conversations/replies';
-import type { AttachmentRules, ThreadMessage } from '@/types';
-import { ConversationKind } from '@/types/enums.generated';
+import type { AttachmentRules, CannedResponse, ThreadMessage } from '@/types';
+import { ConversationKind, Permission } from '@/types/enums.generated';
 
 // Composeur (F07, F08) : « Répondre sur Telegram » et « Note interne ». Chaque
 // onglet garde son propre brouillon ; le texte reste dans le champ tant que
 // l'enregistrement échoue, le fichier joint aussi (Q48 §10). La citation vient
 // du fil ; citation et fichier ne concernent que la réponse. Les mentions « @ »
 // visent les collègues dans la note (Q64), les participants dans la réponse à un
-// groupe (Q65) : chaque onglet a sa liste.
+// groupe (Q65) : chaque onglet a sa liste. Une réponse prédéfinie ne fait que
+// s'ajouter au brouillon de la réponse (F16, Q67).
 const props = defineProps<{
     conversation: { id: number; title: string; kind: ConversationKind };
     quote: ThreadMessage | null;
@@ -45,12 +49,19 @@ const props = defineProps<{
     mentionables?: Mentionable[];
     // Participants du menu « @ » d'une réponse ; même règle.
     groupMembers?: Mentionable[];
+    // Réponses prédéfinies ; même règle.
+    cannedResponses?: CannedResponse[];
 }>();
 
 const emit = defineEmits<{
     sent: [];
     'clear-quote': [];
 }>();
+
+const page = usePage();
+const canUseCanned = computed(() =>
+    page.props.auth.permissions.includes(Permission.CannedResponsesUse),
+);
 
 const modes = computed(() => composerModes(props.can));
 const mode = ref<ComposerMode>(modes.value[0] ?? 'reply');
@@ -150,6 +161,29 @@ function removeFile(): void {
     replyForm.clearErrors('file');
     // Le bouton retiré emportait le focus : on le rend à « Joindre ».
     void nextTick(() => attachButton.value?.$el?.focus());
+}
+
+// Au curseur, sans effacer la saisie ni rien envoyer ; le champ reprend le focus.
+function insertCanned(content: string): void {
+    if (inGroup.value) {
+        replyMentionField.value?.insertText(content);
+    } else {
+        const field = replyField.value?.$el as HTMLTextAreaElement | undefined;
+
+        if (field === undefined) {
+            return;
+        }
+
+        const next = insertAt(replyForm.content, field.selectionEnd, content);
+
+        replyForm.content = next.text;
+        void nextTick(() => {
+            field.focus();
+            field.setSelectionRange(next.caret, next.caret);
+        });
+    }
+
+    toast.success(CANNED_COPY.inserted);
 }
 
 // Citer un message ramène à la réponse.
@@ -405,6 +439,11 @@ defineExpose({ focus });
                     <span class="text-xs text-muted-foreground">
                         {{ attachmentLimitLabel(attachmentRules.maxSizeMb) }}
                     </span>
+                    <CannedResponseMenu
+                        v-if="mode === 'reply' && canUseCanned"
+                        :responses="cannedResponses"
+                        @choose="insertCanned"
+                    />
                     <span
                         v-if="replyForm.file"
                         class="inline-flex min-w-0 items-center gap-1.5 rounded-md border bg-muted/60 py-0.5 pr-1 pl-2 text-xs"
