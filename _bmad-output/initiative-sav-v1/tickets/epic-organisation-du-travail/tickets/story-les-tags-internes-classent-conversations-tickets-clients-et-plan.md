@@ -3,7 +3,7 @@ title: "Les tags internes classent conversations, tickets, clients et participan
 type: feature
 ticket: '7'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '37eb68a5625694a77518567b16be49e73f7f43a0'
 route: full
 route_source: auto

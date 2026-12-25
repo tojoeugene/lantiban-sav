@@ -3,7 +3,7 @@ title: "Un agent insère une réponse prédéfinie, l'ajuste puis l'envoie"
 type: feature
 ticket: '8'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '230e17d1f3a920527bd9484783429d074efe7be6'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Le tableau de bord montre à chacun ses chiffres, ses tâches, ses conve
 type: feature
 ticket: '9'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'e07da01678e6cce9662f215e4b8db0d3678d2e01'
 route: full
 route_source: auto
