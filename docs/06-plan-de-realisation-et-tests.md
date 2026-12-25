@@ -153,6 +153,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Consultation par un utilisateur non autorisé.
 - Affectation, transfert et « M'affecter » pour chaque rôle ; superviseur vers une équipe étrangère, agent sans droit de répondre et élément déjà pris refusés ; affectation identique sans écriture ; une seule ligne ouverte après deux réaffectations simultanées ; statut, non-lus et tickets liés inchangés (Q61). Élément transféré ou pris entre l'ouverture du dialogue et l'enregistrement : droits revérifiés et `from` exact ; responsable désactivé gardé par une demande identique ; phrases d'historique (Q70). Mêmes tests pour un ticket, pour les cinq rôles, libre et déjà affecté ; après une réaffectation, accès perdu (404 sur le ticket, le fichier et l'aperçu d'un message lié) ou gardé (membre, demandeur) par l'ancien responsable, et gagné par le nouveau ; `A` et `?` sans effet dans un champ ou un dialogue (Q71).
 - Tag conservé après rechargement, jamais envoyé à Telegram ; nom en double refusé sans tenir compte de la casse ; suppression sans perte d'élément ; historique des fiches (Q66).
+- Ajout d'un tag supprimé refusé, création de ticket comprise ; retrait répété sans effet ni ligne d'historique (Q76).
 - Réponse prédéfinie insérée au curseur sans effacer la saisie ni créer de message ; gestion refusée à l'agent (Q67).
 
 ### Mentions et notifications

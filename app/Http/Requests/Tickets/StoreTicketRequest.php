@@ -8,6 +8,7 @@ use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use App\Http\Requests\Tickets\Concerns\ValidatesTicketFields;
+use App\Http\Requests\Tickets\Concerns\ValidatesTicketTags;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -18,15 +19,17 @@ use Illuminate\Validation\Validator;
  * consommé. Les middlewares `TrimStrings` et `ConvertEmptyStringsToNull`
  * retirent les espaces de début et de fin et rendent un champ vide nul. Le
  * responsable doit être un membre actif de l'équipe choisie (R16) : refusé ici,
- * avant la transaction, pour ne consommer aucun numéro.
+ * avant la transaction, pour ne consommer aucun numéro. Les tags demandent en
+ * plus la permission `tags.apply` (403).
  */
 class StoreTicketRequest extends FormRequest
 {
     use ValidatesTicketFields;
+    use ValidatesTicketTags;
 
     public function authorize(): bool
     {
-        return true;
+        return $this->mayApplyRequestedTags();
     }
 
     /**
@@ -62,7 +65,7 @@ class StoreTicketRequest extends FormRequest
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return [fn (Validator $validator) => $this->validateTagIds($validator), function (Validator $validator): void {
             if ($validator->errors()->hasAny(['team_id', 'assigned_user_id']) || $this->input('assigned_user_id') === null) {
                 return;
             }

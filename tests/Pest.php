@@ -10,6 +10,7 @@ use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Notifications\Models\Notification;
+use App\Domain\Tags\Models\Tag;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Telegram\Models\TelegramBot;
 use App\Domain\Telegram\Models\TelegramParticipant;
@@ -676,6 +677,70 @@ dataset('ticket create roles', [
     'observer' => ['observer', 403],
     'intervenant' => ['intervenant', 403],
 ]);
+
+/**
+ * Comptes qui peuvent gérer les tags (302) et ceux qui ne le peuvent pas (403),
+ * selon R17 : permission « Gérer les tags ».
+ */
+dataset('tag manage roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 403],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Comptes qui peuvent appliquer et retirer des tags (302) et ceux qui ne le
+ * peuvent pas (403), selon R17 : permission « Appliquer des tags ».
+ */
+dataset('tag apply roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 302],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Crée un tag sans passer par l'écran d'administration.
+ */
+function makeTag(string $name): Tag
+{
+    return Tag::query()->create(['name' => $name]);
+}
+
+/**
+ * Applique un tag comme le menu « + Tag » : `$element` est le segment d'adresse.
+ */
+function addTag(string $element, int $id, mixed $tagId): TestResponse
+{
+    return test()->post(route('elements.tags.store', ['element' => $element, 'id' => $id]), ['tag_id' => $tagId]);
+}
+
+/**
+ * Retire un tag d'un élément, comme le bouton « Retirer le tag ».
+ */
+function removeTag(string $element, int $id, int $tagId): TestResponse
+{
+    return test()->delete(route('elements.tags.destroy', ['element' => $element, 'id' => $id, 'tag' => $tagId]));
+}
+
+/**
+ * Lignes de `taggables`, sous la forme « tag:type:élément ».
+ *
+ * @return list<string>
+ */
+function tagLinks(): array
+{
+    return array_values(DB::table('taggables')
+        ->orderBy('taggable_type')
+        ->orderBy('taggable_id')
+        ->orderBy('tag_id')
+        ->get()
+        ->map(fn (object $link): string => "{$link->tag_id}:{$link->taggable_type}:{$link->taggable_id}")
+        ->all());
+}
 
 /**
  * Comptes qui peuvent ajouter des messages à un ticket existant (302) et ceux

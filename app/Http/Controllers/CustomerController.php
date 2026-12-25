@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Activity\Queries\SubjectHistory;
 use App\Domain\Customers\Actions\CreateCustomer;
 use App\Domain\Customers\Actions\UpdateCustomer;
 use App\Domain\Customers\Models\Customer;
@@ -10,8 +11,10 @@ use App\Domain\Customers\Queries\RelatedConversations;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Tags\Queries\ElementTags;
 use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Tickets\Queries\CustomerTickets;
+use App\Http\Presenters\Customers\CustomerHistoryPresenter;
 use App\Http\Presenters\Customers\CustomerPresenter;
 use App\Http\Presenters\Tickets\TicketPresenter;
 use App\Http\Requests\Customers\CustomerListRequest;
@@ -56,8 +59,15 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function show(Request $request, RelatedConversations $related, CustomerTickets $customerTickets, Customer $customer): Response
-    {
+    public function show(
+        Request $request,
+        RelatedConversations $related,
+        CustomerTickets $customerTickets,
+        ElementTags $elementTags,
+        SubjectHistory $history,
+        CustomerHistoryPresenter $historyPresenter,
+        Customer $customer,
+    ): Response {
         $user = $this->user($request);
         $identities = $this->presenter->identities($customer);
 
@@ -74,6 +84,9 @@ class CustomerController extends Controller
             // Tickets du périmètre dont la fiche est le client (Q55 §8).
             'tickets' => $this->tickets->rows($customerTickets->handle($user, Perimeter::for($user), $customer)),
             'can' => ['manage' => $user->hasPermission(Permission::CustomersManage)],
+            'tags' => fn (): array => $elementTags->handle($customer),
+            // Les 50 dernières actions de la fiche, visibles de qui la voit (Q66).
+            'history' => fn (): array => $historyPresenter->present($history->handle($customer)),
         ]);
     }
 

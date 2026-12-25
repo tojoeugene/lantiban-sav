@@ -70,7 +70,7 @@ Afficher :
 - Action pour sélectionner des messages, puis « Créer un ticket » ou « Ajouter à un ticket existant » de cette conversation (Q18).
 - Sous chaque message lié à un ticket, une pastille par ticket (numéro et statut) ; un message peut en porter plusieurs (Q19).
 - Panneau de contexte : participant ou membres du groupe, client lié, tickets de cette conversation, historique. Le participant et chaque membre mènent à leur fiche participant ; « Lier à un client » n'apparaît que sans fiche liée, sinon « Aucun client lié. » sans permission de lier (Q54).
-- Tags internes.
+- Tags internes. Ajout et retrait sans message de confirmation ; un agent lit « Seuls les administrateurs et superviseurs créent des tags. » (Q76).
 
 Pour un groupe avec sujets/topics, afficher le sujet concerné et ne pas mélanger les messages de sujets différents. Un sujet dont le nom est inconnu s'affiche « Sujet n° » et son identifiant de sujet (Q36, Q43).
 
@@ -138,7 +138,7 @@ Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. De
 - Échéance, facultative (Q23).
 - Équipe : toutes les équipes sont proposées (Q25).
 - Agent responsable, facultatif si l'équipe suffit ; seuls les membres de l'équipe choisie sont proposés (R16).
-- Tags, si nécessaire.
+- Tags, si nécessaire. Un tag supprimé entre-temps refuse toute la création avec « Choisissez un tag de la liste. » (Q76).
 
 Les messages sélectionnés sont associés au ticket. Depuis une conversation, des messages sélectionnés peuvent aussi être ajoutés à un ticket existant de la même conversation (Q18).
 
@@ -165,6 +165,7 @@ Afficher :
 - Informations de contact disponibles et saisies dans l'application.
 - Identités Telegram associées.
 - Conversations et tickets liés.
+- Tags internes et historique de la fiche : ses 50 dernières actions, les plus récentes d'abord (Q66, Q76).
 
 Ne pas supposer qu'un participant Telegram correspond automatiquement à un client identifié.
 
@@ -179,6 +180,7 @@ Afficher :
 - Groupes connus dans lesquels il est intervenu.
 - Conversations associées.
 - Fiches clients liées (Q50) ; sans fiche : « Non lié ». Groupes connus triés par titre, un groupe quitté marqué « Parti » (Q54).
+- Tags internes et historique : les 50 dernières actions dont la fiche participant est le sujet, les plus récentes d'abord ; la liaison d'identité figure sur la fiche client (Q66, Q76).
 
 ## 6. Équipes et utilisateurs
 L'administrateur peut :
@@ -209,7 +211,7 @@ Le token enregistré ne doit pas être réaffiché en clair.
 ## 8. Tags
 Écran simple permettant de créer, modifier et utiliser les tags internes. Les tags peuvent être appliqués aux clients, participants, conversations et tickets. Les administrateurs et superviseurs gèrent les tags ; les agents appliquent les tags existants (Q15).
 
-L'écran montre chaque tag et son nombre d'utilisations. Supprimer demande une confirmation. Erreurs : « Saisissez un nom. », « Le nom ne doit pas dépasser 50 caractères. », « Ce tag existe déjà. ». Ni couleur ni filtre par tag en V1 (Q66).
+L'écran montre chaque tag et son nombre d'utilisations. Supprimer demande une confirmation. Erreurs : « Saisissez un nom. », « Le nom ne doit pas dépasser 50 caractères. », « Ce tag existe déjà. ». Ni couleur ni filtre par tag en V1 (Q66). Le nombre d'utilisations couvre toute l'entreprise ; états vides « Aucun tag. » et « Aucun autre tag. » (Q76).
 
 ## 9. Réponses prédéfinies
 Écran permettant aux administrateurs et superviseurs de créer, modifier et supprimer les textes réutilisables, partagés par toute l'entreprise (Q14). Dans une conversation, choisir une réponse doit remplir le champ de rédaction sans envoyer le message.
@@ -226,7 +228,7 @@ La cloche montre les 10 dernières, non lues en gras avec un point cyan, et « T
 ## 11. Historique
 Les actions importantes sont consultables depuis le ticket ou l'élément concerné, selon les droits de l'utilisateur.
 
-Le panneau de contexte d'une conversation (Q61) et les fiches client et participant (Q66) affichent leurs 50 dernières actions, les plus récentes d'abord.
+Le panneau de contexte d'une conversation (Q61) et les fiches client et participant (Q66) affichent leurs 50 dernières actions, les plus récentes d'abord. La fiche participant ne montre pas la liaison d'identité, qui figure sur la fiche client (Q76).
 
 ## 12. Charge de l'équipe (Q22)
 Réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes). Choix de l'équipe, puis une ligne par membre :

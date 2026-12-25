@@ -152,7 +152,7 @@ Le nom du client est obligatoire ; une identité peut être liée à plusieurs f
 ### F13 — Tags internes
 Les utilisateurs autorisés peuvent créer et appliquer des tags internes aux clients, participants, conversations et tickets. Les administrateurs et superviseurs créent, renomment et suppriment les tags ; les agents appliquent les tags existants (Q15).
 
-Un nom de tag compte 50 caractères au plus et est unique sans tenir compte de la casse ; supprimer un tag le retire partout sans supprimer d'élément ; ni couleur ni filtre par tag en V1 (Q66).
+Un nom de tag compte 50 caractères au plus et est unique sans tenir compte de la casse ; supprimer un tag le retire partout sans supprimer d'élément ; ni couleur ni filtre par tag en V1 (Q66). Le nombre d'utilisations d'un tag couvre toute l'entreprise ; un tag supprimé entre-temps est refusé à l'ajout (Q76).
 
 **Critère d'acceptation :** un tag ajouté à une conversation ou un ticket reste visible après rechargement. Les tags internes ne sont jamais envoyés à Telegram.
 
@@ -195,7 +195,7 @@ Chaque chiffre du tableau de bord ouvre une liste qui compte les mêmes élémen
 **Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes. Un agent n'accède pas à l'écran Charge de l'équipe.
 
 ### F18 — Historique des actions
-L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57). Le panneau de contexte d'une conversation affiche ses 50 dernières actions (Q61), avec l'ancien et le nouveau responsables d'une réaffectation (Q70), les fiches client et participant les leurs, tags compris (Q66).
+L'application conserve les actions importantes : création et modification d'un ticket, changement de statut ou d'échéance, ajout de messages à un ticket, affectation, ajout de note ou de commentaire et envoi de réponse. Le détail du ticket affiche ses 200 dernières actions, une phrase par enregistrement (Q57). Le panneau de contexte d'une conversation affiche ses 50 dernières actions (Q61), avec l'ancien et le nouveau responsables d'une réaffectation (Q70), les fiches client et participant les leurs, tags compris (Q66). Une fiche n'affiche que les lignes dont elle est le sujet (Q76).
 
 **Critère d'acceptation :** pour chaque action enregistrée, l'application permet d'identifier l'utilisateur, l'action, l'élément concerné et la date.
 

@@ -3,6 +3,8 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import CustomerConversations from '@/components/customers/CustomerConversations.vue';
 import LinkCustomerDialog from '@/components/customers/LinkCustomerDialog.vue';
+import ElementTags from '@/components/tags/ElementTags.vue';
+import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/composables/useInitials';
@@ -13,6 +15,8 @@ import type {
     ParticipantDetail,
     ParticipantGroup,
     RelatedConversation,
+    Tag,
+    TicketHistoryEntry,
 } from '@/types';
 
 defineProps<{
@@ -22,6 +26,8 @@ defineProps<{
     conversations: RelatedConversation[] | null;
     can: CustomersCan;
     customerOptions?: CustomerOption[];
+    tags: Tag[];
+    history: TicketHistoryEntry[];
 }>();
 
 const linkOpen = ref(false);
@@ -55,19 +61,29 @@ const linkOpen = ref(false);
                 >
                     {{ participant.name }}
                 </h1>
+                <ElementTags
+                    :key="participant.id"
+                    element="participants"
+                    :id="participant.id"
+                    :tags="tags"
+                />
             </div>
         </header>
 
         <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
-            <section class="rounded-lg border bg-card" aria-labelledby="related">
-                <h2
-                    id="related"
-                    class="border-b px-4 py-3 text-base leading-tight font-semibold"
-                >
-                    Conversations associées
-                </h2>
-                <CustomerConversations :conversations="conversations" />
-            </section>
+            <div class="flex flex-col gap-4">
+                <section class="rounded-lg border bg-card" aria-labelledby="related">
+                    <h2
+                        id="related"
+                        class="border-b px-4 py-3 text-base leading-tight font-semibold"
+                    >
+                        Conversations associées
+                    </h2>
+                    <CustomerConversations :conversations="conversations" />
+                </section>
+
+                <TicketHistory :entries="history" />
+            </div>
 
             <section class="rounded-lg border bg-card" aria-labelledby="identity">
                 <h2

@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Notifications\Queries\ListNotifications;
 use App\Domain\Realtime\Channels;
+use App\Domain\Tags\Queries\ListTags;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Queries\ListTickets;
 use App\Http\Controllers\ConversationController;
@@ -81,6 +82,11 @@ class HandleInertiaRequests extends Middleware
                 $user,
                 $this->perimeterOf($user, $request),
             )),
+            // Tags proposés par le menu « + Tag » et le dialogue « Nouveau ticket » :
+            // lus à la demande, vides sans la permission de les appliquer.
+            'tagOptions' => Inertia::optional(fn (): array => $user !== null && $user->can(Permission::TagsApply->value)
+                ? app(ListTags::class)->options()
+                : []),
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion. Le serveur
             // les autorise de nouveau à l'abonnement : cette liste ne donne aucun droit.
             'realtime' => fn (): ?array => $user === null ? null : [

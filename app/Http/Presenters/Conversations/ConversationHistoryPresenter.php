@@ -8,6 +8,7 @@ use App\Domain\Conversations\Enums\ConversationPriority;
 use App\Domain\Identity\Models\User;
 use App\Domain\Teams\Models\Team;
 use App\Http\Presenters\Concerns\NamesAssignments;
+use App\Http\Presenters\Concerns\NamesTags;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,6 +19,7 @@ use Illuminate\Support\Collection;
 class ConversationHistoryPresenter
 {
     use NamesAssignments;
+    use NamesTags;
 
     /**
      * @param  Collection<int, ActivityLog>  $logs
@@ -60,7 +62,7 @@ class ConversationHistoryPresenter
             ActivityAction::ConversationClosed => 'a fermé la conversation',
             ActivityAction::ConversationReopened => 'a rouvert la conversation',
             ActivityAction::ConversationPriorityChanged => $this->priorityChanged($details),
-            default => null,
+            default => $this->tagSentence($log),
         };
     }
 

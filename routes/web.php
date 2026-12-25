@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BotController;
 use App\Http\Controllers\Admin\BotTokenController;
 use App\Http\Controllers\Admin\BotVerificationController;
+use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserActivationController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\ConversationTicketController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerIdentityController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ElementTagController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParticipantController;
@@ -186,6 +188,17 @@ Route::middleware('auth')->group(function () {
         });
     });
 
+    // Tags d'un élément (F13, R17, Q66) : permission `tags.apply` (403), puis
+    // périmètre de l'élément (404), puis la saisie.
+    Route::middleware('can:tags.apply')->group(function () {
+        Route::post('/{element}/{id}/tags', [ElementTagController::class, 'store'])
+            ->where(['element' => 'conversations|tickets|clients|participants', 'id' => '[0-9]{1,18}'])
+            ->name('elements.tags.store');
+        Route::delete('/{element}/{id}/tags/{tag}', [ElementTagController::class, 'destroy'])
+            ->where(['element' => 'conversations|tickets|clients|participants', 'id' => '[0-9]{1,18}', 'tag' => '[0-9]{1,18}'])
+            ->name('elements.tags.destroy');
+    });
+
     // Fichiers reçus (F19, Q47 §6) : aucun `can:` ici. L'accès est celui de
     // `Attachment::visibleTo` (conversation lisible, ou message lié à un ticket
     // visible, R17, Q60) ; tout refus est un 404 (INV-1).
@@ -215,6 +228,18 @@ Route::middleware('auth')->group(function () {
             ->name('teams.members.store');
         Route::delete('/equipes/{team}/membres/{user}', [TeamMemberController::class, 'destroy'])
             ->name('teams.members.destroy');
+    });
+
+    // Gestion des tags (F13, Q15) : permission `tags.manage`, jamais un nom de rôle.
+    Route::middleware('can:tags.manage')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/tags', [TagController::class, 'index'])->name('tags.index');
+        Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
+        Route::put('/tags/{tag}', [TagController::class, 'update'])
+            ->where('tag', '[0-9]{1,18}')
+            ->name('tags.update');
+        Route::delete('/tags/{tag}', [TagController::class, 'destroy'])
+            ->where('tag', '[0-9]{1,18}')
+            ->name('tags.destroy');
     });
 
     // Bots Telegram (F03, R17) : permission `bots.manage`, jamais un nom de rôle.

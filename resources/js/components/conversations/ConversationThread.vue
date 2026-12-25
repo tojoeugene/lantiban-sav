@@ -10,6 +10,7 @@ import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue'
 import ReplyComposer from '@/components/conversations/ReplyComposer.vue';
 import SelectionBar from '@/components/conversations/SelectionBar.vue';
 import StatusPill from '@/components/conversations/StatusPill.vue';
+import ElementTags from '@/components/tags/ElementTags.vue';
 import AddToTicketDialog from '@/components/tickets/AddToTicketDialog.vue';
 import NewTicketDialog from '@/components/tickets/NewTicketDialog.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -39,6 +40,7 @@ import type {
     ConversationThreadData,
     ConversationTicketList,
     CustomerOption,
+    Tag,
     ThreadMessage,
     TicketTeamOption,
 } from '@/types';
@@ -59,6 +61,7 @@ const props = defineProps<{
     customerOptions?: CustomerOption[];
     mentionables?: Mentionable[];
     groupMembers?: Mentionable[];
+    tags?: Tag[];
 }>();
 
 const emit = defineEmits<{
@@ -423,6 +426,12 @@ function initials(title: string): string {
                 <span v-else class="font-medium text-warning">
                     · Non affectée
                 </span>
+                <ElementTags
+                    :key="conversation.id"
+                    element="conversations"
+                    :id="conversation.id"
+                    :tags="tags ?? []"
+                />
                 <div class="ml-auto flex flex-wrap items-center gap-2">
                     <ConversationAssignment
                         ref="assignment"

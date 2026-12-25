@@ -8,6 +8,7 @@ use App\Domain\Assignments\AssignmentService;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Models\User;
+use App\Domain\Tags\Actions\AttachTags;
 use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
@@ -24,7 +25,9 @@ use LogicException;
  * numéro, le ticket, ses messages liés, l'affectation (par le service
  * d'affectation, INV-7) et l'historique (`ticket.created` puis
  * `ticket.assigned`) se font dans une seule transaction : un échec n'enregistre
- * rien. Un ticket créé « Résolu » reçoit sa date de résolution, créé « Fermé »
+ * rien. Les tags choisis s'appliquent dans la même transaction, leurs lignes
+ * après `ticket.assigned` (Q66) ; un tag supprimé entre-temps refuse toute la
+ * création (Q76). Un ticket créé « Résolu » reçoit sa date de résolution, créé « Fermé »
  * sa seule date de fermeture (Q55 §3).
  */
 class CreateTicket
@@ -34,11 +37,13 @@ class CreateTicket
         private readonly ActivityLogger $activity,
         private readonly AssignmentService $assignments,
         private readonly TicketMessageLinks $links,
+        private readonly AttachTags $tags,
     ) {}
 
     /**
      * @param  array{title: string, description: string|null, status: TicketStatus, priority: TicketPriority, due_at: string|null}  $fields
      * @param  list<int>  $messageIds  messages de la conversation à lier, jamais sans conversation
+     * @param  list<int>  $tagIds  tags à appliquer ; l'appelant a vérifié `tags.apply`
      */
     public function handle(
         User $requester,
@@ -48,12 +53,13 @@ class CreateTicket
         ?Customer $customer,
         ?Conversation $conversation = null,
         array $messageIds = [],
+        array $tagIds = [],
     ): Ticket {
         if (($conversation === null) !== ($messageIds === [])) {
             throw new LogicException('Une conversation et ses messages vont ensemble.');
         }
 
-        return DB::transaction(function () use ($requester, $fields, $team, $assignee, $customer, $conversation, $messageIds): Ticket {
+        return DB::transaction(function () use ($requester, $fields, $team, $assignee, $customer, $conversation, $messageIds, $tagIds): Ticket {
             $now = CarbonImmutable::now();
 
             $ticket = new Ticket;
@@ -81,6 +87,10 @@ class CreateTicket
                 $conversation === null ? [] : ['message_ids' => $linked],
             );
             $this->assignments->assignTicket($requester, $ticket, $team, $assignee);
+
+            if ($tagIds !== []) {
+                $this->tags->handle($requester, $ticket, $tagIds);
+            }
 
             TicketCreated::dispatch($ticket->id);
 

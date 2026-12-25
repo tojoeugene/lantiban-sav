@@ -7,6 +7,7 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Messages\Models\Message;
+use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Tickets\Models\Ticket;
 use Database\Factories\ConversationFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -48,6 +49,7 @@ it('names its subjects by a stable alias, never by a class name', function () {
         'conversation' => Conversation::class,
         'customer' => Customer::class,
         'message' => Message::class,
+        'participant' => TelegramParticipant::class,
         'ticket' => Ticket::class,
     ]);
 });
@@ -92,5 +94,13 @@ it('knows exactly the history actions of the replies, notes, status, priority, a
             'ticket.updated',
             'ticket.status_changed',
             'ticket.comment_added',
+            'conversation.tag_added',
+            'conversation.tag_removed',
+            'customer.tag_added',
+            'customer.tag_removed',
+            'participant.tag_added',
+            'participant.tag_removed',
+            'ticket.tag_added',
+            'ticket.tag_removed',
         ]);
 });

@@ -4,5 +4,6 @@ export * from './conversations';
 export * from './customers';
 export * from './navigation';
 export * from './notifications';
+export * from './tags';
 export * from './tickets';
 export * from './ui';

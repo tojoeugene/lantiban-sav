@@ -24,4 +24,13 @@ enum ActivityAction: string
     case TicketUpdated = 'ticket.updated';
     case TicketStatusChanged = 'ticket.status_changed';
     case TicketCommentAdded = 'ticket.comment_added';
+    // Tags (Q66) : `<alias du sujet>.tag_added` et `.tag_removed`, avec l'identifiant et le nom du tag.
+    case ConversationTagAdded = 'conversation.tag_added';
+    case ConversationTagRemoved = 'conversation.tag_removed';
+    case CustomerTagAdded = 'customer.tag_added';
+    case CustomerTagRemoved = 'customer.tag_removed';
+    case ParticipantTagAdded = 'participant.tag_added';
+    case ParticipantTagRemoved = 'participant.tag_removed';
+    case TicketTagAdded = 'ticket.tag_added';
+    case TicketTagRemoved = 'ticket.tag_removed';
 }

@@ -10,6 +10,7 @@ use App\Domain\Messages\Contracts\LinkedMessageAccess;
 use App\Domain\Messages\Models\Message;
 use App\Domain\Notifications\NotifyConcernedUsers;
 use App\Domain\Realtime\BroadcastRealtimeEvents;
+use App\Domain\Telegram\Models\TelegramParticipant;
 use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\VisibleTicketMessages;
 use Carbon\CarbonImmutable;
@@ -57,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
             'conversation' => Conversation::class,
             'customer' => Customer::class,
             'message' => Message::class,
+            'participant' => TelegramParticipant::class,
             'ticket' => Ticket::class,
         ]);
     }

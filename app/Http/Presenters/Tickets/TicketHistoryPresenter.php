@@ -9,6 +9,7 @@ use App\Domain\Teams\Models\Team;
 use App\Domain\Tickets\Enums\TicketPriority;
 use App\Domain\Tickets\Enums\TicketStatus;
 use App\Http\Presenters\Concerns\NamesAssignments;
+use App\Http\Presenters\Concerns\NamesTags;
 use Illuminate\Support\Collection;
 
 /**
@@ -19,6 +20,7 @@ use Illuminate\Support\Collection;
 class TicketHistoryPresenter
 {
     use NamesAssignments;
+    use NamesTags;
 
     private const FIELD_LABELS = [
         'title' => 'le titre',
@@ -71,7 +73,7 @@ class TicketHistoryPresenter
             ActivityAction::TicketStatusChanged => $this->statusChanged($details),
             ActivityAction::TicketUpdated => $this->updated($details),
             ActivityAction::TicketCommentAdded => 'a ajouté un commentaire',
-            default => null,
+            default => $this->tagSentence($log),
         };
     }
 
