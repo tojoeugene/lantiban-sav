@@ -91,5 +91,32 @@ it('leaves the model of the user out of the shared props', function () {
 
     $props = inertiaGet(route('dashboard'))->assertOk()->json('props.realtime');
 
-    expect(array_keys($props))->toBe(['user', 'conversations', 'unrouted']);
+    expect(array_keys($props))->toBe(['user', 'conversations', 'unrouted', 'tickets']);
+});
+
+it('shares the ticket channels of the followed teams, intervenant included (E05-REQ-20)', function (string $actor, array $teams) {
+    $data = conversationPerimeter();
+    $this->actingAs($data['users'][$actor]);
+
+    $expected = array_map(fn (string $team): string => Channels::teamTickets($data['teams'][$team]->id), $teams);
+
+    inertiaGet(route('dashboard'))->assertOk()->assertJsonPath('props.realtime.tickets', $expected);
+})->with([
+    'admin sees every team' => ['admin', ['Support', 'Logistique']],
+    'supervisor' => ['supervisor', ['Support']],
+    'agent' => ['agent', ['Support']],
+    'observer' => ['observer', ['Support']],
+    'intervenant' => ['intervenant', ['Support']],
+]);
+
+it('sorts the ticket channels by team id', function () {
+    $data = conversationPerimeter();
+    $agent = $data['users']['agent'];
+    $data['teams']['Logistique']->members()->attach($agent);
+    $this->actingAs($agent);
+
+    $ids = collect([$data['teams']['Support']->id, $data['teams']['Logistique']->id])->sort()->values();
+
+    inertiaGet(route('dashboard'))->assertOk()
+        ->assertJsonPath('props.realtime.tickets', $ids->map(fn (int $id): string => Channels::teamTickets($id))->all());
 });

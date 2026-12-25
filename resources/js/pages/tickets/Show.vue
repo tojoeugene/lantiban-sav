@@ -11,6 +11,7 @@ import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import TicketStatusMenu from '@/components/tickets/TicketStatusMenu.vue';
 import { Button } from '@/components/ui/button';
+import { useTicketRealtime } from '@/composables/useRealtime';
 import { useShortcuts } from '@/composables/useShortcuts';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
 import { LINKED_ONLY_HINT, showsLinkedOnlyHint } from '@/lib/tickets';
@@ -28,7 +29,7 @@ import type {
 } from '@/types';
 import { TicketPriorityLabels } from '@/types/enums.generated';
 
-defineProps<{
+const props = defineProps<{
     ticket: TicketDetail;
     linkedMessages: LinkedMessage[];
     comments: TicketComment[];
@@ -44,6 +45,9 @@ const page = usePage();
 const editing = ref(false);
 const heading = ref<HTMLElement | null>(null);
 const assignment = ref<InstanceType<typeof TicketAssignment> | null>(null);
+
+// Détail en direct (Q63) : le commentaire en cours et le dialogue ouvert restent.
+useTicketRealtime(() => ({ openTicketId: props.ticket.id }));
 
 useShortcuts((key, event) => {
     if (key === 'a') {

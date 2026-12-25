@@ -43,6 +43,8 @@ declare module '@inertiajs/core' {
                 conversations: string[];
                 // Conversations sans équipe, pour l'accès global seulement (Q49 §13).
                 unrouted: string | null;
+                // Canaux des tickets, une par équipe suivie (Q63).
+                tickets: string[];
             } | null;
             [key: string]: unknown;
         };

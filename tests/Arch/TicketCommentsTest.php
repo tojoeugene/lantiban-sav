@@ -96,7 +96,7 @@ it('creates ticket_comments with no message, direction or send column (INV-2)', 
     }
 });
 
-it('dispatches TicketCommentAdded after commit with ids only, and does not broadcast it (Q53 §6, Q58 §6)', function () {
+it('dispatches TicketCommentAdded after commit with ids only, and broadcasts it (Q58 §6, Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
     $parameters = array_map(
         fn (ReflectionParameter $parameter): string => $parameter->getName(),
@@ -104,7 +104,7 @@ it('dispatches TicketCommentAdded after commit with ids only, and does not broad
     );
 
     expect(class_implements(TicketCommentAdded::class))->toContain(ShouldDispatchAfterCommit::class)
-        ->and(array_keys($listened))->not->toContain(TicketCommentAdded::class)
+        ->and(array_keys($listened))->toContain(TicketCommentAdded::class)
         ->and($parameters)->toBe(['ticketId', 'commentId']);
 });
 

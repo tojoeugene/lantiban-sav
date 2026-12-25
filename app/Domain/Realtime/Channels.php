@@ -24,6 +24,11 @@ final class Channels
         return "team.{$teamId}.conversations";
     }
 
+    public static function teamTickets(int $teamId): string
+    {
+        return "team.{$teamId}.tickets";
+    }
+
     /**
      * Lignes des conversations sans équipe, pour qui a l'accès global (Q49 §13).
      */

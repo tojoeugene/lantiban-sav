@@ -9,7 +9,7 @@ use Illuminate\Foundation\Events\Dispatchable;
  * Ticket réaffecté ou pris en charge (AD-4) ; la première affectation, à la
  * création, ne le publie pas (Q71 §7). Identifiants seulement, publiés après
  * validation : anciennes et nouvelles valeurs, pour les notifications (Q62) et
- * le temps réel de la story 5.4.
+ * le temps réel (Q63).
  */
 class TicketAssigned implements ShouldDispatchAfterCommit
 {

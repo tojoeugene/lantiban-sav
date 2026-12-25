@@ -87,12 +87,17 @@ class HandleInertiaRequests extends Middleware
                 'user' => Channels::user($user->id),
                 'conversations' => array_map(
                     Channels::teamConversations(...),
-                    $this->conversationTeamIds($user, $request),
+                    $this->followedTeamIds($user, $request, Permission::ConversationsViewAll, Permission::ConversationsView),
                 ),
                 // Conversations sans équipe : l'accès global seul les suit (Q49 §13).
                 'unrouted' => $this->perimeterOf($user, $request)->globalFor(Permission::ConversationsViewAll)
                     ? Channels::unrouted()
                     : null,
+                // Listes de tickets suivies, une par équipe (Q63 §1).
+                'tickets' => array_map(
+                    Channels::teamTickets(...),
+                    $this->followedTeamIds($user, $request, Permission::TicketsViewAll, Permission::TicketsView),
+                ),
             ],
             'app' => [
                 'displayTimezone' => config('sav.display_timezone'),
@@ -117,21 +122,21 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Équipes dont la liste de conversations se suit en direct : toutes avec
-     * `conversations.view_all`, sinon celles de l'utilisateur avec
-     * `conversations.view`, sinon aucune.
+     * Équipes dont une liste (conversations ou tickets) se suit en direct :
+     * toutes avec la permission `*.view_all`, sinon celles de l'utilisateur
+     * avec la permission de lecture, sinon aucune.
      *
      * @return list<int>
      */
-    private function conversationTeamIds(User $user, Request $request): array
+    private function followedTeamIds(User $user, Request $request, Permission $viewAll, Permission $view): array
     {
         $perimeter = $this->perimeterOf($user, $request);
 
-        if ($perimeter->globalFor(Permission::ConversationsViewAll)) {
+        if ($perimeter->globalFor($viewAll)) {
             return array_values(array_map(intval(...), Team::query()->orderBy('id')->pluck('id')->all()));
         }
 
-        if (! $user->hasPermission(Permission::ConversationsView)) {
+        if (! $user->hasPermission($view)) {
             return [];
         }
 

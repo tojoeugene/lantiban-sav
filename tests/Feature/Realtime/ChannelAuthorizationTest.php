@@ -2,6 +2,7 @@
 
 use App\Broadcasting\ConversationChannel;
 use App\Broadcasting\TeamConversationsChannel;
+use App\Broadcasting\TeamTicketsChannel;
 use App\Broadcasting\UnroutedConversationsChannel;
 use App\Broadcasting\UserChannel;
 
@@ -154,4 +155,52 @@ it('refuses a channel that does not exist', function () {
     $this->actingAs(conversationPerimeter()['users']['admin']);
 
     authorizeChannel('tickets.1')->assertForbidden();
+});
+
+it('authorises a ticket channel for the team members and for who sees everything (E05-REQ-20)', function (string $actor, int $support, int $logistique) {
+    $data = conversationPerimeter();
+    $this->actingAs($data['users'][$actor]);
+
+    authorizeChannel("team.{$data['teams']['Support']->id}.tickets")->assertStatus($support);
+    authorizeChannel("team.{$data['teams']['Logistique']->id}.tickets")->assertStatus($logistique);
+})->with([
+    'admin' => ['admin', 200, 200],
+    'supervisor' => ['supervisor', 200, 403],
+    'agent' => ['agent', 200, 403],
+    'observer' => ['observer', 200, 403],
+    'intervenant' => ['intervenant', 200, 403],
+]);
+
+it('refuses the ticket channel of another team even to the requester of one of its tickets (E05-REQ-20)', function () {
+    $data = assignmentTickets();
+    $sophie = $data['users']['supervisor'];
+    $this->actingAs($sophie);
+
+    authorizeChannel("team.{$data['teams']['Logistique']->id}.tickets")->assertForbidden();
+    authorizeChannel("user.{$sophie->id}")->assertOk();
+});
+
+it('refuses a ticket channel to a guest, a deactivated account, an unknown or a malformed id (E05-REQ-20)', function () {
+    $data = conversationPerimeter();
+    $support = $data['teams']['Support'];
+    $admin = $data['users']['admin'];
+
+    authorizeChannel("team.{$support->id}.tickets")->assertForbidden();
+
+    $this->actingAs($admin);
+    foreach (['999999', 'abc', '5abc', '-1', '99999999999999999999'] as $id) {
+        authorizeChannel("team.{$id}.tickets")->assertForbidden();
+    }
+
+    $admin->forceFill(['is_active' => false])->save();
+    expect((new TeamTicketsChannel)->join($admin, (string) $support->id))->toBeFalse();
+});
+
+it('refuses every conversation channel to the intervenant (E05-REQ-20)', function () {
+    $data = assignmentTickets();
+    $this->actingAs($data['users']['intervenant']);
+
+    authorizeChannel('conversation.'.$data['conversations']['C']->id)->assertForbidden();
+    authorizeChannel("team.{$data['teams']['Support']->id}.conversations")->assertForbidden();
+    authorizeChannel('conversations.unrouted')->assertForbidden();
 });

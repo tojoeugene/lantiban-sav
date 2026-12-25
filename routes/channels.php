@@ -2,6 +2,7 @@
 
 use App\Broadcasting\ConversationChannel;
 use App\Broadcasting\TeamConversationsChannel;
+use App\Broadcasting\TeamTicketsChannel;
 use App\Broadcasting\UnroutedConversationsChannel;
 use App\Broadcasting\UserChannel;
 use Illuminate\Support\Facades\Broadcast;
@@ -12,3 +13,4 @@ Broadcast::channel('user.{id}', UserChannel::class);
 Broadcast::channel('conversation.{conversation}', ConversationChannel::class);
 Broadcast::channel('team.{team}.conversations', TeamConversationsChannel::class);
 Broadcast::channel('conversations.unrouted', UnroutedConversationsChannel::class);
+Broadcast::channel('team.{team}.tickets', TeamTicketsChannel::class);

@@ -2,13 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { RealtimeEvent } from '@/types/enums.generated';
 import {
     CONVERSATION_EVENTS,
+    CONVERSATION_TICKET_PROPS,
     createFallback,
     createReloadScheduler,
     deactivatedLoginUrl,
     echoEvent,
+    fallbackProps,
     handleSessionTerminated,
     LIST_PROPS,
+    lostElementDecision,
+    lostElementUrl,
     THREAD_PROPS,
+    TICKET_DETAIL_PROPS,
+    TICKET_EVENTS,
+    TICKET_LIST_PROPS,
+    ticketSignalProps,
 } from './realtime';
 
 beforeEach(() => {
@@ -24,12 +32,27 @@ describe('events', () => {
         expect(echoEvent('message.received')).toBe('.message.received');
     });
 
-    it('listens to every exported event but the session and notification ones', () => {
+    it('listens to every exported event but the ticket, session and notification ones', () => {
         expect(CONVERSATION_EVENTS).toContain(RealtimeEvent.MessageReceived);
         expect(CONVERSATION_EVENTS).toContain(RealtimeEvent.AttachmentFailed);
         expect(CONVERSATION_EVENTS).not.toContain(RealtimeEvent.SessionTerminated);
         expect(CONVERSATION_EVENTS).not.toContain(RealtimeEvent.NotificationCreated);
-        expect(CONVERSATION_EVENTS).toHaveLength(Object.values(RealtimeEvent).length - 2);
+        expect(CONVERSATION_EVENTS).toContain(RealtimeEvent.ConversationAssigned);
+        expect(CONVERSATION_EVENTS).not.toContain(RealtimeEvent.TicketAssigned);
+        expect(CONVERSATION_EVENTS).toHaveLength(
+            Object.values(RealtimeEvent).length - TICKET_EVENTS.length - 2,
+        );
+    });
+
+    it('keeps the six ticket events apart', () => {
+        expect([...TICKET_EVENTS].sort()).toEqual([
+            'ticket.assigned',
+            'ticket.comment_added',
+            'ticket.created',
+            'ticket.messages_added',
+            'ticket.status_changed',
+            'ticket.updated',
+        ]);
     });
 });
 
@@ -174,5 +197,115 @@ describe('handleSessionTerminated', () => {
 
         expect(calls).toEqual(['leaveAll', 'disconnect', 'navigate:/login?compte=desactive']);
         expect(deactivatedLoginUrl()).toBe('/login?compte=desactive');
+    });
+});
+
+describe('ticket props', () => {
+    it('never reloads the option lists of the dialogs', () => {
+        [...TICKET_LIST_PROPS, ...TICKET_DETAIL_PROPS, ...CONVERSATION_TICKET_PROPS].forEach(
+            (prop) =>
+                expect(['assignmentTeams', 'teamOptions', 'customerOptions']).not.toContain(prop),
+        );
+    });
+
+    it('reloads the list and the open conversation on any ticket signal', () => {
+        expect(ticketSignalProps('tickets/Index', {}, 7)).toEqual(TICKET_LIST_PROPS);
+        expect(ticketSignalProps('conversations/Index', { conversationOpen: true }, 7)).toEqual(
+            CONVERSATION_TICKET_PROPS,
+        );
+    });
+
+    it('reloads the counter only without an open conversation', () => {
+        expect(ticketSignalProps('conversations/Index', { conversationOpen: false }, 7)).toEqual([
+            'navigation',
+        ]);
+    });
+
+    it('reloads the detail for its own ticket, otherwise the counter only', () => {
+        expect(ticketSignalProps('tickets/Show', { openTicketId: 7 }, 7)).toEqual(
+            TICKET_DETAIL_PROPS,
+        );
+        expect(ticketSignalProps('tickets/Show', { openTicketId: 7 }, 8)).toEqual(['navigation']);
+    });
+
+    it('makes one reload of a mixed burst', () => {
+        const reload = vi.fn();
+        const scheduler = createReloadScheduler({ reload });
+
+        scheduler.request([...LIST_PROPS, ...THREAD_PROPS]);
+        scheduler.request(CONVERSATION_TICKET_PROPS);
+        scheduler.request(CONVERSATION_TICKET_PROPS);
+        vi.advanceTimersByTime(300);
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(reload.mock.calls[0]?.[0].sort()).toEqual([
+            'conversation',
+            'conversationHistory',
+            'conversationTickets',
+            'conversations',
+            'navigation',
+            'thread',
+        ]);
+    });
+});
+
+describe('fallbackProps', () => {
+    it('reloads what each live screen follows', () => {
+        expect(fallbackProps('tickets/Index', false)).toEqual([...TICKET_LIST_PROPS]);
+        expect(fallbackProps('tickets/Show', false)).toEqual([...TICKET_DETAIL_PROPS]);
+        expect(fallbackProps('conversations/Index', false)).toEqual([...LIST_PROPS]);
+        expect(fallbackProps('conversations/Index', true).sort()).toEqual([
+            'conversation',
+            'conversationHistory',
+            'conversationTickets',
+            'conversations',
+            'navigation',
+            'thread',
+        ]);
+        expect(fallbackProps('Dashboard', false)).toEqual([]);
+    });
+});
+
+describe('lostElementUrl', () => {
+    it('goes from a ticket to the default view of the list', () => {
+        expect(lostElementUrl('/tickets/12', '?vue=tous')).toBe('/tickets');
+    });
+
+    it('goes from a conversation to the list with its filters and page', () => {
+        expect(lostElementUrl('/conversations/3')).toBe('/conversations');
+        expect(
+            lostElementUrl('/conversations/3', '?equipe=2&page=3&fil=4&recherche_client=abc'),
+        ).toBe('/conversations?equipe=2&page=3');
+    });
+
+    it('is null for any other screen', () => {
+        expect(lostElementUrl('/tickets')).toBeNull();
+        expect(lostElementUrl('/conversations')).toBeNull();
+        expect(lostElementUrl('/customers/1')).toBeNull();
+        expect(lostElementUrl('/tickets/abc')).toBeNull();
+    });
+});
+
+describe('lostElementDecision', () => {
+    it('keeps the usual behaviour for another status or another screen', () => {
+        expect(lostElementDecision(403, '/tickets/1', '/tickets/1', false)).toBe('default');
+        expect(lostElementDecision(500, '/tickets/1', '/tickets/1', true)).toBe('default');
+        expect(lostElementDecision(404, '/dashboard', '/dashboard', false)).toBe('default');
+    });
+
+    it('ignores a 404 for a page already left', () => {
+        expect(lostElementDecision(404, '/tickets/1', '/tickets/2', false)).toBe('ignore');
+        expect(lostElementDecision(404, '/tickets/1', '/conversations', true)).toBe('ignore');
+    });
+
+    it('leaves the lost element still on screen', () => {
+        expect(lostElementDecision(404, '/conversations/3', '/conversations/3', false)).toBe('leave');
+    });
+
+    it('waits while a visit or a submit of the user is in flight, then checks again', () => {
+        expect(lostElementDecision(404, '/tickets/1', '/tickets/1', true)).toBe('wait');
+        // La visite finie, le chemin décide : parti, ou toujours sur l'élément perdu.
+        expect(lostElementDecision(404, '/tickets/1', '/customers/4', false)).toBe('ignore');
+        expect(lostElementDecision(404, '/tickets/1', '/tickets/1', false)).toBe('leave');
     });
 });

@@ -7,8 +7,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Ticket créé (AD-4). Identifiant seulement, publié après validation. Les
- * notifications l'écoutent (Q62) ; aucune diffusion temps réel avant la story
- * 5.4 (Q53 §6, Q55 §9).
+ * notifications (Q62) et le temps réel (Q63) l'écoutent.
  */
 class TicketCreated implements ShouldDispatchAfterCommit
 {

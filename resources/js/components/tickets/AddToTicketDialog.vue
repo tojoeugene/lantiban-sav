@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,11 @@ const emit = defineEmits<{
 
 const form = useForm<{ message_ids: number[] }>({ message_ids: [] });
 const ticketId = ref<number | null>(null);
+// La liste se recharge en direct : un ticket sorti de la liste n'est plus
+// choisi, et aucun autre ne l'est à la place de l'utilisateur.
+const available = computed(() =>
+    props.tickets.some((ticket) => ticket.id === ticketId.value),
+);
 
 watch(
     () => props.open,
@@ -47,7 +52,7 @@ watch(
 );
 
 function submit(): void {
-    if (ticketId.value === null) {
+    if (ticketId.value === null || !available.value) {
         return;
     }
 
@@ -110,7 +115,7 @@ function submit(): void {
                     </Button>
                     <Button
                         type="submit"
-                        :disabled="form.processing || ticketId === null"
+                        :disabled="form.processing || !available"
                         data-test="add-submit"
                     >
                         <Spinner v-if="form.processing" />

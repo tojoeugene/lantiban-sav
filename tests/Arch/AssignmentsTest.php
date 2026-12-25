@@ -52,7 +52,7 @@ it('writes team_id and assigned_user_id only in the assignment service and at re
     ])->and((new Conversation)->isFillable('assigned_user_id'))->toBeFalse();
 });
 
-it('dispatches ConversationAssigned after commit, with ids only, and does not broadcast it (AD-4)', function () {
+it('dispatches ConversationAssigned after commit, with ids only, and broadcasts it (AD-4, Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
     $types = array_map(
         fn (ReflectionParameter $parameter): string => ltrim((string) $parameter->getType(), '?'),
@@ -60,11 +60,11 @@ it('dispatches ConversationAssigned after commit, with ids only, and does not br
     );
 
     expect(class_implements(ConversationAssigned::class))->toContain(ShouldDispatchAfterCommit::class)
-        ->and(array_keys($listened))->not->toContain(ConversationAssigned::class)
+        ->and(array_keys($listened))->toContain(ConversationAssigned::class)
         ->and(array_unique($types))->toBe(['int']);
 });
 
-it('dispatches TicketAssigned after commit, with ids only, and does not broadcast it (AD-4)', function () {
+it('dispatches TicketAssigned after commit, with ids only, and broadcasts it (AD-4, Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
     $types = array_map(
         fn (ReflectionParameter $parameter): string => ltrim((string) $parameter->getType(), '?'),
@@ -72,7 +72,7 @@ it('dispatches TicketAssigned after commit, with ids only, and does not broadcas
     );
 
     expect(class_implements(TicketAssigned::class))->toContain(ShouldDispatchAfterCommit::class)
-        ->and(array_keys($listened))->not->toContain(TicketAssigned::class)
+        ->and(array_keys($listened))->toContain(TicketAssigned::class)
         ->and(array_unique($types))->toBe(['int']);
 });
 

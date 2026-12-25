@@ -7,8 +7,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Ticket modifié (AD-4, Q57 §8). Identifiant et noms des champs seulement,
- * publiés après validation. Aucun écouteur au Lot 4 et aucune diffusion
- * temps réel avant le Lot 5 (Q53 §6).
+ * publiés après validation. Diffusé par le temps réel (Q63).
  */
 class TicketUpdated implements ShouldDispatchAfterCommit
 {
