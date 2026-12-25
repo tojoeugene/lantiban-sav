@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.28 — 25 décembre 2026 (Q71 issue de la story 5.2, à confirmer)
+> Version : 1.29 — 25 décembre 2026 (Q74 issue de la story 5.5, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -1328,3 +1328,24 @@ Relevées le 24 décembre 2026 pendant le découpage de l'epic « Superviseurs e
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q73), dans docs/01 (F10), docs/02 (R17), docs/03 §4.3, docs/05 §6 et docs/06 §2, et suivie par la story 5.4. Aucun changement de données (docs/04). Elle reste à confirmer.
+
+## Questions issues de la story 5.5
+
+### Q74 — Mentions internes : menu, homonymes, texte modifié, ordre des refus, phrases
+
+**Constat :** Q64 fixe les collègues mentionnables, le stockage et la limite. Rien ne dit quand le menu s'ouvre, comment distinguer deux homonymes, ce qui rend le texte d'une mention « modifié », ce qui arrive si le compte est renommé pendant la saisie, quel contrôle passe en premier, les phrases des notifications, ni le texte du refus d'une note illisible.
+
+**Recommandation :**
+1. Le menu s'ouvre sur un `@` en début de texte ou précédé d'un caractère qui n'est ni une lettre, ni un chiffre, ni `_` (une adresse e-mail ne l'ouvre pas). Il filtre sur une partie du nom, sans tenir compte de la casse ni des accents, et se ferme sans résultat ; `Entrée` ajoute alors une ligne. `Ctrl + Entrée` ajoute toujours le texte.
+2. La liste est triée par nom et lue à l'ouverture du menu. Elle n'est donnée qu'à qui peut ajouter la note ou le commentaire. Un observateur qui voit l'élément est mentionnable. Deux homonymes proposés sont distingués par le nom de leurs équipes. Quand leurs équipes sont les mêmes, ou qu'ils n'en ont aucune, le libellé de leur rôle s'ajoute.
+3. Ordre des contrôles : le nombre (plus de 20, répétitions comprises), puis les comptes, puis le texte. Un compte inconnu, désactivé, hors du périmètre ou l'auteur lui-même, ainsi qu'une mention mal formée, refusent l'ajout avec « Ce collègue n'a pas accès à cet élément. », sans dire lequel de ces cas s'applique.
+4. Une mention reste une mention si le texte à sa position est exactement `@{nom actuel du compte}` et ne touche ni lettre, ni chiffre, ni `_` avant ou après. Sinon l'ajout réussit et elle reste du texte, sans notification ; c'est aussi le cas si le compte vient d'être renommé. Une mention effacée puis rétablie doit être rechoisie.
+5. Dans le texte, la mention s'affiche en gras, sans lien. Après un renommage, l'ancien nom reste affiché (Q64 §5).
+6. Notifications : types `conversation.mentioned` et `ticket.mentioned`. Phrases : « {auteur} vous mentionne dans une note de la conversation {nom} » et « {auteur} vous mentionne dans un commentaire du ticket {numéro} ». Elles ouvrent la conversation ou le ticket, sans aller jusqu'au texte. Le reste suit Q72.
+7. Une note qui contient un octet nul ou un texte illisible est refusée avec « Saisissez une note. », comme un commentaire avec « Saisissez un commentaire. ».
+8. La liste du menu s'intitule « Collègues » ; les lecteurs d'écran entendent « 1 collègue proposé » ou « {n} collègues proposés ».
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q74), dans docs/01 (F14), docs/02 (R18), docs/03 §3.2, §4.3 et §10, docs/04 (`message_mentions`, `notifications`), docs/05 §3 et docs/06 §2, et suivie par la story 5.5. Elle reste à confirmer.

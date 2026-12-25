@@ -11,6 +11,7 @@ use App\Domain\Customers\Queries\SearchCustomers;
 use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
+use App\Domain\Mentions\Queries\MentionableColleagues;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
@@ -69,6 +70,7 @@ class ConversationController extends Controller
         AssignableConversationTeams $assignableTeams,
         ConversationHistory $history,
         ConversationHistoryPresenter $historyPresenter,
+        MentionableColleagues $mentionable,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -136,6 +138,10 @@ class ConversationController extends Controller
             // Fiches proposées par « Lier à un client » (Q54 §3) et par le champ Client du ticket (Q55 §2) : lues à la demande.
             'customerOptions' => Inertia::optional(fn (): array => $user->hasPermission(Permission::CustomersManage) || $user->hasPermission(Permission::TicketsCreate)
                 ? $search->handle($request->query('recherche_client'))
+                : []),
+            // Collègues proposés après « @ » dans une note (Q64, Q74) : lus à la demande, vides sans le droit d'en ajouter une.
+            'mentionables' => Inertia::optional(fn (): array => $user->can('addNote', $current)
+                ? $mentionable->list($user, $current)
                 : []),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
             'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],

@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Tickets;
 
+use App\Http\Requests\Concerns\ValidatesMentions;
 use App\Http\Requests\Tickets\Concerns\ResolvesVisibleTicket;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
@@ -12,12 +12,12 @@ use Illuminate\Validation\Validator;
  * Commentaire interne d'un ticket (F09, R32, Q58). La route exige
  * `tickets.view` puis `tickets.comment` (403 avant tout) ; le périmètre se
  * résout d'abord (404), puis la politique `comment` (403), puis la saisie.
- * Seul `body` est lu : le ticket vient de l'adresse, l'auteur de la session
- * (INV-1, INV-2).
+ * Seuls `body` et `mentions` sont lus : le ticket vient de l'adresse, l'auteur
+ * de la session (INV-1, INV-2).
  */
 class StoreTicketCommentRequest extends FormRequest
 {
-    use ResolvesVisibleTicket;
+    use ResolvesVisibleTicket, ValidatesMentions;
 
     public function authorize(): bool
     {
@@ -31,24 +31,15 @@ class StoreTicketCommentRequest extends FormRequest
     {
         return [
             // Le middleware TrimStrings transforme une saisie blanche en null.
-            'body' => [
-                'required',
-                'string',
-                'max:4096',
-                // PostgreSQL refuse l'octet nul et l'UTF-8 invalide : une erreur de saisie, pas un 500.
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (is_string($value) && (str_contains($value, "\0") || ! mb_check_encoding($value, 'UTF-8'))) {
-                        $fail('Saisissez un commentaire.');
-                    }
-                },
-            ],
+            'body' => ['required', 'string', 'max:4096', $this->readableText('Saisissez un commentaire.')],
             // Un commentaire ne porte jamais de fichier (Q58 §4).
             'file' => ['prohibited'],
         ];
     }
 
     /**
-     * Un fichier, quel que soit le champ qui le porte, refuse le commentaire.
+     * Un fichier, quel que soit le champ qui le porte, refuse le commentaire ;
+     * puis les mentions (Q74).
      *
      * @return array<int, callable(Validator): void>
      */
@@ -58,6 +49,8 @@ class StoreTicketCommentRequest extends FormRequest
             if ($this->allFiles() !== [] && ! $validator->errors()->has('file')) {
                 $validator->errors()->add('file', 'Un commentaire ne peut pas porter de fichier.');
             }
+
+            $this->checkMentions($validator, $this->ticket());
         }];
     }
 

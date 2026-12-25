@@ -20,7 +20,7 @@ class NoteController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $note->handle($user, $request->conversation(), $request->string('content')->value());
+        $note->handle($user, $request->conversation(), $request->string('content')->value(), $request->mentions());
 
         return back(fallback: route('conversations.show', $conversation));
     }

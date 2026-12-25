@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useTicketRealtime } from '@/composables/useRealtime';
 import { useShortcuts } from '@/composables/useShortcuts';
 import { formatDueDate, formatFull, formatRelative } from '@/lib/dates';
+import type { Mentionable } from '@/lib/mentions';
 import { LINKED_ONLY_HINT, showsLinkedOnlyHint } from '@/lib/tickets';
 import { show as showCustomer } from '@/routes/customers';
 import { show as showConversation } from '@/routes/conversations';
@@ -39,6 +40,8 @@ const props = defineProps<{
     customerOptions?: CustomerOption[];
     // Équipes et membres du dialogue « Affecter » ; vide sans le droit d'affecter.
     assignmentTeams?: TicketTeamOption[];
+    // Collègues du menu « @ » d'un commentaire, lus à la demande (Q74).
+    mentionables?: Mentionable[];
 }>();
 
 const page = usePage();
@@ -180,6 +183,7 @@ useShortcuts((key, event) => {
                     :ticket-id="ticket.id"
                     :comments="comments"
                     :can-comment="can.comment"
+                    :mentionables="mentionables"
                 />
 
                 <TicketHistory :entries="history" />

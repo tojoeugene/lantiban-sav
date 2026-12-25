@@ -21,7 +21,7 @@ class TicketCommentController extends Controller
         abort_unless($user instanceof User, 403);
 
         $ticket = $request->ticket();
-        $comment->handle($user, $ticket, $request->body());
+        $comment->handle($user, $ticket, $request->body(), $request->mentions());
 
         return back(fallback: route('tickets.show', $ticket));
     }

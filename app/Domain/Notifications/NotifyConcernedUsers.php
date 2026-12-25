@@ -4,6 +4,7 @@ namespace App\Domain\Notifications;
 
 use App\Domain\Assignments\Events\ConversationAssigned;
 use App\Domain\Assignments\Events\TicketAssigned;
+use App\Domain\Mentions\Events\ColleaguesMentioned;
 use App\Domain\Notifications\Enums\NotificationType;
 use App\Domain\Tickets\Events\TicketCreated;
 use App\Domain\Tickets\Events\TicketStatusChanged;
@@ -38,6 +39,7 @@ final class NotifyConcernedUsers
             TicketAssigned::class => 'ticketAssigned',
             TicketCreated::class => 'ticketCreated',
             TicketStatusChanged::class => 'ticketStatusChanged',
+            ColleaguesMentioned::class => 'colleaguesMentioned',
         ];
     }
 
@@ -102,6 +104,21 @@ final class NotifyConcernedUsers
                 'to' => $event->to,
             ]);
         });
+    }
+
+    /**
+     * Une notification par collègue et par texte, quel que soit le nombre de
+     * mentions (Q74). Ni le texte ni son identifiant ne sont transmis.
+     */
+    public function colleaguesMentioned(ColleaguesMentioned $event): void
+    {
+        $type = $event->conversationId !== null ? NotificationType::ConversationMentioned : NotificationType::TicketMentioned;
+        $data = [$type->elementKey() => (int) ($event->conversationId ?? $event->ticketId), 'by_user_id' => $event->byUserId];
+        $eventId = (string) Str::uuid();
+
+        foreach ($event->userIds as $userId) {
+            $this->send($eventId, $userId, $type, $data);
+        }
     }
 
     /**

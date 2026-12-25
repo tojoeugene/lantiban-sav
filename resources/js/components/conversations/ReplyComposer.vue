@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { Lock, Paperclip, Send, X } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
+import MentionTextarea from '@/components/mentions/MentionTextarea.vue';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -17,6 +18,12 @@ import {
     nextComposerMode,
 } from '@/lib/composer';
 import type { ComposerMode } from '@/lib/composer';
+import {
+    describedByErrors,
+    mentionsToSend,
+    trimLikeServer,
+} from '@/lib/mentions';
+import type { DraftMention, Mentionable } from '@/lib/mentions';
 import { store as storeNote } from '@/routes/conversations/notes';
 import { store } from '@/routes/conversations/replies';
 import type { AttachmentRules, ThreadMessage } from '@/types';
@@ -24,12 +31,15 @@ import type { AttachmentRules, ThreadMessage } from '@/types';
 // Composeur (F07, F08) : « Répondre sur Telegram » et « Note interne ». Chaque
 // onglet garde son propre brouillon ; le texte reste dans le champ tant que
 // l'enregistrement échoue, le fichier joint aussi (Q48 §10). La citation vient
-// du fil ; citation et fichier ne concernent que la réponse.
+// du fil ; citation et fichier ne concernent que la réponse, les mentions « @ »
+// que la note (Q64).
 const props = defineProps<{
     conversation: { id: number; title: string };
     quote: ThreadMessage | null;
     can: { reply: boolean; addNote: boolean };
     attachmentRules?: AttachmentRules;
+    // Collègues du menu « @ » ; absents tant qu'il n'a pas été ouvert.
+    mentionables?: Mentionable[];
 }>();
 
 const emit = defineEmits<{
@@ -49,14 +59,28 @@ const replyForm = useForm<{
     reply_to: null,
     file: null,
 });
-const noteForm = useForm<{ content: string }>({ content: '' });
+const noteForm = useForm<{ content: string; mentions: DraftMention[] }>({
+    content: '',
+    mentions: [],
+});
+// Le serveur refuse un fichier sous la clé `file` ; la note n'en envoie jamais.
+const noteFileError = computed(
+    () => (noteForm.errors as Record<string, string | undefined>).file,
+);
+const noteDescribedBy = computed(() =>
+    describedByErrors([
+        ['note-content-error', noteForm.errors.content],
+        ['note-mentions-error', noteForm.errors.mentions],
+        ['note-file-error', noteFileError.value],
+    ]),
+);
 
 const replyField = ref<InstanceType<typeof Textarea> | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 const attachButton = ref<InstanceType<typeof Button> | null>(null);
 // Refus local, dès la sélection : le fichier n'est pas gardé.
 const fileError = ref<string | null>(null);
-const noteField = ref<InstanceType<typeof Textarea> | null>(null);
+const noteField = ref<InstanceType<typeof MentionTextarea> | null>(null);
 
 const copy = computed(() => composerCopy(mode.value, props.conversation.title));
 const isNote = computed(() => mode.value === 'note');
@@ -142,13 +166,18 @@ function submitNote(): void {
         return;
     }
 
-    noteForm.post(storeNote(props.conversation.id).url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            noteForm.reset();
-            emit('sent');
-        },
-    });
+    noteForm
+        .transform((data) => ({
+            content: trimLikeServer(data.content),
+            mentions: mentionsToSend(data.content, data.mentions),
+        }))
+        .post(storeNote(props.conversation.id).url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                noteForm.reset();
+                emit('sent');
+            },
+        });
 }
 
 function submit(): void {
@@ -180,9 +209,11 @@ function focus(target?: ComposerMode): void {
     }
 
     void nextTick(() => {
-        const field = isNote.value ? noteField.value : replyField.value;
-
-        (field?.$el as HTMLTextAreaElement | undefined)?.focus();
+        if (isNote.value) {
+            noteField.value?.focus();
+        } else {
+            (replyField.value?.$el as HTMLTextAreaElement | undefined)?.focus();
+        }
     });
 }
 
@@ -346,21 +377,32 @@ defineExpose({ focus });
             aria-labelledby="composer-tab-note"
             class="flex flex-col gap-2"
         >
-            <Textarea
+            <MentionTextarea
                 ref="noteField"
                 v-model="noteForm.content"
+                v-model:mentions="noteForm.mentions"
+                :mentionables="mentionables"
                 rows="3"
                 class="border-note-border bg-note text-note-foreground placeholder:text-note-foreground/70"
                 :aria-label="composerCopy('note', conversation.title).ariaLabel"
                 :placeholder="
                     composerCopy('note', conversation.title).placeholder
                 "
-                :aria-invalid="noteForm.errors.content ? true : undefined"
+                :aria-invalid="noteDescribedBy ? true : undefined"
+                :aria-describedby="noteDescribedBy"
                 data-test="note-input"
                 @keydown.ctrl.enter.prevent="submitNote"
                 @keydown.meta.enter.prevent="submitNote"
             />
-            <InputError :message="noteForm.errors.content" />
+            <InputError
+                id="note-content-error"
+                :message="noteForm.errors.content"
+            />
+            <InputError
+                id="note-mentions-error"
+                :message="noteForm.errors.mentions"
+            />
+            <InputError id="note-file-error" :message="noteFileError" />
         </div>
 
         <div class="flex items-center justify-end gap-3">

@@ -159,7 +159,7 @@ Un nom de tag compte 50 caractères au plus et est unique sans tenir compte de l
 ### F14 — Mentions
 Dans les notes internes, un utilisateur peut mentionner un collègue afin de lui signaler un élément. Dans un message Telegram public, un agent peut mentionner un participant lorsque l'identité Telegram et les informations nécessaires sont disponibles.
 
-Une mention interne, dans une note ou un commentaire de ticket, ne désigne qu'un collègue actif qui voit déjà l'élément (Q64). Une mention Telegram ne s'emploie que dans une réponse à un groupe et ne désigne qu'un membre présent, par son nom d'utilisateur ou, à défaut, par son identifiant Telegram (Q65).
+Une mention interne, dans une note ou un commentaire de ticket, ne désigne qu'un collègue actif qui voit déjà l'élément (Q64). Une mention Telegram ne s'emploie que dans une réponse à un groupe et ne désigne qu'un membre présent, par son nom d'utilisateur ou, à défaut, par son identifiant Telegram (Q65). Le menu propose aussi un observateur qui voit l'élément ; un `@` collé à un mot n'est jamais une mention (Q74).
 
 **Critère d'acceptation :** une mention interne identifie le collègue dans l'application et crée une notification interne. Une mention Telegram utilise les informations d'entité fournies par Telegram et ne fabrique pas un nom d'utilisateur.
 

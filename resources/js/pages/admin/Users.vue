@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { KeyRound, Pencil, Plus, X } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import DeactivateUserDialog from '@/components/admin/DeactivateUserDialog.vue';
 import GeneratedPasswordDialog from '@/components/admin/GeneratedPasswordDialog.vue';
 import TeamFormDialog from '@/components/admin/TeamFormDialog.vue';
 import UserFormDialog from '@/components/admin/UserFormDialog.vue';
 import { getInitials } from '@/composables/useInitials';
+import { nextTab } from '@/lib/tabs';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -48,6 +49,23 @@ const tabs: { id: AdminTab; label: string }[] = [
     { id: 'users', label: 'Utilisateurs' },
     { id: 'teams', label: 'Équipes' },
 ];
+
+// Flèches, Début et Fin déplacent la sélection et le focus entre les onglets.
+function onTabKeydown(event: KeyboardEvent): void {
+    const next = nextTab(
+        tabs.map((item) => item.id),
+        activeTab.value,
+        event.key,
+    );
+
+    if (next === null) {
+        return;
+    }
+
+    event.preventDefault();
+    activeTab.value = next;
+    void nextTick(() => document.getElementById(`tab-${next}`)?.focus());
+}
 
 // --- Mot de passe affiché une seule fois ---------------------------------
 const generated = ref<GeneratedPassword | null>(null);
@@ -155,7 +173,10 @@ function teamNames(user: AdminUser): string {
                 type="button"
                 role="tab"
                 :aria-selected="activeTab === item.id"
-                :aria-controls="`panel-${item.id}`"
+                :aria-controls="
+                    activeTab === item.id ? `panel-${item.id}` : undefined
+                "
+                :tabindex="activeTab === item.id ? 0 : -1"
                 class="-mb-px min-h-8 rounded-t-lg border-b-2 px-3.5 py-1.5 text-[13px] font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 :class="
                     activeTab === item.id
@@ -163,6 +184,7 @@ function teamNames(user: AdminUser): string {
                         : 'border-transparent text-muted-foreground hover:bg-accent'
                 "
                 @click="activeTab = item.id"
+                @keydown="onTabKeydown"
             >
                 {{ item.label }}
             </button>

@@ -130,6 +130,9 @@ flowchart TD
   Notifications -. "écoute les événements" .-> Tickets
   Notifications -. "écoute les événements" .-> Conversations
   Tags --> Identity
+  Messages --> Mentions
+  Tickets --> Mentions
+  Notifications -. "écoute les événements" .-> Mentions
   Mentions --> Identity
   Tickets --> Assignments
   Tickets --> Customers

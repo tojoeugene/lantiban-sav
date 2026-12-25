@@ -3,7 +3,7 @@
 namespace App\Domain\Notifications\Enums;
 
 /**
- * Types de notification (F15, Q62, Q72). Le navigateur n'en a pas besoin : les
+ * Types de notification (F15, Q62, Q72, Q74). Le navigateur n'en a pas besoin : les
  * phrases sont construites par le serveur.
  */
 enum NotificationType: string
@@ -13,6 +13,8 @@ enum NotificationType: string
     case TicketAssigned = 'ticket.assigned';
     case TicketUnassigned = 'ticket.unassigned';
     case TicketStatusChanged = 'ticket.status_changed';
+    case ConversationMentioned = 'conversation.mentioned';
+    case TicketMentioned = 'ticket.mentioned';
 
     /** Clé de `data` qui porte l'identifiant de l'élément concerné. */
     public function elementKey(): string
@@ -22,6 +24,9 @@ enum NotificationType: string
 
     public function concernsConversation(): bool
     {
-        return $this === self::ConversationAssigned || $this === self::ConversationUnassigned;
+        return match ($this) {
+            self::ConversationAssigned, self::ConversationUnassigned, self::ConversationMentioned => true,
+            self::TicketAssigned, self::TicketUnassigned, self::TicketStatusChanged, self::TicketMentioned => false,
+        };
     }
 }

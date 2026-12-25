@@ -116,7 +116,7 @@ it('shows nothing and no dot without any notification (E05-REQ-17)', function ()
     }
 });
 
-it('stores ids and enum values only, for the five types (E05-REQ-17)', function () {
+it('stores ids and enum values only, for every type (E05-REQ-17)', function () {
     $data = assignmentTickets();
     ['supervisor' => $sophie, 'fanja' => $fanja, 'agent' => $hery] = $data['users'];
     $support = $data['teams']['Support'];
@@ -126,6 +126,8 @@ it('stores ids and enum values only, for the five types (E05-REQ-17)', function 
     putAssignment($data['conversations']['C'], ['team_id' => $support->id, 'assigned_user_id' => $fanja->id]);
     $this->actingAs($hery);
     $this->put(route('tickets.status.update', $data['tickets']['T']), ['status' => TicketStatus::Resolved->value]);
+    storeNote($data['conversations']['F'], ['content' => '@Fanja', 'mentions' => [mentionEntry($fanja, '@Fanja')]])->assertSessionHasNoErrors();
+    storeTicketComment($data['tickets']['T'], ['body' => '@Fanja', 'mentions' => [mentionEntry($fanja, '@Fanja')]])->assertSessionHasNoErrors();
 
     $rows = Notification::query()->get();
 
@@ -193,7 +195,7 @@ it('shows the generic text for a type or a status written by a later version (E0
     $data = assignmentTickets();
     $hery = $data['users']['agent'];
     $ids = ['ticket_id' => $data['tickets']['T']->id, 'by_user_id' => $data['users']['admin']->id];
-    Notification::factory()->create(['user_id' => $hery->id, 'type' => 'ticket.mentioned', 'data' => $ids]);
+    Notification::factory()->create(['user_id' => $hery->id, 'type' => 'ticket.escalated', 'data' => $ids]);
     Notification::factory()->create(['user_id' => $hery->id, 'type' => 'ticket.status_changed', 'data' => [...$ids, 'from' => 'open', 'to' => 'blocked']]);
     $this->actingAs($hery);
 

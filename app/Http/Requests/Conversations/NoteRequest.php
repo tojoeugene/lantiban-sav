@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Conversations;
 
+use App\Http\Requests\Concerns\ValidatesMentions;
 use App\Http\Requests\Conversations\Concerns\ResolvesVisibleConversation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +16,7 @@ use Illuminate\Validation\Validator;
  */
 class NoteRequest extends FormRequest
 {
-    use ResolvesVisibleConversation;
+    use ResolvesVisibleConversation, ValidatesMentions;
 
     public function authorize(): bool
     {
@@ -29,14 +30,15 @@ class NoteRequest extends FormRequest
     {
         return [
             // Le middleware TrimStrings transforme une saisie blanche en null.
-            'content' => ['required', 'string', 'max:4096'],
+            'content' => ['required', 'string', 'max:4096', $this->readableText('Saisissez une note.')],
             // Une note ne porte jamais de fichier (Q48 §7, INV-2).
             'file' => ['prohibited'],
         ];
     }
 
     /**
-     * Un fichier, quel que soit le champ qui le porte, refuse la note.
+     * Un fichier, quel que soit le champ qui le porte, refuse la note ; puis
+     * les mentions (Q74).
      *
      * @return array<int, callable(Validator): void>
      */
@@ -46,6 +48,8 @@ class NoteRequest extends FormRequest
             if ($this->allFiles() !== [] && ! $validator->errors()->has('file')) {
                 $validator->errors()->add('file', 'Une note ne peut pas porter de fichier.');
             }
+
+            $this->checkMentions($validator, $this->conversation());
         }];
     }
 
