@@ -87,9 +87,11 @@ class TelegramClient
 
     /**
      * Envoie un texte. Les clés facultatives ne partent que si elles sont
-     * renseignées : sujet d'un groupe à sujets et message cité. Si Telegram ne
-     * retrouve plus le message cité, il envoie quand même (Q41 §4).
+     * renseignées : sujet d'un groupe à sujets, message cité et entités des
+     * mentions (Q75). Si Telegram ne retrouve plus le message cité, il envoie
+     * quand même (Q41 §4).
      *
+     * @param  list<array<string, mixed>>  $entities
      * @return array{message_id: int, date: int}
      *
      * @throws TelegramApiException
@@ -100,10 +102,12 @@ class TelegramClient
         #[\SensitiveParameter] string $text,
         ?int $threadId = null,
         ?int $replyToMessageId = null,
+        #[\SensitiveParameter] array $entities = [],
     ): array {
         $params = ['chat_id' => $chatId, 'text' => $text]
             + ($threadId !== null ? ['message_thread_id' => $threadId] : [])
-            + ($replyToMessageId !== null ? ['reply_parameters' => ['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true]] : []);
+            + ($replyToMessageId !== null ? ['reply_parameters' => ['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true]] : [])
+            + ($entities !== [] ? ['entities' => $entities] : []);
 
         $result = $this->call($token, 'sendMessage', $params);
 
@@ -120,6 +124,7 @@ class TelegramClient
      * légende ne part que si elle est renseignée.
      *
      * @param  resource  $file  flux du fichier, ouvert en lecture
+     * @param  list<array<string, mixed>>  $entities  mentions de la légende (Q75)
      * @return array{message_id: int, date: int, file_id: string|null}
      *
      * @throws TelegramApiException
@@ -132,8 +137,9 @@ class TelegramClient
         #[\SensitiveParameter] ?string $caption = null,
         ?int $threadId = null,
         ?int $replyToMessageId = null,
+        #[\SensitiveParameter] array $entities = [],
     ): array {
-        return $this->sendFile('sendPhoto', 'photo', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId);
+        return $this->sendFile('sendPhoto', 'photo', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId, $entities);
     }
 
     /**
@@ -141,6 +147,7 @@ class TelegramClient
      * vidéo ou en GIF (Q48 §4).
      *
      * @param  resource  $file  flux du fichier, ouvert en lecture
+     * @param  list<array<string, mixed>>  $entities  mentions de la légende (Q75)
      * @return array{message_id: int, date: int, file_id: string|null}
      *
      * @throws TelegramApiException
@@ -153,12 +160,14 @@ class TelegramClient
         #[\SensitiveParameter] ?string $caption = null,
         ?int $threadId = null,
         ?int $replyToMessageId = null,
+        #[\SensitiveParameter] array $entities = [],
     ): array {
-        return $this->sendFile('sendDocument', 'document', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId);
+        return $this->sendFile('sendDocument', 'document', $token, $chatId, $file, $filename, $caption, $threadId, $replyToMessageId, $entities);
     }
 
     /**
      * @param  resource  $file
+     * @param  list<array<string, mixed>>  $entities
      * @return array{message_id: int, date: int, file_id: string|null}
      *
      * @throws TelegramApiException
@@ -173,11 +182,13 @@ class TelegramClient
         #[\SensitiveParameter] ?string $caption,
         ?int $threadId,
         ?int $replyToMessageId,
+        #[\SensitiveParameter] array $entities,
     ): array {
         // Un corps multipart n'a que des valeurs textuelles : jamais de tableau,
         // que Laravel prendrait pour la définition d'une partie.
         $params = ['chat_id' => (string) $chatId]
             + ($caption !== null && $caption !== '' ? ['caption' => $caption] : [])
+            + ($caption !== null && $caption !== '' && $entities !== [] ? ['caption_entities' => json_encode($entities, JSON_THROW_ON_ERROR)] : [])
             + ($threadId !== null ? ['message_thread_id' => (string) $threadId] : [])
             + ($replyToMessageId !== null ? ['reply_parameters' => json_encode(['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true], JSON_THROW_ON_ERROR)] : [])
             + ($method === 'sendDocument' ? ['disable_content_type_detection' => 'true'] : []);

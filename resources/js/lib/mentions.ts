@@ -1,19 +1,28 @@
-// Mentions d'une note ou d'un commentaire (Q64, Q74), en fonctions pures. Les
-// positions sont en unités UTF-16, comme les indices d'une chaîne JavaScript.
-// Le serveur reste seul juge : il revérifie l'accès et le texte.
+// Mentions d'une note, d'un commentaire (Q64, Q74) ou d'une réponse (Q65, Q75),
+// en fonctions pures. Les positions sont en unités UTF-16, comme les indices
+// d'une chaîne JavaScript. Le serveur reste seul juge : il revérifie l'accès et
+// le texte.
 
-/** Collègue proposé par le serveur ; `detail` distingue deux homonymes. */
-export type Mentionable = { id: number; name: string; detail: string | null };
+/**
+ * Collègue ou participant proposé par le serveur ; `detail` distingue deux
+ * homonymes. `token` est le texte à insérer, `@{name}` quand il manque.
+ */
+export type Mentionable = {
+    id: number;
+    name: string;
+    token?: string;
+    detail: string | null;
+};
 
 /** Mention choisie dans le menu, suivie tant que son texte n'est pas touché. */
 export type DraftMention = {
-    user_id: number;
-    name: string;
+    id: number;
+    token: string;
     offset: number;
     length: number;
 };
 
-export type SentMention = Pick<DraftMention, 'user_id' | 'offset' | 'length'>;
+export type SentMention = Pick<DraftMention, 'id' | 'offset' | 'length'>;
 
 export type MentionRange = { offset: number; length: number };
 
@@ -79,7 +88,10 @@ function fold(value: string): string {
     return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Sur une partie du nom, sans tenir compte de la casse ni des accents. */
+/**
+ * Sur une partie du nom ou du texte inséré (nom d'utilisateur), sans tenir
+ * compte de la casse ni des accents.
+ */
 export function filterColleagues(
     colleagues: Mentionable[],
     query: string,
@@ -87,26 +99,38 @@ export function filterColleagues(
     const wanted = fold(query);
 
     return colleagues.filter((colleague) =>
-        fold(colleague.name).includes(wanted),
+        [colleague.name, colleague.token ?? ''].some((value) =>
+            fold(value).includes(wanted),
+        ),
     );
 }
 
-/** Remplace le `@` tapé par le nom choisi, suivi d'un espace. */
+/**
+ * Remplace le `@` tapé par le texte du choix, suivi d'un espace. Un texte sans
+ * `@` (nom affiché) absorbe aussi les `@` placés juste devant : Telegram y
+ * lirait le nom d'utilisateur d'un autre compte (Q75).
+ */
 export function insertMention(
     text: string,
     start: number,
     caret: number,
-    colleague: Pick<Mentionable, 'id' | 'name'>,
+    colleague: Pick<Mentionable, 'id' | 'name' | 'token'>,
     mentions: DraftMention[],
 ): { text: string; caret: number; mentions: DraftMention[] } {
-    const token = `@${colleague.name}`;
+    const token = colleague.token ?? `@${colleague.name}`;
+    let from = start;
+
+    while (!token.startsWith('@') && text[from - 1] === '@') {
+        from--;
+    }
+
     const rest = text.slice(caret);
     const next =
-        text.slice(0, start) +
+        text.slice(0, from) +
         token +
         (rest.startsWith(' ') ? '' : ' ') +
         rest;
-    const end = start + token.length + 1;
+    const end = from + token.length + 1;
 
     return {
         text: next,
@@ -114,9 +138,9 @@ export function insertMention(
         mentions: [
             ...shiftMentions(mentions, text, next, end),
             {
-                user_id: colleague.id,
-                name: colleague.name,
-                offset: start,
+                id: colleague.id,
+                token,
+                offset: from,
                 length: token.length,
             },
         ],
@@ -198,7 +222,7 @@ export function trimLikeServer(text: string): string {
 
 /**
  * Les mentions à envoyer avec `trimLikeServer(text)` : positions dans ce texte,
- * et seulement celles dont le nom est intact et ne touche aucun mot.
+ * et seulement celles dont le texte est intact et ne touche aucun mot.
  */
 export function mentionsToSend(
     text: string,
@@ -209,20 +233,20 @@ export function mentionsToSend(
 
     return [...mentions]
         .sort((a, b) => a.offset - b.offset)
-        .flatMap(({ user_id, name, offset, length }) => {
+        .flatMap(({ id, token, offset, length }) => {
             const start = offset - removed;
             const end = start + length;
 
             if (
                 start < 0 ||
-                content.slice(start, end) !== `@${name}` ||
+                content.slice(start, end) !== token ||
                 WORD.test(lastCharacter(content.slice(0, start))) ||
                 WORD.test(firstCharacter(content.slice(end)))
             ) {
                 return [];
             }
 
-            return [{ user_id, offset: start, length }];
+            return [{ id, offset: start, length }];
         });
 }
 
@@ -267,6 +291,13 @@ export function mentionCountAnnouncement(count: number): string {
     return count === 1
         ? '1 collègue proposé'
         : `${count} collègues proposés`;
+}
+
+/** Même annonce pour les participants d'un groupe (Q75 §3). */
+export function participantCountAnnouncement(count: number): string {
+    return count === 1
+        ? '1 participant proposé'
+        : `${count} participants proposés`;
 }
 
 /** `aria-describedby` des seules erreurs affichées ; rien sans erreur. */

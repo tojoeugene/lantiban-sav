@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messages\Actions;
 
+use App\Domain\Mentions\Actions\TelegramEntities;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
 use App\Domain\Messages\Enums\SendFailure;
@@ -39,6 +40,7 @@ class SendNextReply
     public function __construct(
         private readonly TelegramClient $telegram,
         private readonly SendThrottle $throttle,
+        private readonly TelegramEntities $entities,
     ) {}
 
     /**
@@ -52,7 +54,7 @@ class SendNextReply
             ->where('direction', MessageDirection::Outgoing)
             ->where('send_status', SendStatus::Pending)
             ->orderBy('id')
-            ->with(['conversation', 'replyTo', 'chat.bot', 'attachments'])
+            ->with(['conversation', 'replyTo', 'chat.bot', 'attachments', 'mentions'])
             ->first();
 
         if ($head === null) {
@@ -72,6 +74,10 @@ class SendNextReply
 
             return 0;
         }
+
+        // Relues des mentions enregistrées avec la réponse : une relance envoie les
+        // mêmes. Construites avant la réservation (INV-3).
+        $entities = $this->entities->handle($head->content, $head->mentions);
 
         // Le fichier est ouvert avant la réservation : un disque en erreur ne doit
         // pas laisser une réponse réservée, que la reprise lirait comme « envoi
@@ -111,12 +117,12 @@ class SendNextReply
 
                 $sent = match (true) {
                     $stream !== null && $head->message_type === MessageType::Photo => $this->telegram->sendPhoto(
-                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted,
+                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted, $entities,
                     ),
                     $stream !== null => $this->telegram->sendDocument(
-                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted,
+                        $token, $chat->telegram_chat_id, $stream, $filename, $head->content, $thread, $quoted, $entities,
                     ),
-                    default => $this->telegram->sendMessage($token, $chat->telegram_chat_id, (string) $head->content, $thread, $quoted),
+                    default => $this->telegram->sendMessage($token, $chat->telegram_chat_id, (string) $head->content, $thread, $quoted, $entities),
                 };
             } catch (TelegramApiException $e) {
                 return $this->handleFailure($head, $e);

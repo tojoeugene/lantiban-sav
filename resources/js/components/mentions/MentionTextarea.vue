@@ -11,17 +11,30 @@ import {
 } from '@/lib/mentions';
 import type { DraftMention, Mentionable, MentionQuery } from '@/lib/mentions';
 
-// Champ d'une note ou d'un commentaire avec son menu « @ » (Q64, Q74). La liste
-// des collègues est demandée au serveur au premier « @ ». Le champ garde le
+// Champ d'une note, d'un commentaire (Q64, Q74) ou d'une réponse à un groupe
+// (Q65, Q75) avec son menu « @ ». La liste (collègues ou participants) est
+// demandée au serveur au premier « @ ». Le champ garde le
 // focus : le menu se pilote au clavier par `aria-activedescendant`. Les
 // attributs et écouteurs du parent vont au champ (dont Ctrl + Entrée).
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    modelValue: string;
-    mentions: DraftMention[];
-    mentionables?: Mentionable[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        modelValue: string;
+        mentions: DraftMention[];
+        mentionables?: Mentionable[];
+        // Prop de la page à demander quand la liste manque.
+        reload?: 'mentionables' | 'groupMembers';
+        title?: string;
+        announce?: (count: number) => string;
+    }>(),
+    {
+        mentionables: undefined,
+        reload: 'mentionables',
+        title: 'Collègues',
+        announce: mentionCountAnnouncement,
+    },
+);
 
 const emit = defineEmits<{
     'update:modelValue': [value: string];
@@ -108,7 +121,7 @@ function onText(value: string | number): void {
     // Redemandée tant qu'elle manque : une demande en échec ne laisse rien.
     // `reloadProps` regroupe les demandes faites pendant un rechargement.
     if (next !== null && props.mentionables === undefined) {
-        reloadProps(['mentionables']);
+        reloadProps([props.reload]);
     }
 
     active.value = next;
@@ -183,7 +196,8 @@ function insert(colleague: Mentionable, start: number, caret: number): void {
 
     emit('update:modelValue', next.text);
     emit('update:mentions', next.mentions);
-    dismissedAt.value = start;
+    // Sa place réelle : des « @ » ont pu être absorbés devant elle.
+    dismissedAt.value = next.mentions.at(-1)?.offset ?? start;
     active.value = null;
 
     void nextTick(() => {
@@ -242,7 +256,7 @@ defineExpose({ focus: () => element()?.focus() });
             :id="listId"
             ref="list"
             role="listbox"
-            aria-label="Collègues"
+            :aria-label="title"
             class="absolute bottom-full left-0 z-50 mb-1 max-h-48 w-full max-w-72 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
             data-test="mention-menu"
             @mousedown.prevent
@@ -283,7 +297,7 @@ defineExpose({ focus: () => element()?.focus() });
         />
 
         <p class="sr-only" role="status" aria-live="polite">
-            {{ open ? mentionCountAnnouncement(results.length) : '' }}
+            {{ open ? announce(results.length) : '' }}
         </p>
     </div>
 </template>

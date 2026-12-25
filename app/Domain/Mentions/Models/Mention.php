@@ -7,8 +7,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Mention enregistrée dans une note ou un commentaire (R18, Q64). `offset` et
- * `length` sont en unités UTF-16. Écrite par `RecordMentions` seulement.
+ * Mention enregistrée dans une note, un commentaire ou une réponse (R18, Q64,
+ * Q65). `offset` et `length` sont en unités UTF-16. Écrite par `RecordMentions`
+ * seulement.
  *
  * @property int $id
  * @property int|null $message_id
@@ -35,6 +36,7 @@ class Mention extends Model
     {
         return [
             'mention_type' => MentionType::class,
+            'mentioned_telegram_user_id' => 'integer',
             'offset' => 'integer',
             'length' => 'integer',
             'created_at' => 'immutable_datetime',

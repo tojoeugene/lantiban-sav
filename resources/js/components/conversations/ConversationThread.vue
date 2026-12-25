@@ -58,6 +58,7 @@ const props = defineProps<{
     assignmentTeams?: TicketTeamOption[];
     customerOptions?: CustomerOption[];
     mentionables?: Mentionable[];
+    groupMembers?: Mentionable[];
 }>();
 
 const emit = defineEmits<{
@@ -543,6 +544,7 @@ function initials(title: string): string {
             :can="conversation.can"
             :attachment-rules="attachmentRules"
             :mentionables="mentionables"
+            :group-members="groupMembers"
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"

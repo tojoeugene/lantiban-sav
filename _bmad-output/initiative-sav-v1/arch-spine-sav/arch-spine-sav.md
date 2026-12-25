@@ -134,6 +134,7 @@ flowchart TD
   Tickets --> Mentions
   Notifications -. "écoute les événements" .-> Mentions
   Mentions --> Identity
+  Mentions --> Telegram
   Tickets --> Assignments
   Tickets --> Customers
   Tickets --> Messages

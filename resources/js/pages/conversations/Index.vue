@@ -47,6 +47,8 @@ const props = defineProps<{
     conversationHistory?: ConversationHistoryEntry[];
     // Collègues du menu « @ » d'une note, lus à la demande (Q74).
     mentionables?: Mentionable[];
+    // Participants du menu « @ » d'une réponse, lus à la demande (Q75).
+    groupMembers?: Mentionable[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -277,6 +279,7 @@ watch(
                 :assignment-teams="assignmentTeams"
                 :customer-options="customerOptions"
                 :mentionables="mentionables"
+                :group-members="groupMembers"
                 @toggle-context="toggleContext"
             />
             <ContextPanel

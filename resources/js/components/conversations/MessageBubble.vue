@@ -209,7 +209,7 @@ const failed = computed(() => props.message.sendStatus === SendStatus.Failed);
             data-test="message-content"
         >
             <MentionedText
-                v-if="message.direction === MessageDirection.Internal"
+                v-if="message.direction !== MessageDirection.Incoming"
                 :text="message.content"
                 :mentions="message.mentions"
             />

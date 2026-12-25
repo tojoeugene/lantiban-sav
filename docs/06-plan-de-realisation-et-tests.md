@@ -158,7 +158,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 ### Mentions et notifications
 - Notification du responsable, de l'ancien responsable qui voit encore l'élément et du demandeur ; aucune pour l'auteur, un compte désactivé, un compte hors périmètre ou une équipe sans agent ; une seule si le traitement est relancé ; élément devenu inaccessible sans lien ni numéro ; notification d'autrui introuvable (Q62). Aucune si seule l'équipe change ; deux réaffectations identiques à la suite donnent deux notifications ; clic après perte d'accès : lue, retour à la page des notifications (Q72).
 - Mention interne d'une note et d'un commentaire : notification sans texte, aucun appel Telegram ; collègue qui ne voit pas l'élément refusé (Q64). Position exacte après un emoji et des espaces retirés ; compte renommé, texte modifié ou `@` collé à un mot : texte simple, sans notification ; nom contenant du HTML affiché tel quel ; note avec octet nul refusée sans erreur 500 (Q74).
-- Mention Telegram : `text_mention` avec positions UTF-16 exactes (emoji, espaces retirés, légende) ; membre parti refusé ; relance avec les mêmes entités ; réponse sans mention inchangée (Q65).
+- Mention Telegram : `text_mention` avec positions UTF-16 exactes (emoji, espaces retirés, légende) ; membre parti refusé ; relance avec les mêmes entités ; réponse sans mention inchangée (Q65). Réponse avec fichier, mention et retour à la ligne : positions exactes ; nom contenant `@` ; `@` devant un nom mentionné sans nom d'utilisateur, absorbé à l'insertion et refusé s'il est tapé ensuite ; mention dans une discussion privée refusée (Q75).
 
 ### Tickets
 - Création depuis un message.

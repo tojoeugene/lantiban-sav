@@ -449,3 +449,19 @@ it('turns a stray request into a LogicException without the address or the token
             ->and((string) $e)->not->toContain(CLIENT_TEST_TOKEN)->not->toContain('api.telegram.org');
     }
 });
+
+it('sends the entities with a text and as a JSON string with a file, and no key when there is none', function () {
+    $entities = [['type' => 'text_mention', 'offset' => 0, 'length' => 5, 'user' => ['id' => 810002, 'is_bot' => false, 'first_name' => 'Andry']]];
+    $uploads = captureUploads();
+    fakeTelegram(['sendMessage' => 'sendMessage.ok', 'sendPhoto' => 'sendPhoto.ok', 'sendDocument' => 'sendDocument.ok']);
+    $client = app(TelegramClient::class);
+
+    $client->sendMessage(CLIENT_TEST_TOKEN, -1001234, 'Andry', null, null, $entities);
+    $client->sendPhoto(CLIENT_TEST_TOKEN, -1001234, fopen('php://memory', 'r'), 'a.png', 'Andry', null, null, $entities);
+    $client->sendDocument(CLIENT_TEST_TOKEN, -1001234, fopen('php://memory', 'r'), 'a.pdf', null, null, null, $entities);
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sendMessage')
+        && $request->data() === ['chat_id' => -1001234, 'text' => 'Andry', 'entities' => $entities]);
+    expect(json_decode($uploads[0]['fields']['caption_entities'], true))->toBe($entities)
+        ->and($uploads[1]['fields'])->not->toHaveKey('caption_entities');
+});

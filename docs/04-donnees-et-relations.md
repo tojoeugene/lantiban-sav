@@ -283,7 +283,7 @@ Le serveur doit vérifier que l'objet ciblé existe et que l'utilisateur a le dr
 - timestamps
 - contrainte : exactement un de message_id et ticket_comment_id (Q64)
 
-`offset` et `length` sont en unités UTF-16. Une mention interne renseigne `mentioned_user_id` (Q64), une mention Telegram `mentioned_telegram_user_id`, l'identifiant numérique Telegram en BIGINT (Q65). La base impose le compte qui correspond au type, une position positive ou nulle, une longueur positive et une seule mention par position d'un même texte ; une mention `telegram` ne se rattache qu'à un message (Q74).
+`offset` et `length` sont en unités UTF-16. Une mention interne renseigne `mentioned_user_id` (Q64), une mention Telegram `mentioned_telegram_user_id`, l'identifiant numérique Telegram en BIGINT (Q65). La base impose le compte qui correspond au type, une position positive ou nulle, une longueur positive et une seule mention par position d'un même texte ; une mention `telegram` ne se rattache qu'à un message (Q74). Le texte à la position d'une mention `telegram` dit sa forme : s'il commence par `@`, c'est un nom d'utilisateur ; sinon, un nom envoyé en `text_mention` (Q75).
 
 **notifications**
 - id
