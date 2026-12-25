@@ -12,6 +12,8 @@ enum TicketListView: string
     case Requested = 'mes-demandes';
     case Team = 'mon-equipe';
     case Unassigned = 'non-affectes';
+    // Tout ce que voit déjà un utilisateur sans accès global (Q68).
+    case Perimeter = 'perimetre';
     case All = 'tous';
 
     public function label(): string
@@ -21,6 +23,7 @@ enum TicketListView: string
             self::Requested => 'Mes demandes',
             self::Team => 'Mon équipe',
             self::Unassigned => 'Non affectés',
+            self::Perimeter => 'Tout mon périmètre',
             self::All => 'Tous',
         };
     }

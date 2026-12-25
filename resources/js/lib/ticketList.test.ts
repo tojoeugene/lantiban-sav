@@ -86,6 +86,7 @@ describe('texts', () => {
             'Mes demandes',
             'Mon équipe',
             'Non affectés',
+            'Tout mon périmètre',
             'Tous',
         ]);
     });

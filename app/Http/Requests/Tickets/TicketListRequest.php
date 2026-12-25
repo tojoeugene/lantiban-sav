@@ -31,11 +31,19 @@ class TicketListRequest extends FormRequest
     }
 
     /**
-     * @param  bool  $global  l'utilisateur a l'accès global : seul cas de la vue « Tous »
+     * @param  bool  $global  l'utilisateur a l'accès global : « Tous » ; sinon « Tout mon périmètre »
      */
     public function filters(bool $global): TicketListFilters
     {
         $view = TicketListView::tryFrom($this->queryString(TicketListFilters::KEY_VIEW) ?? '') ?? TicketListView::Mine;
+
+        // « Tous » sans accès global : la vue par défaut (Q59). « Tout mon
+        // périmètre » avec l'accès global : « Tous », les mêmes tickets (Q78).
+        $view = match (true) {
+            $view === TicketListView::All && ! $global => TicketListView::Mine,
+            $view === TicketListView::Perimeter && $global => TicketListView::All,
+            default => $view,
+        };
 
         $statuses = [];
         foreach (explode(',', $this->queryString(TicketListFilters::KEY_STATUS) ?? '') as $value) {
@@ -47,7 +55,7 @@ class TicketListRequest extends FormRequest
         }
 
         return new TicketListFilters(
-            view: $view === TicketListView::All && ! $global ? TicketListView::Mine : $view,
+            view: $view,
             statuses: $statuses,
             priority: TicketPriority::tryFrom($this->queryString(TicketListFilters::KEY_PRIORITY) ?? ''),
             teamId: $this->queryId(TicketListFilters::KEY_TEAM),

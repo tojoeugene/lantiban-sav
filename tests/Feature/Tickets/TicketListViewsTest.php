@@ -115,7 +115,7 @@ it('gives the administrator each view, « Tous » included (E04-REQ-58)', functi
 
 it('gives the other roles their views, without « Tous » (E04-REQ-58)', function () {
     $data = ticketListFixture();
-    $views = ['mes-tickets', 'mes-demandes', 'mon-equipe', 'non-affectes'];
+    $views = ['mes-tickets', 'mes-demandes', 'mon-equipe', 'non-affectes', 'perimetre'];
 
     $this->actingAs($data['users']['supervisor']);
     expect(ticketListNames($data))->toBe(['S3'])

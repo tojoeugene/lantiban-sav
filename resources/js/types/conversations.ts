@@ -44,6 +44,9 @@ export type ConversationFilters = {
     teamId: number | null;
     agentId: number | null;
     unassigned: boolean;
+    status: ConversationStatus | null;
+    // Dans l'ordre de l'énumération.
+    priorities: ConversationPriority[];
 };
 
 export type ConversationFilterOptions = {

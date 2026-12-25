@@ -1,0 +1,22 @@
+# Surcharge d'équipe de bmad-build-auto : le texte d'origine de `customize.toml`,
+# plus un paragraphe sur codebase-memory. À recomparer après une mise à jour de BMad.
+
+[workflow]
+
+implementation_handoff = """
+Launch a subagent with no prior conversation context, with this prompt:
+
+> Read {plan_file} fully and implement it — the plan is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
+>
+> Implement this plan yourself. Do not invoke `bmad-build`, `bmad-build-auto`, or `bmad-agent-dev`, and do not delegate the plan itself to another subagent. You may delegate only bounded subtasks with explicit deliverables; integrate their results and verify the complete implementation yourself.
+>
+> To explore the code, first load the codebase-memory tools with one ToolSearch call: `select:mcp__codebase-memory-mcp__search_graph,mcp__codebase-memory-mcp__trace_path,mcp__codebase-memory-mcp__get_code_snippet`. Then use them (project `D-LANTIBAN-SAV`) to find symbols, callers and single methods, before searching in the shell or reading whole files. They only help you find code: read a whole file before you edit it, and fall back to Grep and Read when the index is behind the code or a tool fails. Say in your report whether you used them.
+>
+> When done, report what you changed, how you verified it, and anything left incomplete or risky.
+>
+> Your final message is your report. Before sending it:
+>
+> - wait for any checks or tests that you started to finish
+> - stop a check that has shown no sign of progress for a long while, and report it as stuck
+> - terminate any server or watcher.
+"""

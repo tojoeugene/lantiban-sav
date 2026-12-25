@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Conversations;
 
 use App\Domain\Conversations\Enums\ConversationKind;
+use App\Domain\Conversations\Enums\ConversationPriority;
+use App\Domain\Conversations\Enums\ConversationStatus;
 use App\Domain\Conversations\Queries\ConversationFilters;
 use App\Domain\Messages\Queries\ConversationThread;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,11 +33,22 @@ class ConversationListRequest extends FormRequest
 
     public function filters(): ConversationFilters
     {
+        $priorities = [];
+        foreach (explode(',', $this->queryString(ConversationFilters::KEY_PRIORITY) ?? '') as $value) {
+            $priority = ConversationPriority::tryFrom($value);
+
+            if ($priority !== null) {
+                $priorities[] = $priority;
+            }
+        }
+
         return new ConversationFilters(
             kind: ConversationKind::tryFrom($this->queryString(ConversationFilters::KEY_KIND) ?? ''),
             teamId: $this->queryId(ConversationFilters::KEY_TEAM),
             agentId: $this->queryId(ConversationFilters::KEY_AGENT),
             unassigned: $this->queryString(ConversationFilters::KEY_UNASSIGNED) === '1',
+            status: ConversationStatus::tryFrom($this->queryString(ConversationFilters::KEY_STATUS) ?? ''),
+            priorities: $priorities,
         );
     }
 

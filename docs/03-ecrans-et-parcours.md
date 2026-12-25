@@ -33,6 +33,8 @@ Pour un intervenant (Q21), les quatre chiffres deviennent : mes tickets ouverts,
 
 Chaque chiffre ouvre la liste qui compte les mêmes éléments. Les listes montrent 10 lignes et leur total. « Mes tâches » : en retard, puis priorité décroissante, puis échéance la plus proche. « Mes demandes » comprend les tickets sans responsable. L'observateur voit les chiffres sans les listes de travail (Q68).
 
+« Mes demandes » et « Non affectés dans mon équipe » suivent l'ordre de « Mes tâches ». Chaque liste a un lien « Tout voir » ; celui de « Mes demandes » ouvre la vue du même nom sur les tickets en cours, qui compte aussi ceux que l'utilisateur s'est affectés. Listes vides : « Aucune tâche en cours. », « Aucune conversation affectée. », « Aucune demande en cours. », « Aucun ticket non affecté. ». Qui ne peut ni répondre ni changer le statut d'un ticket lit « Lecture seule » et « Vous consultez les conversations et tickets de votre périmètre sans pouvoir agir. » à la place des listes. Chiffres : « Conversations ouvertes », « Non affectées », « Urgentes », « Tickets ouverts » ; sans accès aux conversations, « Mes tickets ouverts », « En retard », « Urgents », « Non affectés (équipe) » (Q78).
+
 ## 3. Conversations
 
 ### 3.1 Liste
@@ -54,7 +56,7 @@ Le dernier message est le dernier message entrant ou la dernière réponse, jama
 
 Une conversation sans dernier message vient en fin de liste, sans aperçu ni date. L'aperçu montre le début du texte (100 caractères au plus), sinon le type du message en toutes lettres (« Photo », « Position »). Le menu « Équipe » propose les équipes du périmètre (toutes avec l'accès global), le menu « Agent » les membres de ces équipes ; une valeur de filtre invalide dans l'URL est ignorée ; les membres désactivés restent dans le menu « Agent », et une page au-delà de la dernière renvoie à la dernière page (Q44).
 
-La liste se filtre aussi par statut (`statut`) et par priorité (`priorite`, une ou plusieurs valeurs), pour ouvrir les chiffres du tableau de bord et de la charge (Q68).
+La liste se filtre aussi par statut (`statut`) et par priorité (`priorite`, une ou plusieurs valeurs), pour ouvrir les chiffres du tableau de bord et de la charge (Q68). « Non affectées » avec le statut « Fermée » donne une liste vide (Q78).
 
 ### 3.2 Détail
 Afficher :
@@ -126,7 +128,7 @@ Filtres :
 
 Les vues sont proposées à tout utilisateur qui voit les tickets, « Tous » seulement avec l'accès global ; aucune vue n'écarte les tickets résolus ou fermés, et « Non affectés » retient tous les statuts. URL : `vue` (`mes-tickets` par défaut, non écrite ; `mes-demandes`, `mon-equipe`, `non-affectes`, `tous`), `statut` (plusieurs valeurs séparées par des virgules), `priorite`, `equipe`, `agent_id`, `en_retard=1`. Le menu « Équipe » propose toutes les équipes par nom ; le menu « Agent » les membres de l'équipe choisie, sinon de toutes les équipes, désactivés compris ; changer d'équipe remet « Tous les agents ». Une valeur inconnue est ignorée sans erreur. « Effacer les filtres » garde la vue ; sans filtre, une vue vide affiche « Aucun ticket pour l'instant. ». La ligne affiche le client (sinon « — »), « En retard » en rouge à côté de l'échéance, la date de création au format court (date complète au survol) et le demandeur. Le compteur « Tickets » compte les tickets nouveaux, ouverts ou en attente dont l'utilisateur est responsable, zéro compris (Q59).
 
-Sans accès global, la vue « Tout mon périmètre » (`vue=perimetre`) montre tous les tickets que l'utilisateur voit déjà (Q68). `priorite` accepte plusieurs valeurs séparées par des virgules (Q69).
+Sans accès global, la vue « Tout mon périmètre » (`vue=perimetre`) montre tous les tickets que l'utilisateur voit déjà (Q68) ; ouverte avec l'accès global, elle affiche « Tous » (Q78). `priorite` accepte plusieurs valeurs séparées par des virgules (Q69).
 
 ### 4.2 Création
 Depuis une conversation, l'utilisateur sélectionne un ou plusieurs messages. Depuis la liste des tickets, il crée un ticket sans conversation (Q20). Il renseigne :

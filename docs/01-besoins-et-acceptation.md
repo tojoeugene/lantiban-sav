@@ -190,7 +190,7 @@ Le tableau de bord affiche aussi « Mes tâches » : les tickets affectés à l'
 
 **Charge de l'équipe (Q22) :** un écran réservé aux superviseurs (leurs équipes) et aux administrateurs (toutes les équipes) affiche une ligne par membre : conversations ouvertes affectées, tickets nouveaux, ouverts et en attente, dont haute ou urgente, dont en retard. Chaque nombre ouvre la liste filtrée correspondante. L'écran permet d'affecter les tickets non affectés de l'équipe. Chaque ligne compte les seuls éléments de l'équipe choisie ; un compte désactivé ou retiré qui garde des éléments en cours reste affiché (Q69).
 
-Chaque chiffre du tableau de bord ouvre une liste qui compte les mêmes éléments. « Mes tâches » trie par retard, puis priorité, puis échéance ; l'observateur voit les chiffres sans les listes de travail (Q68).
+Chaque chiffre du tableau de bord ouvre une liste qui compte les mêmes éléments. « Mes tâches » trie par retard, puis priorité, puis échéance ; l'observateur voit les chiffres sans les listes de travail (Q68). Les autres listes de tickets suivent le même ordre ; est en lecture seule qui ne peut ni répondre ni changer le statut d'un ticket (Q78).
 
 **Critère d'acceptation :** les nombres affichés correspondent aux enregistrements présents en base pour le périmètre de l'utilisateur. Les éléments hors de son périmètre ne sont pas comptabilisés dans ses vues restreintes. Un agent n'accède pas à l'écran Charge de l'équipe.
 

@@ -3,6 +3,7 @@ export * from './auth';
 export * from './cannedResponses';
 export * from './conversations';
 export * from './customers';
+export * from './dashboard';
 export * from './navigation';
 export * from './notifications';
 export * from './tags';
