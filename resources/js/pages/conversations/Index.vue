@@ -24,6 +24,7 @@ import type {
     ConversationThreadData,
     ConversationTicketList,
     CustomerOption,
+    Tag,
     TicketTeamOption,
 } from '@/types';
 
@@ -49,6 +50,8 @@ const props = defineProps<{
     mentionables?: Mentionable[];
     // Participants du menu « @ » d'une réponse, lus à la demande (Q75).
     groupMembers?: Mentionable[];
+    // Tags de la conversation ouverte (Q66).
+    tags?: Tag[];
 }>();
 
 // Liste et fil en direct (Q49) : un événement recharge la liste, le compteur
@@ -280,6 +283,7 @@ watch(
                 :customer-options="customerOptions"
                 :mentionables="mentionables"
                 :group-members="groupMembers"
+                :tags="tags"
                 @toggle-context="toggleContext"
             />
             <ContextPanel

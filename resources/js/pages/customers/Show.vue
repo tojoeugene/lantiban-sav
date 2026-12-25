@@ -4,6 +4,8 @@ import { Pencil } from '@lucide/vue';
 import { ref } from 'vue';
 import CustomerConversations from '@/components/customers/CustomerConversations.vue';
 import CustomerFormDialog from '@/components/customers/CustomerFormDialog.vue';
+import ElementTags from '@/components/tags/ElementTags.vue';
+import TicketHistory from '@/components/tickets/TicketHistory.vue';
 import TicketRows from '@/components/tickets/TicketRows.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -16,6 +18,8 @@ import type {
     CustomerIdentity,
     CustomersCan,
     RelatedConversation,
+    Tag,
+    TicketHistoryEntry,
     TicketRow,
 } from '@/types';
 
@@ -25,6 +29,8 @@ const props = defineProps<{
     conversations: RelatedConversation[] | null;
     tickets: TicketRow[];
     can: CustomersCan;
+    tags: Tag[];
+    history: TicketHistoryEntry[];
 }>();
 
 const dialogOpen = ref(false);
@@ -54,12 +60,20 @@ function detach(identity: CustomerIdentity): void {
                     {{ getInitials(customer.name) }}
                 </AvatarFallback>
             </Avatar>
-            <h1
-                class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
-                data-test="customer-name"
-            >
-                {{ customer.name }}
-            </h1>
+            <div class="min-w-0">
+                <h1
+                    class="text-[22px] leading-tight font-semibold tracking-[-0.01em]"
+                    data-test="customer-name"
+                >
+                    {{ customer.name }}
+                </h1>
+                <ElementTags
+                    :key="customer.id"
+                    element="clients"
+                    :id="customer.id"
+                    :tags="tags"
+                />
+            </div>
             <div v-if="can.manage" class="ml-auto">
                 <Button
                     variant="outline"
@@ -102,6 +116,8 @@ function detach(identity: CustomerIdentity): void {
                     <TicketRows :tickets="tickets" />
                 </div>
             </section>
+
+                <TicketHistory :entries="history" />
             </div>
 
             <div class="flex flex-col gap-4">

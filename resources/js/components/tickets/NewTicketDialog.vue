@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useForm, usePage } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { Check } from '@lucide/vue';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -33,11 +34,13 @@ import {
 } from '@/lib/tickets';
 import { formatFull, formatRelative } from '@/lib/dates';
 import { linkedMessagesLabel, messageIdsError } from '@/lib/selection';
+import { knownTagIds, TAG_COPY, toggleTagId } from '@/lib/tags';
 import { store as storeFromConversation } from '@/routes/conversations/tickets';
 import { store } from '@/routes/tickets';
 import type { CustomerOption, ThreadMessage, TicketTeamOption } from '@/types';
 import {
     MessageTypeLabels,
+    Permission,
     TicketPriority,
     TicketPriorityLabels,
     TicketStatus,
@@ -67,6 +70,7 @@ const form = useForm<{
     team_id: number | null;
     assigned_user_id: number | null;
     due_at: string;
+    tag_ids: number[];
 }>({
     title: '',
     description: '',
@@ -76,6 +80,7 @@ const form = useForm<{
     team_id: null,
     assigned_user_id: null,
     due_at: '',
+    tag_ids: [],
 });
 
 const page = usePage();
@@ -83,6 +88,18 @@ const picker = useTemplateRef<InstanceType<typeof CustomerPicker>>('picker');
 const customerName = ref<string | null>(null);
 
 const agents = computed(() => agentChoices(props.teamOptions, form.team_id));
+
+// Champ « Tags » (Q66) : seulement pour qui peut en appliquer ; choix lus à l'ouverture.
+const canApplyTags = computed(() =>
+    page.props.auth.permissions.includes(Permission.TagsApply),
+);
+const tagOptions = computed(() => page.props.tagOptions);
+
+function loadTags(): void {
+    if (canApplyTags.value) {
+        router.reload({ only: ['tagOptions'], preserveErrors: true });
+    }
+}
 
 watch(
     () => props.open,
@@ -93,6 +110,9 @@ watch(
 
         form.reset();
         form.clearErrors();
+        // `useForm` garde la saisie envoyée comme valeurs par défaut : les tags
+        // d'un ticket précédent ne doivent pas rester cochés.
+        form.tag_ids = [];
         form.team_id = props.source
             ? defaultTeamForConversation(props.teamOptions, props.source.teamId)
             : defaultTeamId(props.teamOptions);
@@ -100,9 +120,19 @@ watch(
 
         form.customer_id = proposed?.id ?? null;
         customerName.value = proposed?.name ?? null;
+        loadTags();
     },
     { immediate: true },
 );
+
+watch(tagOptions, (options) => {
+    if (options !== undefined) {
+        // Un tag supprimé entre-temps ne reste pas choisi sans être visible.
+        form.tag_ids = knownTagIds(form.tag_ids, options);
+    } else if (props.open && !form.processing) {
+        loadTags();
+    }
+});
 
 // Changer d'équipe remet « Personne en particulier » (Q55 §2).
 watch(
@@ -137,8 +167,11 @@ function submit(): void {
                     emit('update:open', false);
                     emit('created');
                 },
-                // Une erreur de validation recharge la page sans les fiches proposées.
-                onError: () => picker.value?.reload(),
+                // Une erreur de validation recharge la page sans les fiches ni les tags proposés.
+                onError: () => {
+                    picker.value?.reload();
+                    loadTags();
+                },
             },
         );
 }
@@ -326,6 +359,51 @@ function submit(): void {
                         <Input id="ticket-due" v-model="form.due_at" type="date" />
                         <InputError :message="form.errors.due_at" />
                     </div>
+                </div>
+
+                <div
+                    v-if="canApplyTags"
+                    class="flex flex-col gap-[5px]"
+                    role="group"
+                    aria-labelledby="ticket-tags"
+                >
+                    <span id="ticket-tags" class="text-[13px] font-semibold">
+                        Tags
+                    </span>
+                    <p v-if="tagOptions === undefined" class="text-[13px] text-muted-foreground">
+                        Chargement…
+                    </p>
+                    <p
+                        v-else-if="tagOptions.length === 0"
+                        class="text-[13px] text-muted-foreground"
+                        data-test="ticket-no-tags"
+                    >
+                        {{ TAG_COPY.empty }}
+                    </p>
+                    <div v-else class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto p-0.5">
+                        <button
+                            v-for="tag in tagOptions"
+                            :key="tag.id"
+                            type="button"
+                            class="inline-flex min-h-8 max-w-full items-center gap-1 rounded-sm border px-2.5 text-[13px] outline-none [overflow-wrap:anywhere] focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            :class="
+                                form.tag_ids.includes(tag.id)
+                                    ? 'border-primary bg-primary-soft font-semibold text-primary'
+                                    : 'border-dashed hover:bg-accent'
+                            "
+                            :aria-pressed="form.tag_ids.includes(tag.id)"
+                            data-test="ticket-tag"
+                            @click="form.tag_ids = toggleTagId(form.tag_ids, tag.id)"
+                        >
+                            <Check
+                                v-if="form.tag_ids.includes(tag.id)"
+                                class="size-3.5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {{ tag.name }}
+                        </button>
+                    </div>
+                    <InputError :message="form.errors.tag_ids" />
                 </div>
 
                 <DialogFooter>

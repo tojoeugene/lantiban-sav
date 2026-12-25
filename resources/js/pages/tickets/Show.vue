@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import { ref } from 'vue';
 import PriorityIndicator from '@/components/conversations/PriorityIndicator.vue';
+import ElementTags from '@/components/tags/ElementTags.vue';
 import EditTicketDialog from '@/components/tickets/EditTicketDialog.vue';
 import LinkedMessages from '@/components/tickets/LinkedMessages.vue';
 import TicketAssignment from '@/components/tickets/TicketAssignment.vue';
@@ -22,6 +23,7 @@ import { index } from '@/routes/tickets';
 import type {
     CustomerOption,
     LinkedMessage,
+    Tag,
     TicketComment,
     TicketDetail,
     TicketDetailCan,
@@ -35,6 +37,7 @@ const props = defineProps<{
     linkedMessages: LinkedMessage[];
     comments: TicketComment[];
     history: TicketHistoryEntry[];
+    tags: Tag[];
     can: TicketDetailCan;
     // Fiches proposées par le champ Client de « Modifier » ; absentes tant que le serveur n'a pas répondu.
     customerOptions?: CustomerOption[];
@@ -257,6 +260,15 @@ useShortcuts((key, event) => {
                         >
                             {{ formatRelative(ticket.createdAt, page.props.app.displayTimezone) }}
                         </time>
+                    </dd>
+                    <dt class="text-muted-foreground">Tags</dt>
+                    <dd class="min-w-0">
+                        <ElementTags
+                            :key="ticket.id"
+                            element="tickets"
+                            :id="ticket.id"
+                            :tags="tags"
+                        />
                     </dd>
                 </dl>
             </section>

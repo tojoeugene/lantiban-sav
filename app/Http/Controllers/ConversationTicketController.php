@@ -32,6 +32,7 @@ class ConversationTicketController extends Controller
             $request->customer(),
             $conversation,
             $request->messageIds(),
+            $request->tagIds(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Ticket {$ticket->ticket_number} créé."]);

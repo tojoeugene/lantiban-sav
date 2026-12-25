@@ -21,7 +21,9 @@ class StoreConversationTicketRequest extends StoreTicketRequest
 
     public function authorize(): bool
     {
-        return Gate::forUser($this->user())->allows('createTicket', $this->conversation());
+        // Périmètre (404) et politique d'abord, puis la permission des tags demandés (403).
+        return Gate::forUser($this->user())->allows('createTicket', $this->conversation())
+            && parent::authorize();
     }
 
     /**

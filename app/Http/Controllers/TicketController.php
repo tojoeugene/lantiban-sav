@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Mentions\Queries\MentionableColleagues;
+use App\Domain\Tags\Queries\ElementTags;
 use App\Domain\Tickets\Actions\ChangeTicketStatus;
 use App\Domain\Tickets\Actions\CreateTicket;
 use App\Domain\Tickets\Actions\UpdateTicket;
@@ -119,6 +120,7 @@ class TicketController extends Controller
         SearchCustomers $search,
         AssignableTeams $assignable,
         MentionableColleagues $mentionable,
+        ElementTags $elementTags,
         string $ticket,
     ): Response {
         $user = $this->user($request);
@@ -157,6 +159,8 @@ class TicketController extends Controller
                 ->all()),
             'comments' => fn (): array => $this->comments->present($commentsQuery->handle($found)),
             'history' => fn (): array => $this->history->present($historyQuery->handle($found)),
+            // À part de `ticket` : les droits d'en ajouter ou d'en retirer viennent de `auth.permissions` (Q66).
+            'tags' => fn (): array => $elementTags->handle($found),
             'can' => $can,
             // Équipes et membres du dialogue « Affecter » : lus seulement pour qui peut affecter.
             'assignmentTeams' => fn (): array => $can['assign']
@@ -205,6 +209,7 @@ class TicketController extends Controller
             $request->team(),
             $request->assignee(),
             $request->customer(),
+            tagIds: $request->tagIds(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Ticket {$ticket->ticket_number} créé."]);

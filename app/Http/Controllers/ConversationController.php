@@ -17,6 +17,7 @@ use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
 use App\Domain\Realtime\Channels;
+use App\Domain\Tags\Queries\ElementTags;
 use App\Domain\Tickets\Queries\ConversationTickets;
 use App\Domain\Tickets\Queries\MessageTickets;
 use App\Domain\Tickets\Queries\TicketTeamOptions;
@@ -73,6 +74,7 @@ class ConversationController extends Controller
         ConversationHistoryPresenter $historyPresenter,
         MentionableColleagues $mentionable,
         MentionableParticipants $participants,
+        ElementTags $elementTags,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -111,6 +113,8 @@ class ConversationController extends Controller
                     'blocks' => $blocks,
                 ];
             },
+            // Tags de la conversation ouverte (F13) : jamais diffusés (Q63 §7).
+            'tags' => fn (): array => $elementTags->handle($current),
             // Canal du fil ouvert (Q49 §1) : le navigateur s'y abonne, le serveur l'autorise par la policy.
             'conversationChannel' => Channels::conversation($current->id),
             // Tickets visibles de la conversation (Q56 §7) : panneau de contexte et dialogue d'ajout.

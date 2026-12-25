@@ -1,6 +1,7 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type { NotificationItem } from '@/types/notifications';
+import type { Tag } from '@/types/tags';
 import type { FlashData } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
@@ -37,6 +38,8 @@ declare module '@inertiajs/core' {
             };
             // Les 10 dernières, présentes seulement après l'ouverture de la cloche.
             notificationBell?: NotificationItem[];
+            // Choix des menus de tags, présents seulement après leur ouverture (Q66).
+            tagOptions?: Tag[];
             // Canaux temps réel à écouter (Q49 §1), nul hors connexion.
             realtime: {
                 user: string;
