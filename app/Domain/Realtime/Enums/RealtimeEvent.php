@@ -19,4 +19,11 @@ enum RealtimeEvent: string
     case AttachmentFailed = 'attachment.failed';
     case SessionTerminated = 'session.terminated';
     case NotificationCreated = 'notification.created';
+    case TicketCreated = 'ticket.created';
+    case TicketUpdated = 'ticket.updated';
+    case TicketStatusChanged = 'ticket.status_changed';
+    case TicketMessagesAdded = 'ticket.messages_added';
+    case TicketCommentAdded = 'ticket.comment_added';
+    case TicketAssigned = 'ticket.assigned';
+    case ConversationAssigned = 'conversation.assigned';
 }

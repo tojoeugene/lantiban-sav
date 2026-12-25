@@ -76,20 +76,20 @@ it('reads tickets only through visibleTo in the HTTP layer and the ticket querie
     expect($reads)->toBeGreaterThan(0);
 });
 
-it('dispatches TicketCreated after commit and does not broadcast it before Lot 5 (Q53 §6)', function () {
+it('dispatches TicketCreated after commit and broadcasts it (Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
 
     expect(class_implements(TicketCreated::class))->toContain(ShouldDispatchAfterCommit::class)
-        ->and(array_keys($listened))->not->toContain(TicketCreated::class)
+        ->and(array_keys($listened))->toContain(TicketCreated::class)
         ->and((new ReflectionClass(TicketCreated::class))->getConstructor()?->getParameters()[0]->getName())->toBe('ticketId');
 });
 
-it('dispatches TicketMessagesAdded after commit with the ticket and message ids, and does not broadcast it (Q53 §6, Q56 §9)', function () {
+it('dispatches TicketMessagesAdded after commit with the ticket and message ids, and broadcasts it (Q56 §9, Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
     $parameters = array_map(fn (ReflectionParameter $parameter): string => $parameter->getName(), (new ReflectionClass(TicketMessagesAdded::class))->getConstructor()?->getParameters() ?? []);
 
     expect(class_implements(TicketMessagesAdded::class))->toContain(ShouldDispatchAfterCommit::class)
-        ->and(array_keys($listened))->not->toContain(TicketMessagesAdded::class)
+        ->and(array_keys($listened))->toContain(TicketMessagesAdded::class)
         ->and($parameters)->toBe(['ticketId', 'messageIds']);
 });
 
@@ -133,7 +133,7 @@ it('writes ticket links through the linker only, never through the relation (R31
     expect($offenders)->toBe([]);
 });
 
-it('dispatches TicketUpdated and TicketStatusChanged after commit, with ids and values only, and does not broadcast them (Q53 §6, Q57 §8)', function () {
+it('dispatches TicketUpdated and TicketStatusChanged after commit, with ids and values only, and broadcasts them (Q57 §8, Q63)', function () {
     $listened = (new BroadcastRealtimeEvents)->subscribe(new Dispatcher);
     $parameters = fn (string $class): array => array_map(
         fn (ReflectionParameter $parameter): string => $parameter->getName(),
@@ -142,7 +142,7 @@ it('dispatches TicketUpdated and TicketStatusChanged after commit, with ids and 
 
     foreach ([TicketUpdated::class, TicketStatusChanged::class] as $event) {
         expect(class_implements($event))->toContain(ShouldDispatchAfterCommit::class)
-            ->and(array_keys($listened))->not->toContain($event);
+            ->and(array_keys($listened))->toContain($event);
     }
 
     expect($parameters(TicketUpdated::class))->toBe(['ticketId', 'fields'])

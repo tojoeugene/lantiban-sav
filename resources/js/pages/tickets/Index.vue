@@ -7,6 +7,7 @@ import NewTicketDialog from '@/components/tickets/NewTicketDialog.vue';
 import TicketListFilters from '@/components/tickets/TicketListFilters.vue';
 import TicketRows from '@/components/tickets/TicketRows.vue';
 import { Button } from '@/components/ui/button';
+import { useTicketRealtime } from '@/composables/useRealtime';
 import {
     clearedFilters,
     hasTicketFilter,
@@ -34,6 +35,9 @@ defineProps<{
 }>();
 
 const dialogOpen = ref(false);
+
+// Liste en direct (Q63) : un signal de ticket recharge les lignes et le compteur.
+useTicketRealtime(() => ({}));
 
 // La vue et les filtres vivent dans l'URL ; un changement repart de la première page.
 function applyFilters(next: Filters): void {

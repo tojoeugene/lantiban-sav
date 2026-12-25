@@ -16,6 +16,14 @@ class TicketPolicy
     public function __construct(private readonly AssignmentRights $rights) {}
 
     /**
+     * Lire un ticket (R17) : sert aux signaux temps réel du canal personnel.
+     */
+    public function view(User $user, Ticket $ticket): bool
+    {
+        return $this->allows($user, Permission::TicketsView, $ticket);
+    }
+
+    /**
      * Modifier titre, description, priorité, échéance et client (F09, Q57 §1).
      */
     public function update(User $user, Ticket $ticket): bool

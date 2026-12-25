@@ -8,7 +8,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 /**
  * Statut d'un ticket changé (AD-4, Q57 §8). Identifiants (ticket et auteur) et
  * valeurs de statut seulement, publiés après validation. Les notifications
- * l'écoutent (Q62) ; aucune diffusion temps réel avant la story 5.4 (Q53 §6).
+ * (Q62) et le temps réel (Q63) l'écoutent.
  */
 class TicketStatusChanged implements ShouldDispatchAfterCommit
 {

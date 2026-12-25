@@ -7,8 +7,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Messages ajoutés à un ticket existant (AD-4, Q56 §9). Identifiants
- * seulement, publiés après validation. Aucun écouteur au Lot 4 et aucune
- * diffusion temps réel avant le Lot 5 (Q53 §6).
+ * seulement, publiés après validation. Diffusé par le temps réel (Q63).
  */
 class TicketMessagesAdded implements ShouldDispatchAfterCommit
 {

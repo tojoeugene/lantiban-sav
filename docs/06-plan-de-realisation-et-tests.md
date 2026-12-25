@@ -193,6 +193,7 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Charge : seuls les éléments de l'équipe choisie sont comptés ; compte désactivé ou retiré affiché tant qu'il garde des éléments ; chaque nombre égale le total de la liste ouverte ; équipe étrangère introuvable (Q69).
 - Tableau de bord : chaque chiffre égale la base et le total de la liste ouverte, pour chaque rôle ; ordre de « Mes tâches » ; « Tout mon périmètre » limitée au périmètre ; observateur sans listes de travail (Q68).
 - Événements de ticket et d'affectation : canaux et charge mince par action, rien sur le canal de la conversation, dernier signal à l'ancien responsable, intervenant abonné aux tickets de ses équipes seulement (Q63).
+- Ancien responsable désactivé ou sans la permission de voir l'élément : aucun signal ; élément ouvert devenu inaccessible : retour à la liste, sans page d'erreur ; dernière page d'une liste vidée en direct : retour à la dernière page existante (Q73).
 
 ### Clients et participants
 - Un participant dans plusieurs groupes.

@@ -1309,3 +1309,22 @@ Relevées le 24 décembre 2026 pendant le découpage de l'epic « Superviseurs e
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q72), dans docs/01 (F15), docs/02 (R17), docs/03 §10, docs/04 (`notifications`), docs/05 §6 et docs/06 §2, et suivie par la story 5.3. Elle reste à confirmer.
+
+## Questions issues de la story 5.4
+
+### Q73 — Temps réel des tickets : identifiant porté, dernier signal, retour à la liste, écrans suivis
+
+**Constat :** Q63 fixe les canaux, les événements et le message d'accès perdu. Rien ne dit ce que désigne `id` pour chaque événement, si l'ancien responsable reçoit le dernier signal quand son rôle ne lui permet plus de voir ce type d'élément, quand l'écran revient à la liste, ce que deviennent alors une saisie et les filtres, ce que montre un dialogue ouvert pendant qu'un collègue modifie le ticket, ni sur quels écrans le compteur « Tickets » suit en direct.
+
+**Recommandation :**
+1. `id` : le commentaire pour `ticket.comment_added` ; sinon le ticket ou la conversation. Les messages ajoutés ne sont pas énumérés. La création d'un ticket ne diffuse que `ticket.created` (Q71 §7).
+2. Dernier signal d'une réaffectation (Q63 §4) : l'ancienne équipe, et l'ancien responsable s'il est actif et si son rôle a encore la permission de voir ce type d'élément, même s'il ne voit plus celui-ci. Le nouveau responsable et le demandeur ne sont avertis que s'ils sont actifs et voient l'élément.
+3. Retour à la liste : seulement quand un rechargement en direct ou de secours répond « introuvable » pour l'élément encore affiché. La page quittée est remplacée dans l'historique du navigateur. La liste des conversations garde ses filtres et sa page ; celle des tickets s'ouvre sur la vue par défaut. Une saisie en cours est abandonnée : l'élément ne peut plus la recevoir. Un rôle qui perd la permission garde la page « Vous n'avez pas accès à cette page. » (Q49 §4).
+4. Un dialogue ouvert garde les valeurs de son ouverture ou de la saisie ; l'enregistrement suit les règles existantes, la dernière écriture l'emporte. Un dialogue ou un champ dont l'utilisateur vient de perdre le droit disparaît.
+5. Une liste dont la dernière page se vide en direct passe à la dernière page existante.
+6. Suivent en direct : la liste et le détail des tickets, l'écran des conversations (pastilles, « Tickets de cette conversation »), et le compteur « Tickets » sur ces écrans. Ailleurs, le compteur et les tickets d'une fiche client se mettent à jour au chargement suivant.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q73), dans docs/01 (F10), docs/02 (R17), docs/03 §4.3, docs/05 §6 et docs/06 §2, et suivie par la story 5.4. Aucun changement de données (docs/04). Elle reste à confirmer.

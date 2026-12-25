@@ -3,7 +3,7 @@ title: "Chacun est notifié de ce qu'on lui confie, et le demandeur de chaque ch
 type: feature
 ticket: '3'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto

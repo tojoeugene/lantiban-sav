@@ -7,8 +7,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Commentaire ajouté à un ticket (AD-4, Q58 §6). Identifiants seulement, jamais
- * le texte, publiés après validation. Aucun écouteur au Lot 4 et aucune
- * diffusion temps réel avant le Lot 5 (Q53 §6).
+ * le texte, publiés après validation. Diffusé par le temps réel (Q63).
  */
 class TicketCommentAdded implements ShouldDispatchAfterCommit
 {

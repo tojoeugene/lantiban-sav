@@ -99,7 +99,7 @@ Les limites de visibilité par rôle et par équipe doivent être appliquées de
 
 **Notifications (Q62) :** seul un compte actif qui voit l'élément est notifié, jamais l'auteur de l'action. L'accès est recalculé à l'affichage : un élément sorti du périmètre ne montre plus ni lien, ni numéro, ni nom. Chacun ne lit, n'ouvre et ne marque que ses propres notifications, sans permission particulière ; celle d'un autre est introuvable (Q72).
 
-**Canal des tickets (Q63) :** `team.{id}.tickets` demande l'accès global aux tickets, ou la permission de les voir et l'appartenance à l'équipe, intervenant compris. Rien d'un ticket ne part sur le canal de sa conversation. À une réaffectation, l'ancienne équipe et l'ancien responsable reçoivent un dernier signal, sans contenu.
+**Canal des tickets (Q63) :** `team.{id}.tickets` demande l'accès global aux tickets, ou la permission de les voir et l'appartenance à l'équipe, intervenant compris. Rien d'un ticket ne part sur le canal de sa conversation. À une réaffectation, l'ancienne équipe et l'ancien responsable reçoivent un dernier signal, sans contenu. L'ancien responsable ne le reçoit que si son compte est actif et si son rôle permet encore de voir ce type d'élément (Q73).
 
 **Périmètre (Q03, Q25) :** un élément est dans le périmètre d'un utilisateur si son équipe fait partie des équipes de l'utilisateur, ou s'il est affecté à cet utilisateur. Un ticket est aussi dans le périmètre de son **demandeur** (l'utilisateur qui l'a créé), pour qu'il puisse le suivre et le commenter.
 

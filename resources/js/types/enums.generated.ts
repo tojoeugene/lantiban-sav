@@ -254,6 +254,13 @@ export const RealtimeEvent = {
     AttachmentFailed: 'attachment.failed',
     SessionTerminated: 'session.terminated',
     NotificationCreated: 'notification.created',
+    TicketCreated: 'ticket.created',
+    TicketUpdated: 'ticket.updated',
+    TicketStatusChanged: 'ticket.status_changed',
+    TicketMessagesAdded: 'ticket.messages_added',
+    TicketCommentAdded: 'ticket.comment_added',
+    TicketAssigned: 'ticket.assigned',
+    ConversationAssigned: 'conversation.assigned',
 } as const;
 
 export type RealtimeEvent = (typeof RealtimeEvent)[keyof typeof RealtimeEvent];

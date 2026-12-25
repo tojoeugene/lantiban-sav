@@ -65,7 +65,8 @@ it('keeps the row and does not retry when Reverb is down, logging ids only (E05-
     runQueueWorkerOnce('default');
 
     $row = Notification::query()->sole();
-    $warnings = array_values(array_filter($logged->getArrayCopy(), fn (MessageLogged $log): bool => $log->message === 'Realtime broadcast failed'));
+    $warnings = array_values(array_filter($logged->getArrayCopy(), fn (MessageLogged $log): bool => $log->message === 'Realtime broadcast failed'
+        && $log->context['event'] === 'notification.created'));
 
     expect(DB::table('jobs')->count())->toBe(0)
         ->and(DB::table('failed_jobs')->count())->toBe(0)

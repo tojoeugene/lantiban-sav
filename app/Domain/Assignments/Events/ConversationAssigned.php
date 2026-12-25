@@ -8,7 +8,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 /**
  * Conversation affectée ou réaffectée (AD-4). Identifiants seulement, publiés
  * après validation : anciennes et nouvelles valeurs, pour les notifications
- * (Q62) et le temps réel de la story 5.4.
+ * (Q62) et le temps réel (Q63).
  */
 class ConversationAssigned implements ShouldDispatchAfterCommit
 {

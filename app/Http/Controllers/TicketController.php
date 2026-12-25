@@ -65,24 +65,22 @@ class TicketController extends Controller
             return $loaded = ['filters' => $filters, 'options' => $options, 'page' => $page];
         };
 
-        // La liste se lit aux visites complètes seulement : un rechargement partiel
-        // (recherche de client du dialogue) ne l'interroge pas.
-        if ($request->header('X-Inertia-Partial-Data') === null) {
-            ['filters' => $filters, 'page' => $page] = $load();
-
-            // Une page au-delà de la dernière ne doit pas faire croire à une liste vide.
-            if ($page->total() > 0 && $page->currentPage() > $page->lastPage()) {
-                $query = $filters->toQuery() + ($page->lastPage() > 1 ? ['page' => $page->lastPage()] : []);
-
-                throw new HttpResponseException(redirect()->to($request->url().($query === [] ? '' : '?'.http_build_query($query))));
-            }
-        }
-
         $canCreate = $user->hasPermission(Permission::TicketsCreate);
 
         return Inertia::render('tickets/Index', [
-            'tickets' => function () use ($load, $list, $user, $perimeter): array {
-                $page = $load()['page'];
+            // La liste ne se lit que si elle est demandée : un rechargement partiel
+            // d'une autre prop (recherche de client du dialogue) ne l'interroge pas.
+            'tickets' => function () use ($request, $load, $list, $user, $perimeter): array {
+                ['filters' => $filters, 'page' => $page] = $load();
+
+                // Une page au-delà de la dernière (lien ancien, dernière ligne partie
+                // en direct) ne doit pas faire croire à une liste vide.
+                if ($page->total() > 0 && $page->currentPage() > $page->lastPage()) {
+                    $query = $filters->toQuery() + ($page->lastPage() > 1 ? ['page' => $page->lastPage()] : []);
+
+                    throw new HttpResponseException(redirect()->to($request->url().($query === [] ? '' : '?'.http_build_query($query))));
+                }
+
                 $ids = array_values(array_map(fn (Ticket $ticket): int => $ticket->id, $page->items()));
 
                 return $this->presenter->listPage($page, $list->overdueIds($user, $perimeter, $ids));
