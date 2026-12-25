@@ -1410,6 +1410,6 @@ Relevées le 24 décembre 2026 pendant le découpage de l'epic « Superviseurs e
 8. Une mention déjà choisie reste dans le brouillon et se décale. Si le texte inséré lui colle une lettre, un chiffre ou `_`, elle part en texte simple, comme à la saisie (Q75 §5).
 
 **Décision :**
-À confirmer par le responsable du projet.
+Ok reco si pertinent et suit les bonnes pratiques des focntionnements des meilleurs apps
 
-**Report :** la recommandation est inscrite, avec le renvoi (Q77), dans docs/01 (F16), docs/03 §9, docs/04 (`canned_responses`) et docs/06 §2, et suivie par la story 5.8. Elle reste à confirmer.
+**Report :** la recommandation est inscrite, avec le renvoi (Q77), dans docs/01 (F16), docs/03 §9, docs/04 (`canned_responses`) et docs/06 §2, et suivie par la story 5.8. Recommandation confirmée le 25 décembre 2026.
