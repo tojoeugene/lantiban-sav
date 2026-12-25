@@ -3,7 +3,7 @@ title: 'Un superviseur voit la charge de son équipe et répartit les tickets no
 type: feature
 ticket: '10'
 created: '2026-12-26'
-status: built
+status: done
 baseline_revision: '8465ac0a9e46206e489c04052b1a2aed2745cf58'
 route: full
 route_source: auto

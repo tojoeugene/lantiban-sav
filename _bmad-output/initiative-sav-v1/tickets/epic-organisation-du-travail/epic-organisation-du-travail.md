@@ -30,6 +30,7 @@ after:
   - epic-tickets-et-clients
 refined: true
 risk: high
+status: done
 ---
 
 # Superviseurs et agents répartissent et suivent le travail de l'équipe
