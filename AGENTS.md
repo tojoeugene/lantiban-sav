@@ -43,3 +43,7 @@ Helpdesk Telegram interne : les agents de l'entreprise traitent depuis un tablea
 - Code, identifiants et messages de commit en anglais (Conventional Commits : `feat:`, `fix:`, `chore:`…) ; textes de l'interface uniquement en français.
 
 <!-- /bmad:context -->
+
+## Exploration du code
+
+- Explorer le code : si codebase-memory-mcp est disponible, l'utiliser d'abord (projet `D-LANTIBAN-SAV` : `search_graph`, `trace_path`, `get_code_snippet`) plutôt que lire des fichiers entiers ; Grep et Read pour les textes, la configuration, avant toute modification, et dès que l'index est en retard sur le code.

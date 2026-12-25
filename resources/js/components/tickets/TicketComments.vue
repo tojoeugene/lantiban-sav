@@ -53,7 +53,9 @@ function submit(): void {
 
     form.transform((data) => ({
         body: trimLikeServer(data.body),
-        mentions: mentionsToSend(data.body, data.mentions),
+        mentions: mentionsToSend(data.body, data.mentions).map(
+            ({ id, offset, length }) => ({ user_id: id, offset, length }),
+        ),
     })).post(store(props.ticketId).url, {
         preserveScroll: true,
         onSuccess: () => form.reset(),

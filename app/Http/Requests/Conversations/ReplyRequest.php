@@ -6,6 +6,7 @@ use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
+use App\Http\Requests\Concerns\ValidatesMentions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -19,10 +20,13 @@ use Illuminate\Validation\Validator;
  * est contrôlée (403) : une permission et le périmètre, jamais un rôle (INV-1).
  * `authorize()` passe avant la validation : un envoi non autorisé n'est jamais
  * inspecté ni rangé. Un seul fichier, vérifié en taille puis en type lu dans
- * son contenu, avant tout enregistrement (Q48).
+ * son contenu, avant tout enregistrement (Q48). Les mentions de participants
+ * sont vérifiées après les droits (Q75 §4).
  */
 class ReplyRequest extends FormRequest
 {
+    use ValidatesMentions;
+
     private ?Conversation $resolved = null;
 
     private ?OutgoingFile $outgoing = null;
@@ -40,6 +44,19 @@ class ReplyRequest extends FormRequest
         return $this->resolved ??= Conversation::query()
             ->visibleTo($user)
             ->findOrFail((string) $this->route('conversation'));
+    }
+
+    /**
+     * `FormData` envoie les retours à la ligne en `\r\n`, ce qui décalerait les
+     * positions comptées par le navigateur. Sans mention, rien ne change.
+     */
+    protected function prepareForValidation(): void
+    {
+        $content = $this->input('content');
+
+        if (is_string($content) && ! in_array($this->input('mentions'), [null, []], true)) {
+            $this->merge(['content' => str_replace("\r\n", "\n", $content)]);
+        }
     }
 
     /**
@@ -87,7 +104,7 @@ class ReplyRequest extends FormRequest
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return [fn (Validator $validator) => $this->checkParticipantMentions($validator, $this->conversation()->chat), function (Validator $validator): void {
             if (count(Arr::flatten($this->allFiles())) > 1) {
                 $validator->errors()->add('file', 'Joignez un seul fichier.');
 

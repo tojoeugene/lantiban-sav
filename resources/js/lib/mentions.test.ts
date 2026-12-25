@@ -6,6 +6,7 @@ import {
     mentionCountAnnouncement,
     mentionQuery,
     mentionsToSend,
+    participantCountAnnouncement,
     shiftMentions,
     splitMentions,
     trimLikeServer,
@@ -19,8 +20,8 @@ const colleagues: Mentionable[] = [
 ];
 
 const fanja = (offset: number): DraftMention => ({
-    user_id: 1,
-    name: 'Fanja',
+    id: 1,
+    token: '@Fanja',
     offset,
     length: 6,
 });
@@ -155,7 +156,7 @@ describe('trimLikeServer and mentionsToSend', () => {
         const text = '\u200B\n  👍 Vois avec @Fanja, @inconnu  ';
 
         expect(mentionsToSend(text, [fanja(text.indexOf('@Fanja'))])).toEqual([
-            { user_id: 1, offset: 13, length: 6 },
+            { id: 1, offset: 13, length: 6 },
         ]);
         expect(trimLikeServer(text).slice(13, 19)).toBe('@Fanja');
     });
@@ -207,6 +208,80 @@ describe('splitMentions', () => {
                 .map((segment) => segment.text),
         ).toEqual(['<img', '@<b>Zed</b>']);
         expect(splitMentions('', [{ offset: 0, length: 1 }])).toEqual([]);
+    });
+});
+
+describe('group participants', () => {
+    const participants: Mentionable[] = [
+        { id: 7, name: 'Lova Rabe', token: '@lova_tana', detail: null },
+        { id: 8, name: 'Andry', token: 'Andry', detail: null },
+    ];
+
+    it('matches the name or the username', () => {
+        const ids = (query: string) =>
+            filterColleagues(participants, query).map((p) => p.id);
+
+        expect(ids('rabe')).toEqual([7]);
+        expect(ids('TANA')).toEqual([7]);
+        expect(ids('andr')).toEqual([8]);
+        expect(ids('')).toEqual([7, 8]);
+    });
+
+    it('inserts the text given by the server, with or without « @ »', () => {
+        const named = insertMention('Salut @lo', 6, 9, participants[0], []);
+        const unnamed = insertMention('Salut @an', 6, 9, participants[1], []);
+
+        expect(named.text).toBe('Salut @lova_tana ');
+        expect(unnamed.text).toBe('Salut Andry ');
+        expect(unnamed.mentions).toEqual([
+            { id: 8, token: 'Andry', offset: 6, length: 5 },
+        ]);
+        expect(mentionQuery(unnamed.text, unnamed.caret, 6)).toBeNull();
+    });
+
+    it('trims, shifts and checks a text without « @ » in UTF-16 units', () => {
+        const andry = { id: 8, token: 'Andry', offset: 0, length: 5 };
+        const prefix = '  👨‍👩‍👧 Merci\n';
+        const text = `${prefix}Andry  `;
+        const shifted = shiftMentions([andry], 'Andry  ', text, prefix.length);
+        const sent = mentionsToSend(text, shifted);
+
+        expect(sent).toEqual([{ id: 8, offset: 15, length: 5 }]);
+        expect(trimLikeServer(text).slice(15, 20)).toBe('Andry');
+        expect(mentionsToSend('Andrya', [andry])).toEqual([]);
+        expect(mentionsToSend('xAndry', [{ ...andry, offset: 1 }])).toEqual([]);
+    });
+
+    it('absorbs any « @ » before a display name, never before a colleague or a username', () => {
+        const unnamed = insertMention('Salut @@an', 7, 10, participants[1], []);
+
+        expect(unnamed.text).toBe('Salut Andry ');
+        expect(unnamed.caret).toBe(12);
+        expect(unnamed.mentions).toEqual([
+            { id: 8, token: 'Andry', offset: 6, length: 5 },
+        ]);
+        expect(insertMention('@@@', 2, 3, participants[1], []).text).toBe(
+            'Andry ',
+        );
+        expect(insertMention('@@lo', 1, 4, participants[0], []).text).toBe(
+            '@@lova_tana ',
+        );
+        expect(insertMention('@@fa', 1, 4, colleagues[0], []).text).toBe(
+            '@@Fanja ',
+        );
+    });
+
+    it('still sends a name typed after « @ », for the server to refuse', () => {
+        const andry = { id: 8, token: 'Andry', offset: 1, length: 5 };
+
+        expect(mentionsToSend('@Andry', [andry])).toEqual([
+            { id: 8, offset: 1, length: 5 },
+        ]);
+    });
+
+    it('counts the proposed participants', () => {
+        expect(participantCountAnnouncement(1)).toBe('1 participant proposé');
+        expect(participantCountAnnouncement(2)).toBe('2 participants proposés');
     });
 });
 

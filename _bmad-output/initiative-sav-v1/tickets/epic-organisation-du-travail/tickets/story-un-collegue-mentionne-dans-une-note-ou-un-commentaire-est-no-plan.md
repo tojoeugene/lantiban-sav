@@ -3,7 +3,7 @@ title: "Un collègue mentionné dans une note ou un commentaire est notifié et 
 type: feature
 ticket: '5'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: ''
 route: full
 route_source: auto

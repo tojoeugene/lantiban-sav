@@ -12,6 +12,7 @@ use App\Domain\Identity\Enums\Permission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Perimeter;
 use App\Domain\Mentions\Queries\MentionableColleagues;
+use App\Domain\Mentions\Queries\MentionableParticipants;
 use App\Domain\Messages\Models\Attachment;
 use App\Domain\Messages\OutgoingFile;
 use App\Domain\Messages\Queries\ConversationThread;
@@ -71,6 +72,7 @@ class ConversationController extends Controller
         ConversationHistory $history,
         ConversationHistoryPresenter $historyPresenter,
         MentionableColleagues $mentionable,
+        MentionableParticipants $participants,
         string $conversation,
     ): Response {
         [$user, $perimeter] = $this->actor($request);
@@ -142,6 +144,11 @@ class ConversationController extends Controller
             // Collègues proposés après « @ » dans une note (Q64, Q74) : lus à la demande, vides sans le droit d'en ajouter une.
             'mentionables' => Inertia::optional(fn (): array => $user->can('addNote', $current)
                 ? $mentionable->list($user, $current)
+                : []),
+            // Participants proposés après « @ » dans une réponse (Q65, Q75) : lus à la demande, vides sans le droit de
+            // répondre ou en discussion privée.
+            'groupMembers' => Inertia::optional(fn (): array => $user->can('reply', $current)
+                ? $participants->list($current->chat)
                 : []),
             // Limites du fichier joint à une réponse : le composeur refuse dès la sélection (Q48 §2, §10).
             'attachmentRules' => ['maxSizeMb' => Attachment::maxSizeMb(), 'accept' => OutgoingFile::acceptAttribute()],

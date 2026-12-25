@@ -26,6 +26,7 @@ use Database\Factories\ConversationFactory;
 use Database\Factories\CustomerFactory;
 use Database\Factories\MessageFactory;
 use Database\Factories\TelegramChatFactory;
+use Database\Factories\TelegramChatMemberFactory;
 use Database\Factories\TelegramParticipantFactory;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Connection;
@@ -1249,4 +1250,96 @@ function mentionablesProp(Conversation|Ticket $element): array
 function mentionableNames(Conversation|Ticket $element): array
 {
     return array_column(mentionablesProp($element), 'name');
+}
+
+/**
+ * Groupe « G » de la story 5.6 (-1001234, sujet 12 avec `$forum`), dans
+ * l'équipe Support : Lova (`lova_tana`), Andry (sans nom d'utilisateur), Zo
+ * (parti) et le bot. Hery R., agent de Support, y répond.
+ *
+ * @return array{conversation: Conversation, agent: User, lova: TelegramParticipant, andry: TelegramParticipant, zo: TelegramParticipant, bot: TelegramParticipant}
+ */
+function mentionGroup(bool $forum = false): array
+{
+    $support = Team::query()->create(['name' => 'Support']);
+    $agent = User::factory()->withRole(RoleName::Agent)->create(['name' => 'Hery R.']);
+    $support->members()->attach($agent);
+
+    $bot = TelegramBot::factory()->create(['token_encrypted' => '7100000001:TEST-outbound-secret-token']);
+    $chat = TelegramChatFactory::new()->{$forum ? 'forum' : 'group'}()
+        ->create(['telegram_bot_id' => $bot->id, 'telegram_chat_id' => -1001234]);
+    $factory = ConversationFactory::new()->forChat($chat)->state(['team_id' => $support->id]);
+    $conversation = ($forum ? $factory->topic(12, 'Sujet de test') : $factory)->create();
+
+    return [
+        'conversation' => $conversation,
+        'agent' => $agent,
+        'lova' => addGroupMember($conversation, ['first_name' => 'Lova', 'username' => 'lova_tana', 'telegram_user_id' => 810001]),
+        'andry' => addGroupMember($conversation, ['first_name' => 'Andry', 'telegram_user_id' => 810002]),
+        'zo' => addGroupMember($conversation, ['first_name' => 'Zo', 'telegram_user_id' => 810003], left: true),
+        'bot' => addGroupMember($conversation, ['first_name' => 'SAV Bot', 'username' => 'sav_bot', 'is_bot' => true, 'telegram_user_id' => 810004]),
+    ];
+}
+
+/**
+ * Participant ajouté au chat d'une conversation ; sans nom de famille ni nom
+ * d'utilisateur sauf indication.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function addGroupMember(Conversation $conversation, array $attributes = [], bool $left = false): TelegramParticipant
+{
+    $participant = TelegramParticipantFactory::new()->create(['last_name' => null, ...$attributes]);
+    $member = TelegramChatMemberFactory::new();
+
+    ($left ? $member->left() : $member)->create([
+        'telegram_chat_id' => $conversation->telegram_chat_id,
+        'telegram_participant_id' => $participant->id,
+    ]);
+
+    return $participant;
+}
+
+/**
+ * Entrée `mentions` d'une réponse, comme le navigateur l'envoie (story 5.6) : la
+ * place de `$token` dans le texte enregistré, en unités UTF-16.
+ *
+ * @return array{participant_id: int, offset: int, length: int}
+ */
+function participantEntry(TelegramParticipant $participant, string $text, string $token): array
+{
+    $units = fn (string $value): int => intdiv(strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')), 2);
+    $before = explode($token, $text, 2);
+
+    expect($before)->toHaveCount(2, "{$token} absent du texte");
+
+    return ['participant_id' => $participant->id, 'offset' => $units($before[0]), 'length' => $units($token)];
+}
+
+/**
+ * Mentions Telegram en base, dans l'ordre d'écriture : identifiant Telegram,
+ * position, longueur.
+ *
+ * @return list<array{0: int, 1: int, 2: int}>
+ */
+function storedParticipantMentions(): array
+{
+    return array_values(DB::table('message_mentions')->where('mention_type', 'telegram')->orderBy('id')->get()
+        ->map(fn (object $row): array => [(int) $row->mentioned_telegram_user_id, (int) $row->offset, (int) $row->length])
+        ->all());
+}
+
+/**
+ * Prop `groupMembers` d'une conversation, demandée comme à l'ouverture du menu
+ * « @ » d'une réponse.
+ *
+ * @return list<array{id: int, name: string, token: string, detail: string}>
+ */
+function groupMembersProp(Conversation $conversation): array
+{
+    return test()->get(route('conversations.show', $conversation), [
+        ...inertiaHeaders(),
+        'X-Inertia-Partial-Component' => 'conversations/Index',
+        'X-Inertia-Partial-Data' => 'groupMembers',
+    ])->assertOk()->json('props.groupMembers');
 }

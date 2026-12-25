@@ -21,25 +21,30 @@ import type { ComposerMode } from '@/lib/composer';
 import {
     describedByErrors,
     mentionsToSend,
+    participantCountAnnouncement,
     trimLikeServer,
 } from '@/lib/mentions';
 import type { DraftMention, Mentionable } from '@/lib/mentions';
 import { store as storeNote } from '@/routes/conversations/notes';
 import { store } from '@/routes/conversations/replies';
 import type { AttachmentRules, ThreadMessage } from '@/types';
+import { ConversationKind } from '@/types/enums.generated';
 
 // Composeur (F07, F08) : « Répondre sur Telegram » et « Note interne ». Chaque
 // onglet garde son propre brouillon ; le texte reste dans le champ tant que
 // l'enregistrement échoue, le fichier joint aussi (Q48 §10). La citation vient
-// du fil ; citation et fichier ne concernent que la réponse, les mentions « @ »
-// que la note (Q64).
+// du fil ; citation et fichier ne concernent que la réponse. Les mentions « @ »
+// visent les collègues dans la note (Q64), les participants dans la réponse à un
+// groupe (Q65) : chaque onglet a sa liste.
 const props = defineProps<{
-    conversation: { id: number; title: string };
+    conversation: { id: number; title: string; kind: ConversationKind };
     quote: ThreadMessage | null;
     can: { reply: boolean; addNote: boolean };
     attachmentRules?: AttachmentRules;
     // Collègues du menu « @ » ; absents tant qu'il n'a pas été ouvert.
     mentionables?: Mentionable[];
+    // Participants du menu « @ » d'une réponse ; même règle.
+    groupMembers?: Mentionable[];
 }>();
 
 const emit = defineEmits<{
@@ -54,10 +59,12 @@ const replyForm = useForm<{
     content: string;
     reply_to: number | null;
     file: File | null;
+    mentions: DraftMention[];
 }>({
     content: '',
     reply_to: null,
     file: null,
+    mentions: [],
 });
 const noteForm = useForm<{ content: string; mentions: DraftMention[] }>({
     content: '',
@@ -75,7 +82,22 @@ const noteDescribedBy = computed(() =>
     ]),
 );
 
+const replyDescribedBy = computed(() =>
+    describedByErrors([
+        ['reply-content-error', replyForm.errors.content],
+        ['reply-mentions-error', replyForm.errors.mentions],
+    ]),
+);
+
+// Pas de menu « @ » en discussion privée : le champ reste un simple texte.
+const inGroup = computed(
+    () => props.conversation.kind !== ConversationKind.Private,
+);
+
 const replyField = ref<InstanceType<typeof Textarea> | null>(null);
+const replyMentionField = ref<InstanceType<typeof MentionTextarea> | null>(
+    null,
+);
 const fileInput = ref<HTMLInputElement | null>(null);
 const attachButton = ref<InstanceType<typeof Button> | null>(null);
 // Refus local, dès la sélection : le fichier n'est pas gardé.
@@ -146,10 +168,25 @@ function submitReply(): void {
     }
 
     replyForm
-        .transform((data) => ({
-            ...data,
-            reply_to: props.quote?.id ?? null,
-        }))
+        .transform(({ content, file, mentions }) => {
+            const sent = mentionsToSend(content, mentions).map(
+                ({ id, offset, length }) => ({
+                    participant_id: id,
+                    offset,
+                    length,
+                }),
+            );
+            const data = {
+                content,
+                reply_to: props.quote?.id ?? null,
+                file,
+            };
+
+            // Sans mention, la requête reste celle d'avant.
+            return sent.length === 0
+                ? data
+                : { ...data, content: trimLikeServer(content), mentions: sent };
+        })
         .post(store(props.conversation.id).url, {
             preserveScroll: true,
             onSuccess: () => {
@@ -169,7 +206,9 @@ function submitNote(): void {
     noteForm
         .transform((data) => ({
             content: trimLikeServer(data.content),
-            mentions: mentionsToSend(data.content, data.mentions),
+            mentions: mentionsToSend(data.content, data.mentions).map(
+                ({ id, offset, length }) => ({ user_id: id, offset, length }),
+            ),
         }))
         .post(storeNote(props.conversation.id).url, {
             preserveScroll: true,
@@ -211,6 +250,8 @@ function focus(target?: ComposerMode): void {
     void nextTick(() => {
         if (isNote.value) {
             noteField.value?.focus();
+        } else if (inGroup.value) {
+            replyMentionField.value?.focus();
         } else {
             (replyField.value?.$el as HTMLTextAreaElement | undefined)?.focus();
         }
@@ -294,7 +335,28 @@ defineExpose({ focus });
             </div>
             <InputError :message="replyForm.errors.reply_to" />
 
+            <MentionTextarea
+                v-if="inGroup"
+                ref="replyMentionField"
+                v-model="replyForm.content"
+                v-model:mentions="replyForm.mentions"
+                :mentionables="groupMembers"
+                reload="groupMembers"
+                title="Participants"
+                :announce="participantCountAnnouncement"
+                rows="3"
+                :aria-label="composerCopy('reply', conversation.title).ariaLabel"
+                :placeholder="
+                    composerCopy('reply', conversation.title).placeholder
+                "
+                :aria-invalid="replyDescribedBy ? true : undefined"
+                :aria-describedby="replyDescribedBy"
+                data-test="reply-input"
+                @keydown.ctrl.enter.prevent="submitReply"
+                @keydown.meta.enter.prevent="submitReply"
+            />
             <Textarea
+                v-else
                 ref="replyField"
                 v-model="replyForm.content"
                 rows="3"
@@ -302,12 +364,20 @@ defineExpose({ focus });
                 :placeholder="
                     composerCopy('reply', conversation.title).placeholder
                 "
-                :aria-invalid="replyForm.errors.content ? true : undefined"
+                :aria-invalid="replyDescribedBy ? true : undefined"
+                :aria-describedby="replyDescribedBy"
                 data-test="reply-input"
                 @keydown.ctrl.enter.prevent="submitReply"
                 @keydown.meta.enter.prevent="submitReply"
             />
-            <InputError :message="replyForm.errors.content" />
+            <InputError
+                id="reply-content-error"
+                :message="replyForm.errors.content"
+            />
+            <InputError
+                id="reply-mentions-error"
+                :message="replyForm.errors.mentions"
+            />
 
             <div v-if="canAttach && attachmentRules" class="flex flex-col gap-1.5">
                 <input

@@ -15,11 +15,11 @@ use App\Domain\Mentions\MentionText;
 function acceptedMentions(string $text, array $mentions): array
 {
     return array_map(
-        fn (MentionedColleague $m): array => [$m->userId, $m->offset, $m->length],
+        fn (MentionedColleague $m): array => [$m->id, $m->offset, $m->length],
         (new MentionText)->accepted(
             $text,
             array_map(fn (array $m): MentionedColleague => new MentionedColleague(...$m), $mentions),
-            [1 => 'Fanja', 2 => 'Fanja R.', 3 => 'Zo 👍', 4 => 'Hélène'],
+            [1 => '@Fanja', 2 => '@Fanja R.', 3 => '@Zo 👍', 4 => '@Hélène'],
         ),
     );
 }
@@ -32,6 +32,7 @@ it('keeps a mention whose text is exactly « @name » (E05-REQ-25)', function (s
     'emoji glued before' => ['👍@Fanja', [1, 2, 6]],
     'emoji in the name' => ['Ici @Zo 👍.', [3, 4, 6]],
     'accents' => ["@Hélène\nmerci", [4, 0, 7]],
+    'on the line after a word' => ["Merci\n@Fanja", [1, 6, 6]],
     'name with a dot' => ['@Fanja R.', [2, 0, 9]],
     'sign after' => ['(@Fanja)', [1, 1, 6]],
 ]);

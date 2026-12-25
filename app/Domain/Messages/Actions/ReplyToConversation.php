@@ -6,6 +6,8 @@ use App\Domain\Activity\ActivityLogger;
 use App\Domain\Activity\Enums\ActivityAction;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Identity\Models\User;
+use App\Domain\Mentions\Actions\RecordMentions;
+use App\Domain\Mentions\MentionedColleague;
 use App\Domain\Messages\Enums\AttachmentStatus;
 use App\Domain\Messages\Enums\MessageDirection;
 use App\Domain\Messages\Enums\MessageType;
@@ -30,13 +32,20 @@ use Throwable;
  *
  * Avec un fichier (Q48), il est d'abord écrit sur le disque privé, puis le
  * message et sa pièce jointe `stored` sont enregistrés dans la même transaction ;
- * si elle échoue, le fichier écrit est effacé.
+ * si elle échoue, le fichier écrit est effacé. Les mentions de participants
+ * (Q65, Q75) sont enregistrées dans la même transaction.
  */
 class ReplyToConversation
 {
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly RecordMentions $mentions,
+    ) {}
 
-    public function handle(User $author, Conversation $conversation, ?string $content, ?Message $replyTo, ?OutgoingFile $file = null): Message
+    /**
+     * @param  list<MentionedColleague>  $mentions  participants du groupe, déjà vérifiés
+     */
+    public function handle(User $author, Conversation $conversation, ?string $content, ?Message $replyTo, ?OutgoingFile $file = null, array $mentions = []): Message
     {
         $content = $content === '' ? null : $content;
         $type = $file !== null ? $file->messageType : MessageType::Text;
@@ -47,7 +56,7 @@ class ReplyToConversation
                 $this->store($file, (string) $path);
             }
 
-            $message = DB::transaction(function () use ($author, $conversation, $content, $replyTo, $file, $path, $type): Message {
+            $message = DB::transaction(function () use ($author, $conversation, $content, $replyTo, $file, $path, $type, $mentions): Message {
                 $message = Message::query()->forceCreate([
                     'conversation_id' => $conversation->id,
                     'telegram_chat_id' => $conversation->telegram_chat_id,
@@ -68,6 +77,10 @@ class ReplyToConversation
                         'size' => $file->size,
                         'status' => AttachmentStatus::Stored,
                     ]);
+                }
+
+                if ($content !== null && $mentions !== []) {
+                    $this->mentions->onReply($message->id, $conversation->chat, $content, $mentions);
                 }
 
                 // La date du dernier message est la date d'enregistrement de la réponse (Q41 §6).

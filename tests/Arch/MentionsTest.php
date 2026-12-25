@@ -30,7 +30,20 @@ it('gives the mentions module no path to Telegram or the queue (INV-2)', functio
         }
     }
 
-    expect(stripos(appSources()['app/Domain/Messages/Actions/SendNextReply.php'], 'mention'))->toBeFalse();
+});
+
+it('lets the send job read mentions through TelegramEntities only, of the telegram kind (INV-2)', function () {
+    $job = appSources()['app/Domain/Messages/Actions/SendNextReply.php'];
+
+    expect($job)->toContain('$this->entities->handle($head->content, $head->mentions)')
+        ->and(substr_count($job, '->mentions'))->toBe(1);
+
+    foreach (['Mention::', 'MentionType', 'message_mentions', 'RecordMentions', 'Mentionable', 'ParticipantToken'] as $forbidden) {
+        expect($job)->not->toContain($forbidden, "SendNextReply names {$forbidden}");
+    }
+
+    expect(mentionSources()['app/Domain/Mentions/Actions/TelegramEntities.php'])
+        ->toContain('$mention->mention_type !== MentionType::Telegram');
 });
 
 it('imports neither conversations nor tickets, and compares no role name (arch spine, INV-1)', function () {
@@ -67,10 +80,21 @@ it('interprets no text as HTML in any component (E05-REQ-25)', function () {
     expect($checked)->toBeGreaterThan(10);
 });
 
-it('keeps the menu and the recorded mentions out of the reply tab (Never, 5.6)', function () {
+it('gives the reply field the participants only and the note field the colleagues only (E05-REQ-31)', function () {
     $composer = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/conversations/ReplyComposer.vue');
 
-    expect(preg_match_all('/<MentionTextarea\b/', $composer))->toBe(1)
-        ->and($composer)->toContain('v-model:mentions="noteForm.mentions"')
-        ->and($composer)->not->toContain('replyForm.mentions');
+    preg_match_all('/<MentionTextarea\b.*?\/>/s', $composer, $fields);
+
+    expect($fields[0])->toHaveCount(2);
+
+    [$reply, $note] = $fields[0];
+
+    expect($reply)->toContain('v-model:mentions="replyForm.mentions"')
+        ->and($reply)->toContain(':mentionables="groupMembers"')
+        ->and($reply)->not->toContain('noteForm')
+        ->and($reply)->not->toContain('"mentionables"')
+        ->and($note)->toContain('v-model:mentions="noteForm.mentions"')
+        ->and($note)->toContain(':mentionables="mentionables"')
+        ->and($note)->not->toContain('groupMembers')
+        ->and($note)->not->toContain('replyForm');
 });
