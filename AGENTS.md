@@ -47,3 +47,4 @@ Helpdesk Telegram interne : les agents de l'entreprise traitent depuis un tablea
 ## Exploration du code
 
 - Explorer le code : si codebase-memory-mcp est disponible, l'utiliser d'abord (projet `D-LANTIBAN-SAV` : `search_graph`, `trace_path`, `get_code_snippet`) plutôt que lire des fichiers entiers ; Grep et Read pour les textes, la configuration, avant toute modification, et dès que l'index est en retard sur le code.
+- Les outils de codebase-memory sont souvent différés : présents dans la liste, mais pas appelables tant qu'ils ne sont pas chargés. Tout agent, sous-agent compris, qui doit lire le code les charge donc en premier avec `ToolSearch` (`select:mcp__codebase-memory-mcp__search_graph,mcp__codebase-memory-mcp__trace_path,mcp__codebase-memory-mcp__get_code_snippet`), puis s'en sert. Si le chargement échoue, continuer avec Grep et Read et le dire dans le compte rendu.
