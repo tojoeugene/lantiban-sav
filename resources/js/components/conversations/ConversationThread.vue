@@ -36,6 +36,7 @@ import {
 import { retry } from '@/routes/conversations/replies';
 import type {
     AttachmentRules,
+    CannedResponse,
     ConversationDetail,
     ConversationThreadData,
     ConversationTicketList,
@@ -61,6 +62,7 @@ const props = defineProps<{
     customerOptions?: CustomerOption[];
     mentionables?: Mentionable[];
     groupMembers?: Mentionable[];
+    cannedResponses?: CannedResponse[];
     tags?: Tag[];
 }>();
 
@@ -554,6 +556,7 @@ function initials(title: string): string {
             :attachment-rules="attachmentRules"
             :mentionables="mentionables"
             :group-members="groupMembers"
+            :canned-responses="cannedResponses"
             :quote="quoted"
             @clear-quote="quoted = null"
             @sent="nextTick(scrollToBottom)"

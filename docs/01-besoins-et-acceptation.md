@@ -173,7 +173,7 @@ L'auteur d'une action, un compte désactivé et un compte qui ne voit pas l'él�
 ### F16 — Réponses prédéfinies
 Les utilisateurs autorisés peuvent enregistrer et utiliser des textes de réponse réutilisables. Les réponses prédéfinies sont partagées par toute l'entreprise : les administrateurs et superviseurs les gèrent, les agents les utilisent (Q14).
 
-Titre de 100 caractères au plus, texte de 4 096 au plus ; le texte choisi s'insère au curseur sans effacer la saisie, dans une réponse seulement (Q67).
+Titre de 100 caractères au plus, texte de 4 096 au plus ; le texte choisi s'insère au curseur sans effacer la saisie, dans une réponse seulement (Q67). Il s'insère tel qu'enregistré, sans remplacer le texte sélectionné ; deux réponses peuvent porter le même titre (Q77).
 
 **Critère d'acceptation :** un agent peut choisir une réponse prédéfinie, l'insérer dans le champ de réponse, la modifier puis l'envoyer. Le texte n'est pas envoyé automatiquement au simple fait de le sélectionner.
 

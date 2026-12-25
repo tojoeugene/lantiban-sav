@@ -15,6 +15,7 @@ import type { Mentionable } from '@/lib/mentions';
 import { index, show } from '@/routes/conversations';
 import type {
     AttachmentRules,
+    CannedResponse,
     ConversationDetail,
     ConversationFilterOptions,
     ConversationFilters,
@@ -50,6 +51,8 @@ const props = defineProps<{
     mentionables?: Mentionable[];
     // Participants du menu « @ » d'une réponse, lus à la demande (Q75).
     groupMembers?: Mentionable[];
+    // Réponses prédéfinies du composeur, lues à chaque ouverture du menu (Q67).
+    cannedResponses?: CannedResponse[];
     // Tags de la conversation ouverte (Q66).
     tags?: Tag[];
 }>();
@@ -283,6 +286,7 @@ watch(
                 :customer-options="customerOptions"
                 :mentionables="mentionables"
                 :group-members="groupMembers"
+                :canned-responses="cannedResponses"
                 :tags="tags"
                 @toggle-context="toggleContext"
             />

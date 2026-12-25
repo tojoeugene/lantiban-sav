@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookUser, Bot, LayoutDashboard, MessagesSquare, Tag, Ticket, Users } from '@lucide/vue';
+import {
+    BookUser,
+    Bot,
+    LayoutDashboard,
+    MessagesSquare,
+    Tag,
+    TextAlignStart,
+    Ticket,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -11,6 +20,7 @@ import { index as conversationsIndex } from '@/routes/conversations';
 import { index as customersIndex } from '@/routes/customers';
 import { index as ticketsIndex } from '@/routes/tickets';
 import { index as adminBots } from '@/routes/admin/bots';
+import { index as adminCannedResponses } from '@/routes/admin/canned-responses';
 import { index as adminTags } from '@/routes/admin/tags';
 import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
@@ -60,6 +70,12 @@ const adminItems: NavItem[] = [
         href: adminTags(),
         icon: Tag,
         permission: Permission.TagsManage,
+    },
+    {
+        title: 'Réponses prédéfinies',
+        href: adminCannedResponses(),
+        icon: TextAlignStart,
+        permission: Permission.CannedResponsesManage,
     },
     {
         title: 'Équipes et utilisateurs',

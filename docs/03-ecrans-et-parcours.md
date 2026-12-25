@@ -216,7 +216,7 @@ L'écran montre chaque tag et son nombre d'utilisations. Supprimer demande une c
 ## 9. Réponses prédéfinies
 Écran permettant aux administrateurs et superviseurs de créer, modifier et supprimer les textes réutilisables, partagés par toute l'entreprise (Q14). Dans une conversation, choisir une réponse doit remplir le champ de rédaction sans envoyer le message.
 
-Le texte s'insère au curseur sans effacer la saisie. Le menu, dans l'onglet « Répondre sur Telegram » seulement, est trié par titre et filtré sur le titre et le texte ; vide : « Aucune réponse prédéfinie. » (Q67).
+Le texte s'insère au curseur sans effacer la saisie. Le menu, dans l'onglet « Répondre sur Telegram » seulement, est trié par titre et filtré sur le titre et le texte ; vide : « Aucune réponse prédéfinie. » (Q67). Le filtre ignore la casse et les accents ; aucun espace n'est ajouté autour du texte ; le dernier auteur n'est pas affiché ; un `@` inséré n'ouvre pas le menu des participants ; une mention à laquelle le texte inséré colle un mot part en texte simple ; messages « Réponse insérée : relisez puis envoyez. », « Réponse créée. », « Réponse enregistrée. », « Réponse supprimée. » (Q77).
 
 ## 10. Notifications
 Une zone de notifications affiche les événements internes concernant l'utilisateur. Chaque notification permet d'ouvrir l'élément associé.

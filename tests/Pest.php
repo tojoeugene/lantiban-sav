@@ -2,6 +2,7 @@
 
 use App\Domain\Assignments\Models\ConversationAssignment;
 use App\Domain\Assignments\Models\TicketAssignment;
+use App\Domain\CannedResponses\Models\CannedResponse;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\RoleName;
@@ -701,6 +702,41 @@ dataset('tag apply roles', [
     'observer' => ['observer', 403],
     'intervenant' => ['intervenant', 403],
 ]);
+
+/**
+ * Comptes qui peuvent gérer les réponses prédéfinies (302) et ceux qui ne le
+ * peuvent pas (403), selon R17.
+ */
+dataset('canned response manage roles', [
+    'admin' => ['admin', 302],
+    'supervisor' => ['supervisor', 302],
+    'agent' => ['agent', 403],
+    'observer' => ['observer', 403],
+    'intervenant' => ['intervenant', 403],
+]);
+
+/**
+ * Crée une réponse prédéfinie sans passer par l'écran d'administration.
+ */
+function makeCannedResponse(User $author, string $title, string $content = 'Bonjour, nous revenons vers vous.'): CannedResponse
+{
+    return CannedResponse::query()->create(['title' => $title, 'content' => $content, 'created_by' => $author->id]);
+}
+
+/**
+ * Prop `cannedResponses` d'une conversation, demandée comme à l'ouverture du
+ * menu du composeur.
+ *
+ * @return list<array{id: int, title: string, content: string}>
+ */
+function cannedResponsesProp(Conversation $conversation): array
+{
+    return test()->get(route('conversations.show', $conversation), [
+        ...inertiaHeaders(),
+        'X-Inertia-Partial-Component' => 'conversations/Index',
+        'X-Inertia-Partial-Data' => 'cannedResponses',
+    ])->assertOk()->json('props.cannedResponses');
+}
 
 /**
  * Crée un tag sans passer par l'écran d'administration.

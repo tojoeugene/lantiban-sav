@@ -84,8 +84,20 @@ export function mentionQuery(
     return { start, query };
 }
 
-function fold(value: string): string {
+/** Pour comparer sans tenir compte de la casse ni des accents. */
+export function fold(value: string): string {
     return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * Les `@` d'un texte posé tel quel à `offset` (réponse prédéfinie, Q77), à
+ * passer à `mentionQuery` avec les mentions : le menu ne s'ouvre pas sur eux.
+ */
+export function atSigns(text: string, offset: number): MentionRange[] {
+    return Array.from(text.matchAll(/@/g), (match) => ({
+        offset: offset + match.index,
+        length: 1,
+    }));
 }
 
 /**
