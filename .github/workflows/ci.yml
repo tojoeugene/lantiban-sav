@@ -124,3 +124,38 @@ jobs:
       - name: Tests (Pest)
         if: steps.app.outputs.present == 'true'
         run: vendor/bin/pest
+
+  images:
+    name: Images de production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Arguments factices : seuls APP_URL et la clé publique Reverb en sont.
+      - name: Construire les images de production
+        run: |
+          for target in app nginx; do
+            docker build --file docker/prod/Dockerfile --target "$target" \
+              --build-arg APP_URL=https://sav.example.test \
+              --build-arg REVERB_APP_KEY=ci-public-key \
+              --tag "lantiban-sav-$target:ci" .
+          done
+
+      - name: Vérifier le contenu de l'image applicative
+        run: |
+          uid="$(docker run --rm --entrypoint id lantiban-sav-app:ci -u)"
+          if [ "$uid" = "0" ]; then
+            echo "::error::L'image de production s'exécute en root"; exit 1
+          fi
+          docker run --rm --entrypoint sh lantiban-sav-app:ci -c '
+            cd /var/www/html || exit 1
+            found="$(find . -name ".env*" -print)"
+            for path in .git docs _bmad-output node_modules vendor/pestphp; do
+              if [ -e "$path" ]; then found="$found $path"; fi
+            done
+            if [ -n "$found" ]; then
+              echo "::error::Fichiers interdits dans l image : $found"; exit 1
+            fi
+          '

@@ -27,6 +27,51 @@ it('seeds the five roles of docs/04', function () {
         ->toBe(array_map(fn (RoleName $role) => $role->value, RoleName::cases()));
 });
 
+it('lets only the host of APP_URL open a realtime connection', function (string $url, array $origins) {
+    $saved = $_SERVER;
+
+    try {
+        $_SERVER['APP_URL'] = $url;
+
+        expect((require base_path('config/reverb.php'))['apps']['apps'][0]['allowed_origins'])
+            ->toBe($origins)
+            ->not->toContain('*');
+    } finally {
+        $_SERVER = $saved;
+    }
+})->with([
+    'port left out' => ['https://sav.example.test:8443', ['sav.example.test']],
+    'subdomain and path' => ['https://SAV.intranet.example.test/', ['sav.intranet.example.test']],
+    'development' => ['http://localhost:8080', ['localhost']],
+    'empty' => ['', []],
+    'without a host' => ['sav.example.test', []],
+]);
+
+// Le client Reverb est créé au démarrage : avec `null`, l'application planterait
+// avant que `sav:check-config` nomme le réglage manquant.
+it('reads absent Reverb credentials as empty strings', function () {
+    $names = ['REVERB_APP_KEY', 'REVERB_APP_SECRET', 'REVERB_APP_ID'];
+    [$server, $env] = [$_SERVER, $_ENV];
+    $process = array_combine($names, array_map(fn (string $name) => getenv($name), $names));
+
+    try {
+        foreach ($names as $name) {
+            unset($_SERVER[$name], $_ENV[$name]);
+            putenv($name);
+        }
+
+        $reverb = (require base_path('config/broadcasting.php'))['connections']['reverb'];
+
+        expect([$reverb['key'], $reverb['secret'], $reverb['app_id']])->toBe(['', '', '']);
+    } finally {
+        [$_SERVER, $_ENV] = [$server, $env];
+
+        foreach (array_filter($process, is_string(...)) as $name => $value) {
+            putenv("{$name}={$value}");
+        }
+    }
+});
+
 it('takes the Telegram webhook base address from its own variable, else from APP_URL', function () {
     $read = fn (): ?string => (require base_path('config/sav.php'))['telegram']['webhook_base_url'];
     $saved = $_SERVER;

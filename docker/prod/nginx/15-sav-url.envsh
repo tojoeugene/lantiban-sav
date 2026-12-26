@@ -1,0 +1,31 @@
+#!/bin/sh
+# Sourcé par l'entrée de l'image Nginx avant le rendu du modèle : déduit de
+# APP_URL la cible de la redirection HTTP, et exige un certificat.
+
+sav_authority="${APP_URL:-}"
+
+case "$sav_authority" in
+    https://*) sav_authority="${sav_authority#https://}" ;;
+    *)
+        echo "[sav] APP_URL doit être une adresse en https://." >&2
+        exit 1
+        ;;
+esac
+
+sav_authority="${sav_authority%%/*}"
+
+# Hôte et port seulement : la valeur est recopiée dans la configuration.
+case "$sav_authority" in
+    '' | *[!]A-Za-z0-9.:[-]*)
+        echo "[sav] APP_URL ne contient pas un nom d'hôte valide." >&2
+        exit 1
+        ;;
+esac
+
+export SAV_APP_ORIGIN="https://$sav_authority"
+
+# Aucun certificat auto-signé n'est créé tout seul en production.
+if [ ! -s /etc/nginx/certs/fullchain.pem ] || [ ! -s /etc/nginx/certs/privkey.pem ]; then
+    echo "[sav] Aucun certificat dans /etc/nginx/certs (docs/05 §7)." >&2
+    exit 1
+fi

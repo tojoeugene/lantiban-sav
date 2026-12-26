@@ -1,0 +1,160 @@
+# Pile de production (docs/05 §7) : huit services derrière Nginx en HTTPS, sans
+# lien avec compose.yaml (projet, images et volumes distincts). Seuls les deux
+# ports de Nginx sont publiés.
+#
+# Réglages de l'installation : docker/prod/env.example, copié en `.env` sur le
+# serveur. Sur un poste de développement, où `.env` sert à compose.yaml, passer
+# par un autre fichier : `--env-file .env.prod-local`, avec
+# `SAV_ENV_FILE=.env.prod-local` dedans.
+name: lantiban-sav-prod
+
+x-build: &build
+  context: .
+  dockerfile: docker/prod/Dockerfile
+  args:
+    APP_URL: ${APP_URL:?APP_URL est obligatoire}
+    REVERB_APP_KEY: ${REVERB_APP_KEY:?REVERB_APP_KEY est obligatoire}
+
+x-php: &php
+  image: lantiban-sav-app:prod
+  env_file: ${SAV_ENV_FILE:-.env}
+  # Réglages propres à cette pile : ils l'emportent sur le fichier. APP_ENV,
+  # APP_DEBUG et APP_URL restent dans le fichier, pour que `sav:check-config`
+  # juge ce que l'exploitant a écrit.
+  environment:
+    APP_TIMEZONE: UTC
+    ATTACHMENT_STORAGE_PATH: ""
+    BROADCAST_CONNECTION: reverb
+    CACHE_STORE: redis
+    DB_CONNECTION: pgsql
+    DB_DATABASE: sav
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_USERNAME: sav
+    FILESYSTEM_DISK: local
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    QUEUE_CONNECTION: redis
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: "8080"
+    SESSION_DRIVER: database
+    SESSION_ENCRYPT: "true"
+    SESSION_SECURE_COOKIE: "true"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  nginx:
+    build:
+      <<: *build
+      target: nginx
+    image: lantiban-sav-nginx:prod
+    environment:
+      APP_URL: ${APP_URL:?APP_URL est obligatoire}
+    ports:
+      - "${SAV_HTTP_PORT:-80}:80"
+      - "${SAV_HTTPS_PORT:-443}:443"
+    volumes:
+      - certs:/etc/nginx/certs
+    depends_on:
+      # `app` n'est saine qu'une fois sa configuration acceptée.
+      app:
+        condition: service_healthy
+      reverb:
+        condition: service_started
+
+  app:
+    <<: *php
+    build:
+      <<: *build
+      target: app
+    volumes:
+      - attachments:/var/www/html/storage/app/attachments
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+  # File `default` : fichiers reçus (Q47) et notifications (Q62).
+  queue-default:
+    <<: *php
+    pull_policy: never
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=1"]
+    volumes:
+      - attachments:/var/www/html/storage/app/attachments
+
+  # Envoi d'abord, puis réception (AD-7).
+  queue-telegram:
+    <<: *php
+    pull_policy: never
+    command: ["php", "artisan", "queue:work", "redis", "--queue=telegram-outbound,telegram-inbound", "--sleep=1"]
+    # L'envoi en cours se termine avant l'arrêt : au-delà du délai du job (80 s,
+    # Q48), sinon il resterait « Envoi incertain ».
+    stop_grace_period: 90s
+    volumes:
+      - attachments:/var/www/html/storage/app/attachments
+
+  scheduler:
+    <<: *php
+    pull_policy: never
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - attachments:/var/www/html/storage/app/attachments
+
+  # WebSocket (Q49), joint par le navigateur à travers Nginx seulement.
+  reverb:
+    <<: *php
+    pull_policy: never
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    # L'image hérite de SIGQUIT (PHP-FPM), que `reverb:start` n'écoute pas.
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: sav
+      POSTGRES_USER: sav
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD est obligatoire}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # En TCP : le serveur temporaire de l'initialisation n'écoute pas encore.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sav -d sav"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  attachments:
+  certs:
+  postgres:
+  redis:

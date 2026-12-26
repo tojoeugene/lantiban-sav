@@ -1,0 +1,85 @@
+# Entrée HTTPS de la production (docs/05 §7). Rendu au démarrage par l'image
+# officielle de Nginx : seules les variables SAV_* sont remplacées.
+
+server_tokens off;
+
+# DNS de Docker : avec une variable dans `fastcgi_pass` et `proxy_pass`, un
+# conteneur recréé est retrouvé à sa nouvelle adresse.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# HTTP : redirection vers APP_URL, jamais vers l'en-tête `Host` reçu.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    return 301 ${SAV_APP_ORIGIN}$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    # Un an, sans les sous-domaines. Un `location` qui ajoute son propre
+    # `add_header` perdrait celui-ci : n'en ajouter aucun sans le répéter.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    root /var/www/html/public;
+
+    # Au-dessus des 25 Mo de PHP, pour que l'application réponde elle-même
+    # « Le fichier dépasse 20 Mo. » (Q48).
+    client_max_body_size 30m;
+
+    # Un fichier de `public/`, sinon l'application.
+    location / {
+        try_files $uri /index.php?$query_string;
+    }
+
+    # Seul `index.php` s'exécute. `fastcgi_params` transmet l'adresse réelle du
+    # client et `HTTPS=on` : aucun proxy de confiance à configurer.
+    location = /index.php {
+        set $sav_fpm app:9000;
+        fastcgi_pass $sav_fpm;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param HTTP_PROXY "";
+        # Les en-têtes d'Inertia (préchargement) dépassent le tampon par défaut.
+        fastcgi_buffer_size 32k;
+        fastcgi_buffers 16 16k;
+    }
+
+    location ~ \.php$ {
+        return 404;
+    }
+
+    location ~ /\. {
+        return 404;
+    }
+
+    # Temps réel (WSS) : Reverb sert les navigateurs sur /app/{clé}.
+    # Une expression, pas un préfixe : avec un préfixe terminé par `/`, Nginx
+    # redirigerait `/app` de lui-même, vers l'en-tête `Host` reçu.
+    location ~ ^/app/ {
+        # L'adresse brute est relayée : sans ce contrôle, `..` ou `%2F`
+        # atteindraient l'API HTTP de Reverb (/apps/…).
+        if ($request_uri !~ "^/app/[A-Za-z0-9_-]+(\?.*)?$") {
+            return 404;
+        }
+
+        set $sav_reverb reverb:8080;
+        proxy_pass http://$sav_reverb;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        # Au-dessus du ping de Reverb (60 s).
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}
