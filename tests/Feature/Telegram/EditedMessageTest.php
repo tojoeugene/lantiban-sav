@@ -342,6 +342,24 @@ it('keeps the edited content when the original arrives after its edit', function
         ->and(editedStatus(900000001))->toBe(UpdateStatus::Processed);
 });
 
+// Deux processus Telegram (E06-REQ-15) : la modification peut être traitée avant
+// son original.
+it('keeps one message with its edited text and one attachment, in both processing orders', function (array $fixtures) {
+    foreach ($fixtures as $fixture) {
+        editedSend($fixture);
+    }
+
+    $message = Message::query()->sole();
+    expect($message->content)->toBe("Routeur abîmé à l'arrivée")
+        ->and(editedUtc($message->edited_at))->toBe('2025-12-18T07:26:00Z')
+        ->and($message->attachments()->count())->toBe(1)
+        ->and(Conversation::query()->sole()->unread_count)->toBe(1);
+    Queue::assertPushed(FetchTelegramAttachment::class, 1);
+})->with([
+    'original first' => [['private_photo_caption', 'private_photo_caption_edited']],
+    'edit first' => [['private_photo_caption_edited', 'private_photo_caption']],
+]);
+
 it('records an unknown edited file message with its attachment', function () {
     editedSend('private_photo_caption_edited');
 

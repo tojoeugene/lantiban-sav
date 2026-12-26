@@ -109,6 +109,8 @@ services:
 
   redis:
     image: redis:7
+    # Comme en production : files écrites sur le disque, aucune éviction (Q82).
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis:/data
     healthcheck:

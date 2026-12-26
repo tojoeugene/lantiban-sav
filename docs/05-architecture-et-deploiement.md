@@ -125,6 +125,8 @@ Ne pas créer de classes ou de couches supplémentaires sans besoin concret. Les
 
 Un échec de traitement ne doit pas faire disparaître l'update. Prévoir un nombre de tentatives limité et conserver l'erreur.
 
+**Reprise et rejeu (Q82) :** un update resté `received` plus de 10 minutes après sa réception est remis en file par le scheduler (§11). Un update `failed` se rejoue, une fois sa cause corrigée, par `php artisan sav:retry-failed-updates` : du plus ancien au plus récent, dans le processus de la commande, qui affiche le nombre de réussites et d'échecs et sort avec un code non nul s'il reste un échec ; un update qui échoue encore redevient `failed` avec sa nouvelle erreur. Avec 2 processus `queue-telegram`, un message modifié peut être traité avant son original : il reste un seul message avec son texte modifié (Q35, Q40). Deux messages d'un chat datés de la même seconde peuvent s'afficher dans l'ordre de traitement.
+
 **Précisions (Q28) :** le webhook et `telegram:poll` appellent la même action d'enregistrement. L'insertion ignore un doublon (`ON CONFLICT DO NOTHING`) et ne lance le traitement que pour un update nouveau. Le traitement tourne sous un verrou Redis par chat, écrit par upsert sur les clés uniques et s'arrête après 3 tentatives (statut `failed`). Les appels à Telegram passent par un seul client HTTP (`app/Domain/Telegram`), sans SDK tiers ; ses erreurs ne contiennent jamais l'URL de la Bot API, qui porte le token.
 
 Les updates de canaux (`channel_post`, `edited_channel_post`) sont enregistrés puis marqués `ignored` sans autre traitement (Q11). Une nouvelle conversation est rattachée à l'équipe par défaut du bot (R26) ; une conversation fermée qui reçoit un message entrant se rouvre (R25).
@@ -154,6 +156,8 @@ Ne pas envoyer les notes internes. Respecter les limites Telegram et le délai r
 **Mentions (Q65) :** une réponse qui mentionne un participant sans nom d'utilisateur envoie une entité `text_mention` (`entities`, ou `caption_entities` avec un fichier), en unités UTF-16. Les entités sont enregistrées avec la réponse et renvoyées à la relance ; une réponse sans mention part comme avant. Une mention par nom d'utilisateur part sans entité : Telegram la reconnaît lui-même. Les entités sont construites avant la réservation de l'envoi, à partir des seules mentions `telegram` enregistrées, et jamais avec `parse_mode` (Q75).
 
 **Erreurs et limitation (Q45) :** le job d'envoi tourne sous un verrou Redis par chat et envoie une réponse à la fois, la plus ancienne en attente. Une erreur temporaire (5xx, ou connexion à Telegram impossible à établir) efface `send_attempted_at` et repousse le chat de 5 s, 30 s puis 120 s ; à la quatrième erreur, la réponse passe `failed` (`send_failure = unreachable`). Une erreur sans réponse de Telegram (délai de réponse dépassé, connexion coupée) passe `failed` « Envoi incertain » (`uncertain`), sans nouvel appel. Un 429 efface `send_attempted_at`, ne compte pas comme une tentative et retient tous les envois du bot pendant `retry_after`. Un refus 4xx passe `failed` avec `bot_blocked` (403), `chat_not_found` ou `refused`, et la description de Telegram. Le service `queue-telegram` lit déjà `telegram-outbound` avant `telegram-inbound` (§7).
+
+**Travail perdu et plusieurs processus (Q82) :** toutes les 5 minutes, le scheduler relance le job de chaque chat qui a une réponse `pending` inchangée depuis plus de 10 minutes. La reprise n'appelle pas Telegram et ne change aucun statut : une réponse jamais tentée part, une réponse déjà tentée devient « Envoi incertain » (R10). Si le job d'origine est encore en file, attend (délai ou 429) ou envoie, le doublon reste sans effet et les attentes comme l'ordre sont gardés. Ce n'est pas vrai d'une pièce jointe : son attente 429 n'est qu'un `release` et le verrou d'unicité du job dure 600 s ; si le job d'origine attend encore après 10 minutes, le second appelle Telegram aussitôt (l'état final reste unique). Un job d'envoi abandonné ne met les réponses de son chat en échec que s'il prend le verrou du chat sans attendre : sinon un autre processus envoie, et les réponses lui restent. Seule exception, le dépassement de son propre délai : le job tient alors encore le verrou et les met en échec sans l'exiger. Si Redis perd ses données pendant un envoi, la réponse peut s'afficher « Envoi incertain » alors qu'elle est partie ; elle n'est jamais envoyée deux fois.
 
 **Fichiers envoyés (Q48) :** le contrôleur vérifie le fichier (un seul, taille, type lu par `finfo`) et le texte, écrit le fichier sur le disque privé `attachments`, puis enregistre la réponse et sa pièce jointe `stored` dans une transaction ; le fichier est effacé si elle échoue. Le job d'envoi choisit la méthode selon le type du message : `sendMessage` (texte), `sendPhoto` (photo) ou `sendDocument` (document, avec `disable_content_type_detection`). Il ouvre le fichier sur le disque avant de réserver l'envoi : un fichier absent met la réponse en échec (`file_missing`) sans appel. L'envoi d'un fichier attend la réponse de Telegram 60 s ; le job et le verrou du chat sont dimensionnés pour cette durée (job 80 s, sous le `retry_after` de 90 s de Redis ; verrou 90 s). Telegram ayant accepté, `attachments.telegram_file_id` reçoit l'identifiant de fichier renvoyé.
 
@@ -185,9 +189,9 @@ Services à prévoir :
 - postgres : base de données ;
 - redis : files d'attente et cache.
 
-Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ. En production, `queue-telegram` lance 2 processus pour que l'envoi d'un fichier ne retienne pas la réception, `queue-default` un seul (Q82).
+Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ. En production, `queue-telegram` lance 2 processus pour que l'envoi d'un fichier ne retienne pas la réception, `queue-default` un seul (Q82). Chaque processus est un conteneur, relancé par Docker ; les nombres se règlent par `SAV_QUEUE_TELEGRAM_PROCESSES` (2) et `SAV_QUEUE_DEFAULT_PROCESSES` (1) dans le fichier de réglages, puis `up -d` (neuf conteneurs par défaut).
 
-**Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Un processus par service suffit pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour).
+**Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour), un processus `queue-default` suffit ; `queue-telegram` en compte 2 en production (Q82).
 
 **Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. Le service `reverb` aussi : `php artisan reverb:start`, une seule instance sans répartition par Redis, port 8080 dans le réseau Compose, publié sur le port 8081 du poste (Q49). La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
 
@@ -200,6 +204,10 @@ Nginx est la seule entrée, et seuls ses deux ports sont publiés (80 et 443 ; `
 - corps de requête de 30 Mo au plus, au-dessus des 25 Mo de PHP (Q48) ;
 - seul `index.php` s'exécute ; fichiers cachés et pièces jointes ne se lisent pas par une adresse (404).
 
+**Reprise après panne ou redémarrage (Q82) :** les huit services ont `restart: unless-stopped` : un processus tué ou un serveur redémarré repart sans intervention, dans n'importe quel ordre. Un service arrêté à la main (`docker compose stop`, `docker kill`) reste arrêté. À l'arrêt, `queue-telegram` et `queue-default` ont 90 s pour finir le travail en cours. Redis écrit ses files sur le disque (`appendonly yes`, `appendfsync everysec`) et ne supprime jamais une clé faute de mémoire (`noeviction`), en développement aussi. PostgreSQL journalise sans les lignes de détail, qui citent les valeurs (`log_error_verbosity=terse`).
+
+En développement, pour un volume Redis existant : `docker compose exec redis redis-cli CONFIG SET appendonly yes` avant de recréer le service ; démarrer directement avec l'option ignorerait le `dump.rdb` déjà là.
+
 Le certificat se lit dans le volume `certs` (`fullchain.pem`, `privkey.pem`). Sans certificat, Nginx ne démarre pas. Pour une répétition seulement, `sav-selfsigned-cert` en crée un autosigné pour l'hôte de `APP_URL`, sans jamais en écraser un.
 
 **Premier démarrage**, depuis le dossier du dépôt, `.env` rempli (§9) :
@@ -210,13 +218,13 @@ docker compose -f compose.prod.yaml build
 docker compose -f compose.prod.yaml run --rm --no-deps nginx sav-selfsigned-cert
 # Les migrations ne sont jamais automatiques (§12) ; une configuration refusée s'affiche ici.
 docker compose -f compose.prod.yaml run --rm app php artisan migrate --force
-docker compose -f compose.prod.yaml up -d --wait
+docker compose -f compose.prod.yaml up -d --wait --wait-timeout 180
 docker compose -f compose.prod.yaml exec app php artisan sav:create-admin
 ```
 
 Sur un poste de développement, `.env` appartient à `compose.yaml` : ajouter `--env-file .env.prod-local` à chaque commande, avec `SAV_ENV_FILE=.env.prod-local` dans ce fichier.
 
-Aucun service de production n'a encore de politique de redémarrage (story 6.2) : une configuration refusée arrête le démarrage au lieu de le relancer en boucle.
+Une configuration refusée ne démarre pas : avec la politique de redémarrage, chaque conteneur PHP se relance avec le délai croissant de Docker et redit le nom de la variable dans ses journaux ; `app` n'est jamais saine et, sur une pile arrêtée, aucun port ne s'ouvre. L'étape `migrate` du premier démarrage l'affiche une fois dans le terminal ; `--wait-timeout` évite d'attendre sans fin.
 
 ## 8. Environnement VPS
 
@@ -248,6 +256,8 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 Ne jamais versionner le fichier `.env` de production.
 
 **Production (Q80) :** le modèle est `docker/prod/env.example` (secrets vides, commandes pour les générer) ; l'exploitant le copie en `.env`. `compose.prod.yaml` fixe et fait primer les hôtes, les pilotes, `DB_DATABASE` et `DB_USERNAME` (`sav`), `BROADCAST_CONNECTION`, `REVERB_HOST/PORT/SCHEME`, `SESSION_SECURE_COOKIE`, `SESSION_ENCRYPT`, `LOG_CHANNEL=stderr`, `LOG_LEVEL=info`, `APP_TIMEZONE` et le dossier des pièces jointes (volume `attachments`). `APP_URL` et `REVERB_APP_KEY` sont inscrites dans les assets : les changer impose de reconstruire les images. Ce sont les seuls arguments de construction.
+
+`SAV_QUEUE_TELEGRAM_PROCESSES` et `SAV_QUEUE_DEFAULT_PROCESSES` fixent le nombre de conteneurs des deux workers (§7, Q82).
 
 **Réglages refusés (Q80) :** chaque conteneur PHP lance `php artisan sav:check-config` avant de démarrer, et s'arrête, avec un code non nul et le nom des variables en cause, sans aucune valeur, si :
 - l'une de ces variables est vide : `APP_KEY`, `APP_URL`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST` ;
@@ -291,7 +301,16 @@ Au démarrage, Nginx attend que `app` soit sain : une pile arrêtée dont la con
 
 **Sauvegardes (Q81) :** chaque nuit à 02:00, heure de Madagascar, `pg_dump` puis pièces jointes, chiffrés par `restic` (conteneur lancé à la demande) et envoyés vers un stockage S3 ou SFTP d'un autre fournisseur. Rétention : 7 quotidiennes, 4 hebdomadaires, 3 mensuelles. La clé de chiffrement et `APP_KEY` sont gardées hors du serveur. La restauration vise une base vide, vide les files Redis et passe les réponses `pending` en « Envoi incertain » avant de relancer les workers. Restauration de contrôle avant l'ouverture, puis tous les trois mois, sur une pile isolée de Telegram.
 
-**Reprise et contrôle (Q82) :** Redis écrit ses files sur le disque. Toutes les 5 minutes, le scheduler remet en file les updates `received`, réponses et pièces jointes `pending` de plus de 10 minutes ; une commande rejoue les updates `failed`. `php artisan sav:health` contrôle chaque composant, la dernière sauvegarde, le disque (80 %) et les échecs, avec un code de sortie non nul au moindre défaut. Ni alerte automatique ni Horizon en V1. Journaux sur la sortie standard, 5 fichiers de 10 Mo par service.
+**Reprise et contrôle (Q82) :** Redis écrit ses files sur le disque (§7). Ni alerte automatique ni Horizon en V1 : le responsable lance `sav:health` chaque semaine et en cas de doute. En production, chaque commande `php artisan` se lance par `docker compose -f compose.prod.yaml exec app …`.
+
+- **Reprise automatique :** toutes les 5 minutes, le scheduler lance `sav:requeue-lost-work`, qui remet en file les updates `received`, les chats ayant une réponse `pending` et les pièces jointes `pending` de plus de 10 minutes (âge compté depuis la réception, la dernière modification de la réponse ou l'enregistrement de la pièce jointe). Elle journalise des nombres, seulement s'il y a quelque chose. Redis indisponible : rien ne change, le passage suivant reprend. Aucun scheduler en développement.
+- **Rejeu :** `sav:retry-failed-updates` (§4).
+- **Contrôle :** `sav:health` affiche une ligne par composant (base, Redis, Reverb, `queue-telegram`, `queue-default`, scheduler, disque, échecs) et sort avec un code non nul au moindre défaut. La dernière sauvegarde s'y ajoute avec la story 6.3 (Q81). Elle n'affiche jamais le message d'une erreur.
+  - Signes de vie, écrits dans le cache : un worker est signalé après 120 s sans tour de boucle, le scheduler après 180 s ; il faut donc une minute après un démarrage. Seul un service sans aucun processus actif est signalé, pas un processus sur deux.
+  - Redis indisponible : les workers et le scheduler sont « non vérifié » ; base indisponible : les échecs aussi.
+  - Disque : celui des pièces jointes, défaut au-delà de 80 %.
+  - Échecs : les updates `failed`, plus les lignes de `failed_jobs` autres que le traitement d'un update. Après les avoir lues, `php artisan queue:flush` les efface ; `queue:retry` est sans danger, les jobs ignorant un travail déjà fini.
+- **Journaux :** sortie standard des conteneurs, niveau `info`, 5 fichiers de 10 Mo au plus par conteneur (pilote `json-file`), soit 10 fichiers pour les 2 conteneurs `queue-telegram`. Une erreur SQL n'y laisse que sa classe, son SQLSTATE, le fichier et la ligne : ni requête, ni valeurs.
 
 ## 12. Déploiement d'une version
 

@@ -8,8 +8,9 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Symfony\Component\Finder\Finder;
 
 // INV-2 : seul `SendPendingMessages` nomme la file `telegram-outbound`, et seuls
-// `ReplyToConversation` et `RetryReply` lancent ce job. Une note interne n'a
-// donc aucun chemin vers Telegram.
+// `ReplyToConversation`, `RetryReply` et la reprise du travail perdu (Q82)
+// lancent ce job ; la reprise ne lit que les réponses sortantes. Une note
+// interne n'a donc aucun chemin vers Telegram.
 
 /**
  * @return array<string, string> chemin relatif => contenu
@@ -35,7 +36,7 @@ it('names the telegram-outbound queue only in SendPendingMessages', function () 
     expect($offenders)->toBe(['app/Jobs/Telegram/SendPendingMessages.php']);
 });
 
-it('dispatches SendPendingMessages only from ReplyToConversation and RetryReply', function () {
+it('dispatches SendPendingMessages only from ReplyToConversation, RetryReply and the recovery sweep', function () {
     // Un usage réel : import, `SendPendingMessages::…` ou `new SendPendingMessages`.
     $users = array_keys(array_filter(
         appSources(),
@@ -44,9 +45,22 @@ it('dispatches SendPendingMessages only from ReplyToConversation and RetryReply'
     sort($users);
 
     expect($users)->toBe([
+        'app/Console/Commands/RequeueLostWorkCommand.php',
         'app/Domain/Messages/Actions/ReplyToConversation.php',
         'app/Domain/Messages/Actions/RetryReply.php',
     ]);
+});
+
+it('reads only outgoing replies in the recovery sweep, which neither calls Telegram nor writes', function () {
+    $source = appSources()['app/Console/Commands/RequeueLostWorkCommand.php'];
+
+    expect($source)->toContain("where('direction', MessageDirection::Outgoing)")
+        ->not->toContain('MessageDirection::Internal')
+        ->not->toContain('TelegramClient')
+        ->not->toContain('->update(')
+        ->not->toContain('->save(')
+        ->not->toContain('dispatchFor')
+        ->not->toContain('dispatchSync');
 });
 
 it('reads only outgoing replies in the send action', function () {

@@ -14,6 +14,7 @@ use App\Jobs\Telegram\SendPendingMessages;
 use Database\Factories\ConversationFactory;
 use Database\Factories\TelegramChatFactory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -497,6 +498,46 @@ it('fails the pending replies of the chat when the job is abandoned', function (
         ->and($waiting->fresh()->error_message)->toBeNull()
         ->and($otherReply->fresh()->send_status)->toBe(SendStatus::Pending);
     Event::assertDispatchedTimes(MessageSendFailed::class, 2);
+    // Le verrou du chat est rendu.
+    expect(Cache::lock(SendPendingMessages::lockKey($conversation->telegram_chat_id), 60)->get())->toBeTrue();
+});
+
+it('leaves the replies of the chat alone when the job fails while another one is sending', function () {
+    Event::fake([MessageSendFailed::class]);
+    fakeTelegram(['sendMessage' => 'sendMessage.ok']);
+    $conversation = outboundConversation();
+    $sending = pendingReplyIn($conversation, 'En cours d’envoi');
+    $sending->forceFill(['send_attempted_at' => now()])->save();
+    $waiting = pendingReplyIn($conversation, 'En attente');
+    $lock = Cache::lock(SendPendingMessages::lockKey($conversation->telegram_chat_id), 90);
+    expect($lock->get())->toBeTrue();
+
+    (new SendPendingMessages($conversation->telegram_chat_id))->failed(new RuntimeException('boom'));
+
+    expect($sending->fresh()->send_status)->toBe(SendStatus::Pending)
+        ->and($waiting->fresh()->send_status)->toBe(SendStatus::Pending)
+        ->and($lock->isOwnedByCurrentProcess())->toBeTrue();
+    Event::assertNotDispatched(MessageSendFailed::class);
+    Http::assertNothingSent();
+});
+
+it('fails the replies of the chat when the job times out while it still holds the chat lock', function () {
+    Event::fake([MessageSendFailed::class]);
+    fakeTelegram(['sendMessage' => 'sendMessage.ok']);
+    $conversation = outboundConversation();
+    $sending = pendingReplyIn($conversation, 'En cours d’envoi');
+    $sending->forceFill(['send_attempted_at' => now()])->save();
+    $waiting = pendingReplyIn($conversation, 'En attente');
+    $lock = Cache::lock(SendPendingMessages::lockKey($conversation->telegram_chat_id), 90);
+    expect($lock->get())->toBeTrue();
+
+    (new SendPendingMessages($conversation->telegram_chat_id))->failed(new TimeoutExceededException('timed out'));
+
+    expect($sending->fresh()->send_failure)->toBe(SendFailure::Uncertain)
+        ->and($waiting->fresh()->send_failure)->toBe(SendFailure::Unreachable)
+        ->and($lock->isOwnedByCurrentProcess())->toBeTrue();
+    Event::assertDispatchedTimes(MessageSendFailed::class, 2);
+    Http::assertNothingSent();
 });
 
 it('starts a new budget of 3 retries when an unreachable reply is retried', function () {

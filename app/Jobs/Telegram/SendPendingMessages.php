@@ -10,14 +10,15 @@ use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Envoi des réponses d'un chat, dans l'ordre (R10, E03-REQ-26). Seul point qui
- * nomme la file `telegram-outbound` ; seuls `ReplyToConversation` et
- * `RetryReply` le lancent (INV-2).
+ * nomme la file `telegram-outbound` ; seuls `ReplyToConversation`, `RetryReply`
+ * et la reprise `sav:requeue-lost-work` (Q82) le lancent (INV-2).
  *
  * Sous le verrou du chat, il envoie la plus ancienne réponse en attente puis se
  * relâche : tout de suite s'il en reste, après le délai voulu en cas de
@@ -113,8 +114,26 @@ class SendPendingMessages implements ShouldBeUniqueUntilProcessing, ShouldQueue
         Log::warning('Telegram reply job failed', ['telegram_chat_id' => $this->chatId]);
 
         // Aucun job ne reviendra : les réponses du chat ne restent pas `pending`.
+        // Après un dépassement du délai, Laravel appelle `failed()` depuis le
+        // processus qui tient encore le verrou du chat : on abandonne sans
+        // l'exiger. Pour toute autre erreur, un verrou tenu veut dire qu'un autre
+        // processus envoie peut-être l'une d'elles : sans attendre, on les lui
+        // laisse ; à défaut, la reprise des 10 minutes les remet en file (Q82).
         try {
-            app(SendNextReply::class)->abandon($this->chatId);
+            $lock = Cache::lock(self::lockKey($this->chatId), 90);
+            $owned = (bool) $lock->get();
+
+            if (! $owned && ! $e instanceof TimeoutExceededException) {
+                return;
+            }
+
+            try {
+                app(SendNextReply::class)->abandon($this->chatId);
+            } finally {
+                if ($owned) {
+                    $lock->release();
+                }
+            }
         } catch (Throwable) {
             Log::warning('Telegram reply abandon failed', ['telegram_chat_id' => $this->chatId]);
         }
