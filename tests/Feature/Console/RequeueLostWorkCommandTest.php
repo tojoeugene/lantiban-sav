@@ -26,6 +26,10 @@ use Illuminate\Support\Facades\Storage;
 // existants, sans appeler Telegram ni changer un statut.
 const LW_SECRET = 'lost-work-secret-0123456789';
 
+// Mo. Toute la suite tourne dans un seul processus, qui dépasse les 128 Mo par
+// défaut : le worker s'arrêterait après un seul travail.
+const TEST_WORKER_MEMORY = 2048;
+
 function lostReply(Conversation $conversation, string $content = 'Bonjour'): Message
 {
     return Message::factory()->for($conversation)->outgoing(User::factory()->admin()->create())->pending()
@@ -200,7 +204,7 @@ it('sends once when the job is still queued after its unique lock expired', func
 
     $this->artisan('sav:requeue-lost-work')->assertSuccessful();
     expect(DB::table('jobs')->count())->toBe(2);
-    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-outbound', '--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-outbound', '--stop-when-empty' => true, '--memory' => TEST_WORKER_MEMORY]);
 
     Http::assertSentCount(1);
     expect($reply->fresh()->send_status)->toBe(SendStatus::Sent)
@@ -231,7 +235,7 @@ it('keeps the delay and the order when the original job waits for a 429', functi
         ->and((int) DB::table('jobs')->max('available_at'))->toBe(now()->addSeconds(1800 - 660)->getTimestamp());
 
     $this->travel(20)->minutes();
-    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-outbound', '--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'telegram-outbound', '--stop-when-empty' => true, '--memory' => TEST_WORKER_MEMORY]);
 
     expect(Http::recorded()->map(fn (array $pair): string => $pair[0]['text'])->all())->toBe(['Premier', 'Premier', 'Second'])
         ->and($first->fresh()->send_status)->toBe(SendStatus::Sent)
