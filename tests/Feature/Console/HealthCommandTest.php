@@ -25,6 +25,7 @@ const HEALTHY_LINES = [
     'queue-telegram' => 'OK',
     'queue-default' => 'OK',
     'scheduler' => 'OK',
+    'Sauvegarde' => 'OK, dernière réussite le 26/12/2026 à 02:00',
     'Disque' => '42 % utilisé',
     'Échecs' => 'aucun',
 ];
@@ -70,12 +71,13 @@ function failedJob(string $class): void
 }
 
 beforeEach(function () {
-    $this->freezeTime();
+    // 02:00 le 26 à Madagascar : la date s'affiche dans ce fuseau (INV-5).
+    $this->travelTo('2026-12-25 23:00:00 UTC');
     $this->reverb = fn () => Http::response(['health' => 'OK']);
     config(['reverb.apps.apps.0.options' => ['host' => 'reverb.test', 'port' => 8080, 'scheme' => 'http']]);
     Http::fake(['http://reverb.test:8080/up' => fn () => (test()->reverb)()]);
     fakeDisk(42);
-    Heartbeat::beat('telegram-inbound', 'default', Heartbeat::SCHEDULER);
+    Heartbeat::beat('telegram-inbound', 'default', Heartbeat::SCHEDULER, Heartbeat::BACKUP);
 });
 
 it('prints one line per component and succeeds when all is well', function () {
@@ -107,6 +109,7 @@ it('names Redis when it does not answer, and does not check the heartbeats', fun
         'queue-telegram' => 'non vérifié (Redis ne répond pas)',
         'queue-default' => 'non vérifié (Redis ne répond pas)',
         'scheduler' => 'non vérifié (Redis ne répond pas)',
+        'Sauvegarde' => 'non vérifié (Redis ne répond pas)',
     ]);
 });
 
@@ -145,6 +148,35 @@ it('names a service whose heartbeat is stale, after 120 s for a worker and 180 s
     ['default', 'queue-default', 120],
     ['scheduler', 'scheduler', 180],
 ]);
+
+it('accepts a last backup 25 hours old and names it at 27 hours', function () {
+    $healthyServices = function (): void {
+        Heartbeat::beat('telegram-inbound', 'default', Heartbeat::SCHEDULER);
+    };
+
+    $this->travel(25)->hours();
+    $healthyServices();
+    expectHealth(code: 0);
+
+    $this->travel(2)->hours();
+    $healthyServices();
+    expectHealth(['Sauvegarde' => 'dernière réussite le 26/12/2026 à 02:00, il y a plus de 26 h']);
+});
+
+it('names a backup that never succeeded, or failed since the last success', function () {
+    Heartbeat::forget(Heartbeat::BACKUP);
+    expectHealth(['Sauvegarde' => 'aucune réussite']);
+
+    $this->travel(1)->hours();
+    Heartbeat::beat(Heartbeat::BACKUP_FAILURE);
+    Heartbeat::beat('telegram-inbound', 'default', Heartbeat::SCHEDULER);
+    expectHealth(['Sauvegarde' => 'en échec le 26/12/2026 à 03:00, aucune réussite']);
+
+    Heartbeat::beat(Heartbeat::BACKUP);
+    $this->travel(1)->minutes();
+    Heartbeat::beat(Heartbeat::BACKUP_FAILURE);
+    expectHealth(['Sauvegarde' => 'en échec le 26/12/2026 à 03:01, dernière réussite le 26/12/2026 à 03:00']);
+});
 
 it('accepts a disk at 80 % and names it at 81 %', function () {
     fakeDisk(80);

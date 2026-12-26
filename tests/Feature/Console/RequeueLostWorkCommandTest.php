@@ -288,12 +288,13 @@ it('changes nothing when Redis is down', function () {
         ->and($attachment->fresh()->status)->toBe(AttachmentStatus::Pending);
 });
 
-it('schedules the recovery every 5 minutes and the heartbeat every minute, in process', function () {
+it('schedules the recovery every 5 minutes, the heartbeat every minute and the backup last, in process', function () {
     $tasks = scheduledTasks();
 
     expect(array_map(fn ($task): string => $task->expression, $tasks))->toBe([
         'sav:scheduler-heartbeat' => '* * * * *',
         'sav:requeue-lost-work' => '*/5 * * * *',
+        'sav:backup' => '0 2 * * *',
     ])->and(array_filter($tasks, fn ($task): bool => $task->command !== null || $task->withoutOverlapping))->toBe([]);
 
     expect(Heartbeat::age(Heartbeat::SCHEDULER))->toBeNull();

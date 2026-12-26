@@ -23,6 +23,43 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# Réglages propres à cette pile : ils l'emportent sur le fichier. APP_ENV,
+# APP_DEBUG et APP_URL restent dans le fichier, pour que `sav:check-config`
+# juge ce que l'exploitant a écrit.
+x-environment: &environment
+  APP_TIMEZONE: UTC
+  ATTACHMENT_STORAGE_PATH: ""
+  BROADCAST_CONNECTION: reverb
+  CACHE_STORE: redis
+  DB_CONNECTION: pgsql
+  DB_DATABASE: sav
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USERNAME: sav
+  FILESYSTEM_DISK: local
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  QUEUE_CONNECTION: redis
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REVERB_HOST: reverb
+  REVERB_PORT: "8080"
+  REVERB_SCHEME: http
+  REVERB_SERVER_HOST: 0.0.0.0
+  REVERB_SERVER_PORT: "8080"
+  SESSION_DRIVER: database
+  SESSION_ENCRYPT: "true"
+  SESSION_SECURE_COOKIE: "true"
+
+# Réglages de sauvegarde (Q81) : vidés partout, sauf dans `scheduler`, le seul
+# service qui sauvegarde et restaure (INV-4).
+x-without-backup: &without-backup
+  RESTIC_REPOSITORY: ""
+  RESTIC_PASSWORD: ""
+  AWS_ACCESS_KEY_ID: ""
+  AWS_SECRET_ACCESS_KEY: ""
+
 x-php: &php
   image: lantiban-sav-app:prod
   # Un service arrêté par une panne ou un redémarrage repart seul (Q82). Une
@@ -31,34 +68,8 @@ x-php: &php
   restart: unless-stopped
   logging: *logging
   env_file: ${SAV_ENV_FILE:-.env}
-  # Réglages propres à cette pile : ils l'emportent sur le fichier. APP_ENV,
-  # APP_DEBUG et APP_URL restent dans le fichier, pour que `sav:check-config`
-  # juge ce que l'exploitant a écrit.
   environment:
-    APP_TIMEZONE: UTC
-    ATTACHMENT_STORAGE_PATH: ""
-    BROADCAST_CONNECTION: reverb
-    CACHE_STORE: redis
-    DB_CONNECTION: pgsql
-    DB_DATABASE: sav
-    DB_HOST: postgres
-    DB_PORT: "5432"
-    DB_USERNAME: sav
-    FILESYSTEM_DISK: local
-    LOG_CHANNEL: stderr
-    LOG_LEVEL: info
-    QUEUE_CONNECTION: redis
-    REDIS_CLIENT: phpredis
-    REDIS_HOST: redis
-    REDIS_PORT: "6379"
-    REVERB_HOST: reverb
-    REVERB_PORT: "8080"
-    REVERB_SCHEME: http
-    REVERB_SERVER_HOST: 0.0.0.0
-    REVERB_SERVER_PORT: "8080"
-    SESSION_DRIVER: database
-    SESSION_ENCRYPT: "true"
-    SESSION_SECURE_COOKIE: "true"
+    <<: [*environment, *without-backup]
   depends_on:
     postgres:
       condition: service_healthy
@@ -133,8 +144,19 @@ services:
     <<: *php
     pull_policy: never
     command: ["php", "artisan", "schedule:work"]
+    # Ramasse les processus orphelins : un `restic` tué mais non ramassé ferait
+    # tenir son verrou pour vivant, et bloquerait le nettoyage suivant.
+    init: true
+    # Sans le masque ci-dessus : les réglages de sauvegarde viennent du fichier.
+    environment:
+      <<: *environment
+      # Jours de la rétention des sauvegardes (Q81) ; l'application reste en UTC.
+      TZ: Indian/Antananarivo
+      RESTIC_CACHE_DIR: /tmp/restic
     volumes:
       - attachments:/var/www/html/storage/app/attachments
+      # Clé et `known_hosts` SFTP, ou dépôt local (docs/05 §11).
+      - ${SAV_BACKUP_DIR:-backup}:/backup
 
   # WebSocket (Q49), joint par le navigateur à travers Nginx seulement.
   reverb:
@@ -187,6 +209,7 @@ services:
 
 volumes:
   attachments:
+  backup:
   certs:
   postgres:
   redis:

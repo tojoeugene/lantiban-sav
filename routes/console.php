@@ -20,3 +20,9 @@ Schedule::call(function (): void {
 Schedule::call(function (): void {
     Artisan::call('sav:requeue-lost-work');
 })->everyFiveMinutes()->name('sav:requeue-lost-work');
+
+// Sauvegarde à 02:00 à Madagascar (Q81). Inscrite en dernier : elle dure, et les
+// tâches d'avant sont alors déjà passées. Un passage manqué n'est pas rattrapé.
+Schedule::call(function (): void {
+    Artisan::call('sav:backup');
+})->dailyAt('02:00')->timezone('Indian/Antananarivo')->name('sav:backup');

@@ -195,7 +195,7 @@ Le nombre de workers doit être réglable par configuration. Éviter de lancer u
 
 **Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. Le service `reverb` aussi : `php artisan reverb:start`, une seule instance sans répartition par Redis, port 8080 dans le réseau Compose, publié sur le port 8081 du poste (Q49). La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
 
-**Pile de production (Q80) :** `compose.prod.yaml` (projet `lantiban-sav-prod`) démarre les huit services, sans rien partager avec `compose.yaml` : images et volumes nommés distincts (`postgres`, `redis`, `attachments`, `certs`). Les images viennent de `docker/prod/Dockerfile` : la cible `app` (PHP-FPM, workers, scheduler, Reverb) porte le code, les dépendances de production et les assets Vite, sous un utilisateur sans privilège ; la cible `nginx` porte le seul dossier `public/`. `.dockerignore` est une liste d'autorisation : aucun `.env`, ni `.git`, `docs/` ou `_bmad-output/` n'entre dans une image.
+**Pile de production (Q80) :** `compose.prod.yaml` (projet `lantiban-sav-prod`) démarre les huit services, sans rien partager avec `compose.yaml` : images et volumes nommés distincts (`postgres`, `redis`, `attachments`, `certs`, `backup`). Le volume `backup`, monté dans `/backup` du seul `scheduler`, porte la clé SFTP ou un dépôt local ; `SAV_BACKUP_DIR` le remplace par un dossier du serveur, qui doit appartenir à l'utilisateur 33 (Q81). Les images viennent de `docker/prod/Dockerfile` : la cible `app` (PHP-FPM, workers, scheduler, Reverb) porte le code, les dépendances de production et les assets Vite, sous un utilisateur sans privilège ; la cible `nginx` porte le seul dossier `public/`. `.dockerignore` est une liste d'autorisation : aucun `.env`, ni `.git`, `docs/` ou `_bmad-output/` n'entre dans une image.
 
 Nginx est la seule entrée, et seuls ses deux ports sont publiés (80 et 443 ; `SAV_HTTP_PORT` et `SAV_HTTPS_PORT` pour une répétition) :
 - HTTP répond 301 vers `APP_URL`, même chemin et même requête, jamais vers l'en-tête `Host` reçu ;
@@ -259,6 +259,8 @@ Ne jamais versionner le fichier `.env` de production.
 
 `SAV_QUEUE_TELEGRAM_PROCESSES` et `SAV_QUEUE_DEFAULT_PROCESSES` fixent le nombre de conteneurs des deux workers (§7, Q82).
 
+**Sauvegardes (Q81) :** `RESTIC_REPOSITORY` (destination) et `RESTIC_PASSWORD` (clé de chiffrement, `openssl rand -base64 32`), plus `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` pour un stockage S3 ; vides dans le modèle. Ils ne sont pas exigés au démarrage : la pile tourne sans, et `sav:health` reste en défaut. `compose.prod.yaml` les vide dans tous les services sauf `scheduler`, et fixe dans celui-ci `TZ=Indian/Antananarivo` (jours de la rétention) et `RESTIC_CACHE_DIR`. Une valeur qui contient `$` s'écrit entre apostrophes.
+
 **Réglages refusés (Q80) :** chaque conteneur PHP lance `php artisan sav:check-config` avant de démarrer, et s'arrête, avec un code non nul et le nom des variables en cause, sans aucune valeur, si :
 - l'une de ces variables est vide : `APP_KEY`, `APP_URL`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST` ;
 - `APP_ENV` n'est pas `production`, ou `APP_DEBUG` est actif ;
@@ -286,7 +288,7 @@ Au démarrage, Nginx attend que `app` soit sain : une pile arrêtée dont la con
 - Fichier reçu : type lu dans le contenu, taille vérifiée pendant le téléchargement ; téléchargement en `application/octet-stream` sous le nom d'origine nettoyé, avec `X-Content-Type-Options: nosniff` et `Cache-Control: private, no-store` ; l'adresse de téléchargement de Telegram, qui contient le token, n'est jamais enregistrée, journalisée ni renvoyée au navigateur (Q47).
 - Fichier envoyé : taille vérifiée avant toute écriture sur le disque, type lu dans le contenu par `finfo` dans une liste fermée (jamais l'extension ni le type annoncé par le navigateur), stocké sous un nom `uuid` sans extension, envoyé à Telegram sous le nom d'origine nettoyé ; ni le contenu, ni le nom, ni la légende, ni l'identifiant de fichier Telegram dans les journaux ; une note interne ne porte jamais de fichier (Q48).
 - Logs sans tokens ni secrets.
-- Sauvegardes hors du VPS, chiffrées avant l'envoi (Q81).
+- Sauvegardes hors du VPS, chiffrées avant l'envoi (Q81). Les mots de passe ne passent à `restic`, `pg_dump` et `pg_restore` que par l'environnement ; `sav:backup` et `sav:restore` n'affichent et ne journalisent que des phrases fixes, une étape et un code, jamais la sortie d'un outil. La clé de chiffrement et les secrets du stockage sont dans le `.env` du serveur, avec une copie dans le gestionnaire de mots de passe, à côté d'`APP_KEY` ; le `.env` n'est pas dans la sauvegarde. SFTP : clé privée `/backup/ssh/id_ed25519` (lisible par son seul propriétaire) et empreinte du serveur dans `/backup/ssh/known_hosts` ; un serveur inconnu est refusé.
 - Secrets de production générés sur le serveur, dans un `.env` lisible par son seul propriétaire, copiés dans le gestionnaire de mots de passe du responsable ; jamais par Git, GitHub ou un agent IA (Q80).
 
 ## 11. Sauvegardes et exploitation
@@ -299,13 +301,62 @@ Au démarrage, Nginx attend que `app` soit sain : une pile arrêtée dont la con
 - Logs applicatifs avec rotation.
 - Vérification de l'état des workers, du scheduler, de Reverb, PostgreSQL et Redis.
 
-**Sauvegardes (Q81) :** chaque nuit à 02:00, heure de Madagascar, `pg_dump` puis pièces jointes, chiffrés par `restic` (conteneur lancé à la demande) et envoyés vers un stockage S3 ou SFTP d'un autre fournisseur. Rétention : 7 quotidiennes, 4 hebdomadaires, 3 mensuelles. La clé de chiffrement et `APP_KEY` sont gardées hors du serveur. La restauration vise une base vide, vide les files Redis et passe les réponses `pending` en « Envoi incertain » avant de relancer les workers. Restauration de contrôle avant l'ouverture, puis tous les trois mois, sur une pile isolée de Telegram.
+**Sauvegardes (Q81) :** chaque nuit à 02:00, heure de Madagascar, le scheduler lance `sav:backup` : `pg_dump` puis pièces jointes, dans un seul instantané chiffré par `restic`, vers un stockage S3 ou SFTP d'un autre fournisseur. `restic`, le client PostgreSQL 18 et `ssh` sont dans l'image de l'application : ni service ni image de plus. Rétention : 7 quotidiennes, 4 hebdomadaires, 3 mensuelles, en jours de Madagascar (14 sauvegardes au plus). La clé de chiffrement et `APP_KEY` sont gardées hors du serveur. Restauration de contrôle avant l'ouverture, puis tous les trois mois, sur une pile isolée de Telegram.
 
-**Reprise et contrôle (Q82) :** Redis écrit ses files sur le disque (§7). Ni alerte automatique ni Horizon en V1 : le responsable lance `sav:health` chaque semaine et en cas de doute. En production, chaque commande `php artisan` se lance par `docker compose -f compose.prod.yaml exec app …`.
+**Commandes,** depuis le dossier du dépôt, avec `P="docker compose -f compose.prod.yaml"` :
+
+```sh
+# Une seule fois, après avoir rempli les réglages (§9). Jamais automatique.
+$P run --rm scheduler restic init
+$P up -d --wait                                  # les services lisent les réglages
+# Sauvegarde à la demande ; le code 0 est le seul succès.
+$P exec scheduler php artisan sav:backup
+# Liste des sauvegardes.
+$P run --rm scheduler restic snapshots
+```
+
+**Stockage SFTP,** avant `restic init` (la clé et `known_hosts` restent sur le volume `/backup`) :
+
+```sh
+$P run --rm scheduler sh -c 'mkdir -p -m 700 /backup/ssh && ssh-keygen -t ed25519 -N "" -f /backup/ssh/id_ed25519'
+$P run --rm scheduler cat /backup/ssh/id_ed25519.pub   # à déclarer chez le fournisseur
+$P run --rm scheduler sh -c 'ssh-keyscan -p 22 HOTE >> /backup/ssh/known_hosts'
+$P run --rm scheduler ssh-keygen -lf /backup/ssh/known_hosts   # comparer à l'empreinte donnée par le fournisseur
+```
+
+**Sauvegarde (Q81) :** la destination et la clé sont vérifiées avant l'export de la base. Des fichiers non lus donnent un instantané incomplet, supprimé aussitôt. Après un échec, aucun nettoyage. Un passage manqué n'est pas rattrapé. Phrases affichées et journalisées :
+- « Sauvegarde faite. » ; « Sauvegarde faite, nettoyage en échec. » (la sauvegarde compte comme réussie) ;
+- « Une sauvegarde est déjà en cours. » ;
+- « La clé de chiffrement est fausse. » ;
+- « Sauvegarde impossible, réglages vides : … » ;
+- « Sauvegarde en échec à l'étape « … » (code N). » ou « (délai dépassé) ». Codes de `restic` : 3, des fichiers n'ont pas été lus ; 10, dépôt absent (`restic init`) ; 11, dépôt verrouillé.
+
+**Restauration (Q81),** sur une pile neuve ou existante, avec la même `APP_KEY` (sinon les tokens des bots sont à saisir de nouveau) :
+
+```sh
+$P stop nginx app queue-default queue-telegram scheduler reverb
+$P run --rm scheduler restic snapshots            # choisir l'identifiant
+$P run --rm scheduler php artisan sav:restore <identifiant>   # --overwrite si la base a des données
+$P run --rm app php artisan migrate --force       # sauvegarde plus ancienne que le code
+$P up -d --wait
+# Puis « Vérifier la connexion » sur chaque bot, et une nouvelle sauvegarde.
+$P exec scheduler php artisan sav:backup
+```
+
+- Un service arrêté à la main ne repart pas seul : le `up` les relance.
+- `sav:restore` prépare la base à côté (`sav_restore`), y passe les réponses `pending` en « Envoi incertain », vide les deux bases Redis, puis l'échange avec la base en service en une seule transaction. Interrompue, elle se relance sans risque. Les fichiers présents sont réécrits, les fichiers en plus gardés.
+- Le vidage de Redis efface aussi la date de la dernière sauvegarde : `sav:health` reste en défaut jusqu'à la suivante. `cache:clear` et `optimize:clear` l'effacent de même.
+- Refus : « La base contient déjà des données. Relancez avec --overwrite pour la remplacer. » (la base a au moins une table, même sans ligne) ; « Arrêtez d'abord les services : la base est utilisée. » ; « Identifiant de sauvegarde invalide. » ; « Sauvegarde introuvable. » ; « La clé de chiffrement est fausse. ».
+- Une seule restauration à la fois : une seconde est refusée avant tout changement, avec « Une restauration est déjà en cours. » (Q81).
+- « Restauration en échec à l'étape « … » » : la base en service n'a pas été modifiée. Un code 11 signale un verrou abandonné dans le dépôt : `$P run --rm scheduler restic unlock`, puis relancer.
+- Les messages reçus depuis la sauvegarde ne reviennent pas ; ils restent lisibles dans Telegram.
+- **Pile de contrôle :** vider `RESTIC_REPOSITORY` après la restauration et avant `up`, pour que son scheduler ne sauvegarde pas dans le vrai dépôt.
+
+**Reprise et contrôle (Q82) :** Redis écrit ses files sur le disque (§7). Ni alerte automatique ni Horizon en V1 : le responsable lance `sav:health` chaque semaine et en cas de doute. En production, chaque commande `php artisan` se lance par `docker compose -f compose.prod.yaml exec app …`, sauf `sav:backup` et `sav:restore` : elles passent par `scheduler`, seul à recevoir les réglages de sauvegarde (Q81).
 
 - **Reprise automatique :** toutes les 5 minutes, le scheduler lance `sav:requeue-lost-work`, qui remet en file les updates `received`, les chats ayant une réponse `pending` et les pièces jointes `pending` de plus de 10 minutes (âge compté depuis la réception, la dernière modification de la réponse ou l'enregistrement de la pièce jointe). Elle journalise des nombres, seulement s'il y a quelque chose. Redis indisponible : rien ne change, le passage suivant reprend. Aucun scheduler en développement.
 - **Rejeu :** `sav:retry-failed-updates` (§4).
-- **Contrôle :** `sav:health` affiche une ligne par composant (base, Redis, Reverb, `queue-telegram`, `queue-default`, scheduler, disque, échecs) et sort avec un code non nul au moindre défaut. La dernière sauvegarde s'y ajoute avec la story 6.3 (Q81). Elle n'affiche jamais le message d'une erreur.
+- **Contrôle :** `sav:health` affiche une ligne par composant (base, Redis, Reverb, `queue-telegram`, `queue-default`, scheduler, sauvegarde, disque, échecs) et sort avec un code non nul au moindre défaut. Sa ligne « Sauvegarde » donne la date de la dernière réussite, en défaut si elle a plus de 26 h, s'il n'y en a aucune, ou si une sauvegarde a échoué depuis (Q81). Elle n'affiche jamais le message d'une erreur.
   - Signes de vie, écrits dans le cache : un worker est signalé après 120 s sans tour de boucle, le scheduler après 180 s ; il faut donc une minute après un démarrage. Seul un service sans aucun processus actif est signalé, pas un processus sur deux.
   - Redis indisponible : les workers et le scheduler sont « non vérifié » ; base indisponible : les échecs aussi.
   - Disque : celui des pièces jointes, défaut au-delà de 80 %.

@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.36 — 26 décembre 2026 (Q80 reportée dans docs/05 §7, §9 et §13 par la story 6.1, à confirmer)
+> Version : 1.37 — 26 décembre 2026 (Q81 complétée et reportée dans docs/05 §7, §9, §10 et §11 par la story 6.3, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -1490,7 +1490,7 @@ Relevées le 26 décembre 2026 pendant le découpage de l'epic « L'application 
 
 **Recommandation :**
 1. Chaque nuit à 02:00, heure de Madagascar : `pg_dump` de la base, puis les pièces jointes. La perte maximale est donc d'un jour. Une sauvegarde de plus précède chaque mise à jour (Q83).
-2. Outil : `restic`, logiciel libre qui chiffre avant l'envoi, dans un conteneur lancé à la demande ; aucun service permanent de plus.
+2. Outil : `restic`, logiciel libre qui chiffre avant l'envoi. La sauvegarde est lancée par le scheduler existant, avec `restic` et le client PostgreSQL 18 dans l'image de l'application : ni service ni image de plus, rien à installer sur le serveur. Un passage de 02:00 manqué (serveur arrêté) n'est pas rattrapé ; `sav:health` le signale.
 3. Destination : un stockage compatible S3 ou SFTP, chez un autre fournisseur que celui du VPS, au choix du responsable.
 4. Rétention : 7 sauvegardes quotidiennes, 4 hebdomadaires, 3 mensuelles.
 5. La clé de chiffrement des sauvegardes et la clé d'application sont gardées hors du serveur (Q80). Sans la première, aucune sauvegarde ne s'ouvre ; sans la seconde, les tokens des bots sont à saisir de nouveau. Le `.env` n'est pas dans la sauvegarde.
@@ -1498,11 +1498,20 @@ Relevées le 26 décembre 2026 pendant le découpage de l'epic « L'application 
 7. Avant de relancer les workers, la restauration vide les files Redis et passe chaque réponse `pending` en échec « Envoi incertain » : l'agent vérifie dans Telegram, puis décide.
 8. Les messages reçus depuis la dernière sauvegarde ne reviennent pas : Telegram ne renvoie pas un message déjà accepté. Ils restent lisibles dans Telegram. Après une restauration, l'administrateur lance « Vérifier la connexion » sur chaque bot.
 9. Une restauration de contrôle a lieu avant l'ouverture, puis tous les trois mois, sur une pile isolée qui ne peut pas joindre Telegram.
+10. La base et les pièces jointes forment un seul instantané : il existe complet ou pas du tout. Un instantané auquel des fichiers manquent est aussitôt supprimé et la sauvegarde est en échec. Après un échec, aucun nettoyage : une sauvegarde complète ne disparaît qu'après une plus récente.
+11. Les jours, semaines et mois de la rétention sont ceux de Madagascar ; chacun garde sa dernière sauvegarde, et une sauvegarde compte pour plusieurs règles (14 au plus). Un nettoyage en échec ne fait pas de la sauvegarde un échec.
+12. `sav:health` signale une dernière réussite de plus de 26 h, l'absence de réussite, et un échec survenu depuis la dernière réussite.
+13. Le dépôt est créé une seule fois, à la main (`restic init`) : une création automatique cacherait une adresse fausse derrière un dépôt vide.
+14. La destination et la clé ne sont pas exigées au démarrage de la pile ; `sav:health` reste en défaut tant qu'elles manquent. Seul le service `scheduler` les reçoit.
+15. Une base est vide quand elle n'a aucune table ; sinon la restauration demande `--overwrite`. Elle refuse aussi une base qu'un service utilise. La base est préparée à côté, les réponses en attente y passent « Envoi incertain », les files Redis sont vidées, puis elle prend la place de l'ancienne d'un seul coup : la base en service ne porte à aucun moment une réponse restaurée encore en attente. Les fichiers présents en plus sont gardés. Une seule restauration à la fois : une seconde est refusée avant tout changement (« Une restauration est déjà en cours. »).
+16. Le marquage ne produit ni notification ni événement ; la commande affiche le nombre de réponses marquées.
+17. La clé de chiffrement et les secrets du stockage vivent dans le `.env` du serveur, nécessaires chaque nuit. Sur une pile de contrôle, `RESTIC_REPOSITORY` est vidé avant le démarrage des services : sinon elle se sauvegarderait dans le vrai dépôt et en chasserait les bonnes sauvegardes.
+18. Limites acceptées : pendant une sauvegarde, l'export de la base reste non chiffré dans le conteneur `scheduler`, aussi privé que le volume de PostgreSQL ; un fichier en double supprimé pendant sa lecture fait échouer la sauvegarde, à relancer ; après une restauration, les fichiers reçus encore en attente sont redemandés à Telegram, une lecture et non un envoi.
 
 **Décision :**
 À confirmer par le responsable du projet.
 
-**Report :** la recommandation est inscrite, avec le renvoi (Q81), dans docs/02 (R10), docs/05 §11 et docs/06 (Lot 6 et §2), et suivie par les stories 6.3 et 6.6. Aucun changement dans docs/01, 03 et 04. Elle reste à confirmer.
+**Report :** la recommandation est inscrite, avec le renvoi (Q81), dans docs/02 (R10), docs/05 §7, §9, §10 et §11 et docs/06 (Lot 6 et §2), et suivie par les stories 6.3 et 6.6. Aucun changement dans docs/01, 03 et 04. Elle reste à confirmer.
 
 ### Q82 — Exploitation : reprise du travail perdu, contrôle d'état, alertes, journaux, session
 

@@ -28,6 +28,18 @@ return [
     ],
 
     /*
+     * Sauvegarde chiffrée par restic (Q81) : destination et clé de chiffrement,
+     * plus les identifiants d'un stockage S3. Vides par défaut ; en production,
+     * seul le service `scheduler` les reçoit.
+     */
+    'backup' => [
+        'repository' => (string) env('RESTIC_REPOSITORY', ''),
+        'password' => (string) env('RESTIC_PASSWORD', ''),
+        's3_access_key_id' => (string) env('AWS_ACCESS_KEY_ID', ''),
+        's3_secret_access_key' => (string) env('AWS_SECRET_ACCESS_KEY', ''),
+    ],
+
+    /*
      * Préfixe des numéros de ticket (Q13, R28) : « SAV-000124 ». Vide : SAV.
      * Changer le préfixe ne renumérote aucun ticket (Q55 §4). 1 à 16 majuscules
      * ou chiffres (la colonne ticket_number tient 32 caractères) ; tout autre
