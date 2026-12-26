@@ -15,8 +15,21 @@ x-build: &build
     APP_URL: ${APP_URL:?APP_URL est obligatoire}
     REVERB_APP_KEY: ${REVERB_APP_KEY:?REVERB_APP_KEY est obligatoire}
 
+# Journaux sur la sortie standard, bornés pour ne pas remplir le disque : 5
+# fichiers de 10 Mo par conteneur (Q82).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 x-php: &php
   image: lantiban-sav-app:prod
+  # Un service arrêté par une panne ou un redémarrage repart seul (Q82). Une
+  # configuration refusée relance le conteneur avec un délai croissant : `app`
+  # n'est jamais saine et Nginx n'ouvre aucun port.
+  restart: unless-stopped
+  logging: *logging
   env_file: ${SAV_ENV_FILE:-.env}
   # Réglages propres à cette pile : ils l'emportent sur le fichier. APP_ENV,
   # APP_DEBUG et APP_URL restent dans le fichier, pour que `sav:check-config`
@@ -58,6 +71,8 @@ services:
       <<: *build
       target: nginx
     image: lantiban-sav-nginx:prod
+    restart: unless-stopped
+    logging: *logging
     environment:
       APP_URL: ${APP_URL:?APP_URL est obligatoire}
     ports:
@@ -92,6 +107,11 @@ services:
     <<: *php
     pull_policy: never
     command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=1"]
+    # Le travail en cours (80 s au plus) se termine avant l'arrêt.
+    stop_grace_period: 90s
+    # Un conteneur par processus, relancé chacun par Docker (Q82).
+    deploy:
+      replicas: ${SAV_QUEUE_DEFAULT_PROCESSES:-1}
     volumes:
       - attachments:/var/www/html/storage/app/attachments
 
@@ -103,6 +123,9 @@ services:
     # L'envoi en cours se termine avant l'arrêt : au-delà du délai du job (80 s,
     # Q48), sinon il resterait « Envoi incertain ».
     stop_grace_period: 90s
+    # Deux processus : l'envoi d'un fichier ne retient pas la réception (Q82).
+    deploy:
+      replicas: ${SAV_QUEUE_TELEGRAM_PROCESSES:-2}
     volumes:
       - attachments:/var/www/html/storage/app/attachments
 
@@ -130,6 +153,10 @@ services:
 
   postgres:
     image: postgres:18
+    restart: unless-stopped
+    logging: *logging
+    # Sans les lignes DETAIL, qui citent les valeurs d'une ligne (INV-4).
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: sav
       POSTGRES_USER: sav
@@ -145,6 +172,11 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
+    logging: *logging
+    # Files écrites sur le disque à chaque seconde, et aucun travail supprimé
+    # faute de mémoire (Q82).
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis:/data
     healthcheck:

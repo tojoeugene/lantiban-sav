@@ -1512,16 +1512,16 @@ Relevées le 26 décembre 2026 pendant le découpage de l'epic « L'application 
 1. Redis écrit ses files sur le disque et ne supprime jamais un travail par manque de mémoire.
 2. Toutes les 5 minutes, le scheduler remet en file ce qui attend depuis plus de 10 minutes : updates `received`, réponses `pending`, pièces jointes `pending`. Les règles d'envoi ne changent pas : une réponse déjà tentée devient « Envoi incertain » (R10).
 3. Une commande rejoue les updates `failed`, une fois leur cause corrigée.
-4. En production, `queue-telegram` lance 2 processus, `queue-default` un seul ; les deux nombres se règlent par configuration. L'ordre des réponses d'un chat reste garanti par son verrou.
-5. `php artisan sav:health` donne une ligne par composant : base, Redis, Reverb, workers, scheduler, dernière sauvegarde, disque (seuil 80 %), travaux et updates en échec. Code de sortie non nul au moindre défaut.
+4. En production, `queue-telegram` lance 2 processus, `queue-default` un seul ; les deux nombres se règlent par configuration. L'ordre des réponses d'un chat reste garanti par son verrou. Un job d'envoi abandonné ne met les réponses de son chat en échec que s'il prend ce verrou sans attendre, ou s'il a dépassé son propre délai. Deux messages d'un chat datés de la même seconde peuvent s'afficher dans l'ordre de traitement.
+5. `php artisan sav:health` donne une ligne par composant : base, Redis, Reverb, workers, scheduler, dernière sauvegarde, disque (seuil 80 %), travaux et updates en échec. Code de sortie non nul au moindre défaut. Un worker est tenu pour arrêté après 120 s sans signe de vie, le scheduler après 180 s. Les lignes `failed_jobs` de `ProcessUpdate` ne se comptent pas en plus des updates `failed`.
 6. Pas d'alerte automatique en V1, ni Horizon, ni écran de supervision : le responsable lance `sav:health` chaque semaine et en cas de doute. Une alerte poussée (e-mail, message) serait une fonction de plus, à décider ici.
-7. Journaux : sortie standard des conteneurs, 5 fichiers de 10 Mo au plus par service, niveau `info`.
+7. Journaux : sortie standard des conteneurs, 5 fichiers de 10 Mo au plus par conteneur (soit 10 fichiers pour les 2 conteneurs `queue-telegram`), niveau `info`.
 8. Session : 120 minutes sans activité, comme aujourd'hui. Un écran laissé ouvert peut la prolonger ; c'est accepté pour un poste de travail, et la désactivation d'un compte ferme toujours ses sessions (R30).
 
 **Décision :**
 À confirmer par le responsable du projet.
 
-**Report :** la recommandation est inscrite, avec le renvoi (Q82), dans docs/05 §7 et §11 et docs/06 (Lot 6 et §2), et suivie par la story 6.2. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
+**Report :** la recommandation est inscrite, avec le renvoi (Q82), dans docs/05 §4, §5, §7, §9 et §11 et docs/06 (Lot 6 et §2), et suivie par la story 6.2. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
 
 ### Q83 — Mise à jour et retour à la version précédente
 

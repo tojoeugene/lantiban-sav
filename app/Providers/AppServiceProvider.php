@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Heartbeat;
 use App\Domain\Conversations\Models\Conversation;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Enums\Permission;
@@ -15,6 +16,7 @@ use App\Domain\Tickets\Models\Ticket;
 use App\Domain\Tickets\Queries\VisibleTicketMessages;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +48,19 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(BroadcastRealtimeEvents::class);
         // Seul abonné qui crée des notifications (AD-4, Q62).
         Event::subscribe(NotifyConcernedUsers::class);
+
+        $this->configureHeartbeat();
+    }
+
+    /**
+     * Signe de vie de chaque worker, une fois par tour de boucle (Q82). La
+     * fonction ne retourne rien : `false` arrêterait le worker.
+     */
+    protected function configureHeartbeat(): void
+    {
+        Event::listen(Looping::class, function (Looping $event): void {
+            Heartbeat::beat(...explode(',', (string) $event->queue));
+        });
     }
 
     /**
