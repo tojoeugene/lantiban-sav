@@ -159,3 +159,13 @@ jobs:
               echo "::error::Fichiers interdits dans l image : $found"; exit 1
             fi
           '
+
+      # La base de production est en 18 : un client plus ancien ne la sauvegarde pas.
+      - name: Vérifier les outils de sauvegarde
+        run: |
+          docker run --rm --entrypoint sh lantiban-sav-app:ci -c '
+            set -e
+            pg_dump --version | grep -q " 18\." || { echo "::error::pg_dump n est pas en version 18"; exit 1; }
+            restic version
+            ssh -V
+          '

@@ -6,6 +6,8 @@
 # aucun secret ne passe par RUN, ARG ou ENV (INV-4).
 FROM node:22-bookworm-slim AS node
 FROM composer:2 AS composer
+# Binaire statique : celui de Debian est trop ancien (Q81).
+FROM restic/restic:0.20.0 AS restic
 
 # PHP 8.3, comme la CI et l'image de développement.
 FROM php:8.3-fpm-bookworm AS base
@@ -57,6 +59,21 @@ RUN chmod -R a+rX app artisan bootstrap composer.json config database lang publi
 
 FROM base AS app
 
+# Sauvegarde et restauration (docs/05 §11) : `restic`, les clients PostgreSQL de
+# la version du serveur (dépôt PGDG), `ssh` pour un stockage SFTP et les fuseaux
+# horaires, qui donnent les jours de la rétention.
+COPY --from=restic --chown=root:root /usr/bin/restic /usr/bin/restic
+RUN set -eu; \
+    install -d /usr/share/postgresql-common/pgdg; \
+    curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc; \
+    echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends postgresql-client-18 openssh-client tzdata; \
+    rm -rf /var/lib/apt/lists/*
+COPY --chmod=644 docker/prod/ssh.conf /etc/ssh/ssh_config.d/sav.conf
+
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --chmod=644 docker/prod/php.ini /usr/local/etc/php/conf.d/zz-sav.ini
 COPY --chmod=644 docker/prod/php-fpm.conf /usr/local/etc/php-fpm.d/zz-sav.conf
@@ -77,11 +94,12 @@ COPY --from=build /var/www/html/vendor ./vendor
 # Le code appartient à root ; l'utilisateur sans privilège n'écrit que dans
 # `storage` et `bootstrap/cache`. Le volume des pièces jointes reprend le
 # propriétaire du dossier créé ici.
-RUN mkdir -p storage/app/attachments storage/app/private storage/app/public \
+RUN mkdir -p storage/app/attachments storage/app/private storage/app/public storage/app/backup /backup \
         storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && chown root:root /var/www /var/www/html \
     && chmod 755 /var/www /var/www/html \
-    && chown -R www-data:www-data storage bootstrap/cache
+    && chmod 700 storage/app/backup \
+    && chown -R www-data:www-data storage bootstrap/cache /backup
 
 # `tinker` écrit sa configuration hors du code.
 ENV XDG_CONFIG_HOME=/tmp/.config

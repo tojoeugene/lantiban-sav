@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -13,6 +14,11 @@ use Throwable;
 class Heartbeat
 {
     public const SCHEDULER = 'scheduler';
+
+    /** Dernière sauvegarde réussie, et dernier échec depuis (Q81). */
+    public const BACKUP = 'backup';
+
+    public const BACKUP_FAILURE = 'backup-failure';
 
     /**
      * Ne lève jamais : un cache indisponible ne doit arrêter ni un worker ni le
@@ -37,6 +43,28 @@ class Heartbeat
         $at = Cache::get(self::key($name));
 
         return is_numeric($at) ? max(0, now()->getTimestamp() - (int) $at) : null;
+    }
+
+    /**
+     * Date (UTC) du dernier signe de vie, ou null sans aucun.
+     */
+    public static function at(string $name): ?CarbonImmutable
+    {
+        $at = Cache::get(self::key($name));
+
+        return is_numeric($at) ? CarbonImmutable::createFromTimestampUTC((int) $at) : null;
+    }
+
+    /**
+     * Ne lève jamais, comme `beat()`.
+     */
+    public static function forget(string $name): void
+    {
+        try {
+            Cache::forget(self::key($name));
+        } catch (Throwable) {
+            // Sans cache, `sav:health` le dira.
+        }
     }
 
     private static function key(string $name): string

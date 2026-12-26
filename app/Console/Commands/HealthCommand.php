@@ -7,6 +7,7 @@ use App\Console\Heartbeat;
 use App\Domain\Telegram\Enums\UpdateStatus;
 use App\Domain\Telegram\Models\TelegramUpdate;
 use App\Jobs\Telegram\ProcessUpdate;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Redis\Connectors\PhpRedisConnector;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,9 @@ class HealthCommand extends Command
 
     /** Seuil du disque, en pour cent : au-delà, c'est un défaut. */
     private const DISK_THRESHOLD = 80;
+
+    /** La sauvegarde est quotidienne (Q81) : au-delà, une nuit a été manquée. */
+    private const BACKUP_STALE_SECONDS = 26 * 3600;
 
     /**
      * Services et nom du signe de vie qui les représente, avec son délai.
@@ -74,6 +78,7 @@ class HealthCommand extends Command
             $this->checkHeartbeat($service, $name, $limit, $redis);
         }
 
+        $this->checkBackup($redis);
         $this->checkDisk($disk);
         $this->checkFailures($database);
 
@@ -170,6 +175,46 @@ class HealthCommand extends Command
         } else {
             $this->report($service, true, 'OK');
         }
+    }
+
+    /**
+     * Les dates de la sauvegarde vivent elles aussi dans le cache.
+     */
+    private function checkBackup(bool $redis): void
+    {
+        if (! $redis) {
+            $this->report('Sauvegarde', false, 'non vérifié (Redis ne répond pas)');
+
+            return;
+        }
+
+        try {
+            $success = Heartbeat::at(Heartbeat::BACKUP);
+            $failure = Heartbeat::at(Heartbeat::BACKUP_FAILURE);
+        } catch (Throwable) {
+            $this->report('Sauvegarde', false, 'non vérifié (cache illisible)');
+
+            return;
+        }
+
+        $last = $success === null ? 'aucune réussite' : 'dernière réussite le '.$this->displayDate($success);
+
+        if ($failure !== null) {
+            $this->report('Sauvegarde', false, 'en échec le '.$this->displayDate($failure).", {$last}");
+        } elseif ($success === null) {
+            $this->report('Sauvegarde', false, $last);
+        } elseif (now()->getTimestamp() - $success->getTimestamp() > self::BACKUP_STALE_SECONDS) {
+            $this->report('Sauvegarde', false, "{$last}, il y a plus de 26 h");
+        } else {
+            $this->report('Sauvegarde', true, "OK, {$last}");
+        }
+    }
+
+    private function displayDate(CarbonImmutable $date): string
+    {
+        $local = $date->setTimezone((string) config('sav.display_timezone'));
+
+        return $local->format('d/m/Y').' à '.$local->format('H:i');
     }
 
     private function checkDisk(DiskUsage $disk): void
