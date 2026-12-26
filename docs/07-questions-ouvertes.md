@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.34 — 26 décembre 2026 (Q79 issue de la story 5.10, à confirmer)
+> Version : 1.35 — 26 décembre 2026 (Q80 à Q83 issues du découpage du Lot 6, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -33,7 +33,7 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 
 - **Q77 et Q78 (stories 5.8 et 5.9) :** les recommandations sont confirmées (« ok reco », 25 décembre 2026) et reportées dans les documents 01, 03, 04 et 06 : réponses prédéfinies (Q77, F16), tableau de bord (Q78, F17).
 
-**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, puis Q54 (fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique), relevée au plan de la story 4.1, puis Q55 (ticket sans conversation : textes, dialogue, numéro, historique, détail et listes), relevée au plan de la story 4.2, puis Q56 (tickets depuis des messages : refus, mode sélection, dialogues, pastilles, panneau de contexte, messages liés, historique), relevée au plan de la story 4.3, puis Q57 (modification et statut d'un ticket : dialogue « Modifier », menu « Statut », dates, « En retard », historique affiché), relevée au plan de la story 4.4, puis Q58 (commentaires de ticket : section, composeur, textes, ticket fermé, historique), relevée au plan de la story 4.5, puis Q59 (liste des tickets : paramètres d'URL, statuts des vues, menus, états vides, compteur), relevée au plan de la story 4.6, puis Q60 (messages liés lus sans voir la conversation : contenu montré, fichiers, durée de l'accès, temps réel), relevée au plan de la story 4.7, puis Q61 (affectation), Q62 (notifications internes), Q63 (temps réel des tickets et des affectations), Q64 (mentions internes), Q65 (mentions Telegram), Q66 (tags et historique des fiches), Q67 (réponses prédéfinies), Q68 (tableau de bord) et Q69 (charge de l'équipe), relevées au découpage du Lot 5, puis Q70 (affectation des conversations : droits à l'écriture, agent indisponible, textes, historique), relevée au plan de la story 5.1, puis Q71 (affectation des tickets : dialogue, ancien responsable, événement à la création, raccourcis clavier), relevée au plan de la story 5.2, puis Q72 (notifications internes : déclenchement, doublons, textes, élément inaccessible, cloche), relevée au plan de la story 5.3, puis Q73 (temps réel des tickets : identifiant porté, dernier signal, retour à la liste, écrans suivis), relevée au plan de la story 5.4, puis Q74 (mentions internes : menu, homonymes, texte modifié, ordre des refus, phrases), relevée au plan de la story 5.5, puis Q75 (mentions Telegram : membres connus, nom inséré, homonymes, refus), relevée au plan de la story 5.6, puis Q76 (tags : historique des participants, phrases, tag supprimé, nombre d'utilisations, textes), relevée au plan de la story 5.7, puis Q79 (charge de l'équipe : lien d'un ancien membre, ticket déjà pris, zéro, total, textes), relevée au plan de la story 5.10, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 5 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
+**Encore ouvert :** Q34 (bot retiré d'un chat et messages de service), Q35 (message modifié) et Q36 (nom des sujets), relevées au découpage du Lot 2, puis Q37 (adresse du webhook, secret et état d'un bot), relevée au plan de la story 2.1, puis Q38 (messages privés entrants : clé de message, messages sans texte, fil), relevée au plan de la story 2.2, puis Q39 (groupes : sujet d'un message, membres du chat, messages de service), relevée au plan de la story 2.3, puis Q40 (types de message, fichiers reçus et modifications), relevée au plan de la story 2.4, puis Q41 (réponses), Q42 (pièces jointes) et Q43 (liste et détail des conversations), relevées au découpage du Lot 3, puis Q44 (ordre du fil et détails d'affichage de la boîte de conversations), relevée au plan de la story 3.1, puis Q45 (réponses : erreur réseau, échec après plusieurs essais, motif d'échec, textes du composeur), relevée au plan de la story 3.2, puis Q46 (notes internes et statut des conversations : longueur, composeur, concurrence, effets de la fermeture), relevée au plan de la story 3.3, puis Q47 (fichiers reçus : lancement de la récupération, tentatives, type réel, stockage, téléchargement, textes), relevée au plan de la story 3.4, puis Q48 (fichiers envoyés : type réel, photo ou document, limites d'envoi, refus, textes du composeur), relevée au plan de la story 3.5, puis Q49 (temps réel : canaux, événements diffusés, rechargement, secours, désactivation), relevée au plan de la story 3.6, puis Q50 (fiches clients et identités Telegram), Q51 (création d'un ticket et messages liés), Q52 (modification, statut, échéance, commentaires et historique d'un ticket) et Q53 (listes de tickets, vue de l'intervenant et temps réel des tickets), relevées au découpage du Lot 4, puis Q54 (fiches clients : textes, dialogue « Lier à un client », conversations liées, groupes connus, historique), relevée au plan de la story 4.1, puis Q55 (ticket sans conversation : textes, dialogue, numéro, historique, détail et listes), relevée au plan de la story 4.2, puis Q56 (tickets depuis des messages : refus, mode sélection, dialogues, pastilles, panneau de contexte, messages liés, historique), relevée au plan de la story 4.3, puis Q57 (modification et statut d'un ticket : dialogue « Modifier », menu « Statut », dates, « En retard », historique affiché), relevée au plan de la story 4.4, puis Q58 (commentaires de ticket : section, composeur, textes, ticket fermé, historique), relevée au plan de la story 4.5, puis Q59 (liste des tickets : paramètres d'URL, statuts des vues, menus, états vides, compteur), relevée au plan de la story 4.6, puis Q60 (messages liés lus sans voir la conversation : contenu montré, fichiers, durée de l'accès, temps réel), relevée au plan de la story 4.7, puis Q61 (affectation), Q62 (notifications internes), Q63 (temps réel des tickets et des affectations), Q64 (mentions internes), Q65 (mentions Telegram), Q66 (tags et historique des fiches), Q67 (réponses prédéfinies), Q68 (tableau de bord) et Q69 (charge de l'équipe), relevées au découpage du Lot 5, puis Q70 (affectation des conversations : droits à l'écriture, agent indisponible, textes, historique), relevée au plan de la story 5.1, puis Q71 (affectation des tickets : dialogue, ancien responsable, événement à la création, raccourcis clavier), relevée au plan de la story 5.2, puis Q72 (notifications internes : déclenchement, doublons, textes, élément inaccessible, cloche), relevée au plan de la story 5.3, puis Q73 (temps réel des tickets : identifiant porté, dernier signal, retour à la liste, écrans suivis), relevée au plan de la story 5.4, puis Q74 (mentions internes : menu, homonymes, texte modifié, ordre des refus, phrases), relevée au plan de la story 5.5, puis Q75 (mentions Telegram : membres connus, nom inséré, homonymes, refus), relevée au plan de la story 5.6, puis Q76 (tags : historique des participants, phrases, tag supprimé, nombre d'utilisations, textes), relevée au plan de la story 5.7, puis Q79 (charge de l'équipe : lien d'un ancien membre, ticket déjà pris, zéro, total, textes), relevée au plan de la story 5.10, puis Q80 (mise en ligne : serveur, domaine, certificat, secrets), Q81 (sauvegardes et restauration), Q82 (reprise, contrôle d'état, journaux) et Q83 (mise à jour et retour arrière), relevées au découpage du Lot 6, attendent la décision du responsable du projet. En attendant, les stories des Lots 2 à 6 suivent leurs recommandations. Le responsable du projet prévoit des ajustements de la maquette plus tard ; ils passeront par ce fichier.
 
 ## Synthèse
 
@@ -118,6 +118,10 @@ Les questions Q01 à Q33 ont reçu une réponse. Les décisions sont reportées 
 | Q77 | Réponses prédéfinies : espaces, sélection, titres en double, auteur, filtre, messages, mentions | Lot 5 (F16, Q67) | Importante |
 | Q78 | Tableau de bord : ordre des autres listes, lien « Mes demandes », lecture seule, textes, vue partagée, filtres combinés | Lot 5 (F17, Q21, Q68) | Secondaire |
 | Q79 | Charge de l'équipe : lien d'un ancien membre, ticket déjà pris, zéro, total, textes | Lot 5 (F17, Q59, Q69, Q70) | Importante |
+| Q80 | Mise en ligne : serveur, domaine, certificat, secrets, recette | Lot 6 (docs/05 §8 et §10, Q07) | Importante |
+| Q81 | Sauvegardes et restauration : outil, destination, rétention, clés, réponses en attente | Lot 6 (docs/05 §11, R10) | Importante |
+| Q82 | Exploitation : reprise du travail perdu, contrôle d'état, alertes, journaux, session | Lot 6 (docs/05 §7 et §11, R10) | Importante |
+| Q83 | Mise à jour et retour à la version précédente | Lot 6 (docs/05 §12) | Importante |
 
 ---
 
@@ -1458,3 +1462,80 @@ ok reco
 À confirmer par le responsable du projet.
 
 **Report :** la recommandation est inscrite, avec le renvoi (Q79), dans docs/01 (F17), docs/03 §4.1 et §12 et docs/06 §2, et suivie par la story 5.10. Elle reste à confirmer.
+
+## Questions issues du découpage du Lot 6
+
+Relevées le 26 décembre 2026 pendant le découpage de l'epic « L'application V1 tourne en production et se restaure après incident » (`_bmad-output/initiative-sav-v1/tickets/epic-exploitation-production/`). En attendant la décision, les stories suivent les recommandations, la plus prudente dès qu'une donnée ou un secret est en jeu.
+
+### Q80 — Mise en ligne : serveur, domaine, certificat, secrets, recette
+
+**Constat :** docs/05 §8 demande un VPS, un nom de domaine et un certificat, sans dire qui les fournit, d'où vient le certificat, qui peut joindre l'application, où vivent les secrets, ni s'il faut une préproduction (le socle d'architecture laisse ce point à confirmer).
+
+**Recommandation :**
+1. Le responsable du projet loue un VPS conforme à docs/05 §8, chez le fournisseur de son choix, et réserve un sous-domaine dédié, par exemple `sav.<domaine de l'entreprise>`, dont l'enregistrement A pointe vers ce serveur.
+2. Certificat gratuit Let's Encrypt, obtenu et renouvelé automatiquement par certbot dans un conteneur lancé à la demande. Le port 80 ne sert qu'à cette validation et à la redirection vers HTTPS.
+3. Ports ouverts : 80 et 443, plus SSH par clé, sans mot de passe. L'application est joignable de partout, sans filtre d'adresse IP : Telegram doit atteindre le webhook, et les pages restent protégées par la connexion.
+4. Les secrets (clé d'application, base, Reverb) sont générés sur le serveur, dans un `.env` lisible par son seul propriétaire. Le responsable en garde une copie dans son gestionnaire de mots de passe. Aucun secret ne passe par Git, GitHub ou une conversation avec un agent IA.
+5. Pas de préproduction : la pile de production démarrée en local, avec un certificat autosigné, sert de répétition.
+6. Recette sur le serveur avec le bot de test (Q07), puis ouverture sur une base vide avec le bot de l'entreprise. Le bot de test est ensuite rendu au développement, sans webhook.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q80), dans docs/05 §8 et §10 et docs/06 (Lot 6 et §2), et suivie par les stories 6.1, 6.5 et 6.6. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
+
+### Q81 — Sauvegardes et restauration : outil, destination, rétention, clés, réponses en attente
+
+**Constat :** docs/05 §11 demande une sauvegarde quotidienne, une copie externe, une rétention documentée et un test de restauration, sans fixer d'outil, de fournisseur, de durée ni de chiffrement. Rien ne dit ce que deviennent, après une restauration, les réponses encore `pending` au moment de la sauvegarde : les renvoyer pourrait envoyer deux fois un message (R10).
+
+**Recommandation :**
+1. Chaque nuit à 02:00, heure de Madagascar : `pg_dump` de la base, puis les pièces jointes. La perte maximale est donc d'un jour. Une sauvegarde de plus précède chaque mise à jour (Q83).
+2. Outil : `restic`, logiciel libre qui chiffre avant l'envoi, dans un conteneur lancé à la demande ; aucun service permanent de plus.
+3. Destination : un stockage compatible S3 ou SFTP, chez un autre fournisseur que celui du VPS, au choix du responsable.
+4. Rétention : 7 sauvegardes quotidiennes, 4 hebdomadaires, 3 mensuelles.
+5. La clé de chiffrement des sauvegardes et la clé d'application sont gardées hors du serveur (Q80). Sans la première, aucune sauvegarde ne s'ouvre ; sans la seconde, les tokens des bots sont à saisir de nouveau. Le `.env` n'est pas dans la sauvegarde.
+6. La restauration vise une base vide ; sur une base qui contient des données, elle demande une confirmation explicite.
+7. Avant de relancer les workers, la restauration vide les files Redis et passe chaque réponse `pending` en échec « Envoi incertain » : l'agent vérifie dans Telegram, puis décide.
+8. Les messages reçus depuis la dernière sauvegarde ne reviennent pas : Telegram ne renvoie pas un message déjà accepté. Ils restent lisibles dans Telegram. Après une restauration, l'administrateur lance « Vérifier la connexion » sur chaque bot.
+9. Une restauration de contrôle a lieu avant l'ouverture, puis tous les trois mois, sur une pile isolée qui ne peut pas joindre Telegram.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q81), dans docs/02 (R10), docs/05 §11 et docs/06 (Lot 6 et §2), et suivie par les stories 6.3 et 6.6. Aucun changement dans docs/01, 03 et 04. Elle reste à confirmer.
+
+### Q82 — Exploitation : reprise du travail perdu, contrôle d'état, alertes, journaux, session
+
+**Constat :** docs/05 §11 demande de vérifier workers, scheduler, Reverb, PostgreSQL et Redis, et une rotation des journaux, sans dire comment. Un travail perdu par Redis laisserait un message `received` ou une réponse `pending` sans suite, et un update `failed` ne peut pas être rejoué aujourd'hui. L'envoi d'un fichier (60 s au plus) retient l'unique worker Telegram, donc la réception. Le rechargement de secours toutes les 30 secondes prolonge la session.
+
+**Recommandation :**
+1. Redis écrit ses files sur le disque et ne supprime jamais un travail par manque de mémoire.
+2. Toutes les 5 minutes, le scheduler remet en file ce qui attend depuis plus de 10 minutes : updates `received`, réponses `pending`, pièces jointes `pending`. Les règles d'envoi ne changent pas : une réponse déjà tentée devient « Envoi incertain » (R10).
+3. Une commande rejoue les updates `failed`, une fois leur cause corrigée.
+4. En production, `queue-telegram` lance 2 processus, `queue-default` un seul ; les deux nombres se règlent par configuration. L'ordre des réponses d'un chat reste garanti par son verrou.
+5. `php artisan sav:health` donne une ligne par composant : base, Redis, Reverb, workers, scheduler, dernière sauvegarde, disque (seuil 80 %), travaux et updates en échec. Code de sortie non nul au moindre défaut.
+6. Pas d'alerte automatique en V1, ni Horizon, ni écran de supervision : le responsable lance `sav:health` chaque semaine et en cas de doute. Une alerte poussée (e-mail, message) serait une fonction de plus, à décider ici.
+7. Journaux : sortie standard des conteneurs, 5 fichiers de 10 Mo au plus par service, niveau `info`.
+8. Session : 120 minutes sans activité, comme aujourd'hui. Un écran laissé ouvert peut la prolonger ; c'est accepté pour un poste de travail, et la désactivation d'un compte ferme toujours ses sessions (R30).
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q82), dans docs/05 §7 et §11 et docs/06 (Lot 6 et §2), et suivie par la story 6.2. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
+
+### Q83 — Mise à jour et retour à la version précédente
+
+**Constat :** docs/05 §12 donne les étapes d'une mise à jour, sans dire qui la lance, quelle version, où l'image est construite, ce qui se passe si une étape échoue, ni ce que devient la base lors d'un retour arrière.
+
+**Recommandation :**
+1. Le responsable lance une commande sur le serveur, avec une version de `main` dont la vérification automatique est verte. GitHub n'a aucun accès au serveur.
+2. L'image est construite sur le serveur, sans registre d'images ; l'image précédente est conservée.
+3. Ordre : sauvegarde, construction, page de maintenance, migrations, caches, redémarrage des services, contrôle `sav:health`, réouverture. Une étape en échec ou un service qui reste arrêté remet la version précédente en service ; les autres défauts de `sav:health` (ancien échec, disque) sont affichés sans annuler la mise à jour.
+4. L'interruption dure quelques minutes. Telegram renvoie ensuite les messages refusés pendant ce temps.
+5. Le retour arrière remet l'image précédente sans annuler les migrations : une migration reste donc lisible par la version d'avant (une colonne se supprime une version plus tard). Sinon, on restaure la sauvegarde d'avant la mise à jour, en perdant ce qui a suivi (Q81).
+6. Le guide `docs/08-exploitation.md` décrit chaque opération pour une personne qui ne développe pas.
+
+**Décision :**
+À confirmer par le responsable du projet.
+
+**Report :** la recommandation est inscrite, avec le renvoi (Q83), dans docs/05 §12 et docs/06 (Lot 6 et §2), et suivie par la story 6.4. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
