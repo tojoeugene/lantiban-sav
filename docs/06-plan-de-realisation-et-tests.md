@@ -90,6 +90,9 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Tester la restauration.
 - Tester les erreurs Telegram.
 - Vérifier les journaux et la reprise après redémarrage.
+- Reprendre le travail perdu et contrôler l'état par `sav:health` (Q82).
+- Écrire la procédure de mise à jour, de retour arrière et le guide d'exploitation (Q83).
+- Faire la recette avec le bot de test, puis ouvrir sur une base vide (Q80).
 
 **Validation :** l'application est accessible en HTTPS, les workers redémarrent automatiquement et les parcours principaux fonctionnent en production.
 
@@ -216,6 +219,14 @@ Les lots doivent être réalisés dans l'ordre. Un lot n'est validé que lorsque
 - Aperçu d'une image servi en ligne seulement à un utilisateur autorisé ; récupération en échec affichée sans bloquer la conversation (Q42).
 - Récupération d'un fichier reçu : mise en file `default` après la réception, sans appel à Telegram pour une pièce jointe déjà traitée ; `too_large` sans `getFile` au-delà de la limite annoncée ; `failed` après 3 tentatives, erreur et journaux sans token ni adresse ; type lu dans le contenu (une image SVG ou un fichier HTML ne s'affiche jamais en ligne) ; nom du fichier téléchargé nettoyé ; accès refusé (404) par rôle et par équipe sur le téléchargement et l'aperçu (Q47).
 - Fichier envoyé : image JPEG en `sendPhoto`, PDF, document Word et PNG de 12 Mo en `sendDocument`, avec la légende ; exécutable renommé `.pdf`, deux fichiers, légende de 1 025 caractères et fichier de 21 Mo refusés sans message ni fichier stocké ; note avec fichier refusée sans appel à Telegram ; refus de Telegram puis « Réessayer » qui renvoie le même fichier ; fichier absent du disque : échec `file_missing` sans appel ; identifiant de fichier Telegram enregistré ; fichier envoyé téléchargeable par l'équipe, 404 pour une autre équipe ; journaux sans contenu, nom, légende ni token (Q48).
+
+### Production
+- Pile de production démarrée en local : HTTP redirigé vers HTTPS, seuls 80 et 443 publiés, temps réel en WSS, origine étrangère refusée, cookie `Secure`, réglage manquant ou dangereux refusé sans afficher sa valeur (Q80).
+- Fichier de plus de 20 Mo refusé par le message de l'application, pas par Nginx (Q48).
+- Redis, worker ou pile entière redémarrés pendant le travail : rien de perdu, aucun second envoi ; travail de plus de 10 minutes remis en file ; update `failed` rejoué sans doublon ; message reçu traité pendant l'envoi d'un fichier (Q82).
+- `sav:health` : tout va bien, puis chaque composant arrêté tour à tour est nommé avec un code non nul (Q82).
+- Sauvegarde puis restauration sur une pile vide : mêmes données et pièces jointes, token de bot lisible avec la même `APP_KEY` ; réponse `pending` devenue « Envoi incertain » sans appel à Telegram ; base non vide refusée sans confirmation ; sauvegarde illisible sans sa clé (Q81).
+- Mise à jour et retour arrière répétés en local ; sauvegarde ou migration en échec : version précédente en service (Q83).
 
 ## 3. Tests techniques obligatoires
 

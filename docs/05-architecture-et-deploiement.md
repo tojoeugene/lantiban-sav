@@ -185,7 +185,7 @@ Services à prévoir :
 - postgres : base de données ;
 - redis : files d'attente et cache.
 
-Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ.
+Le nombre de workers doit être réglable par configuration. Éviter de lancer un nombre excessif de processus sur le VPS de départ. En production, `queue-telegram` lance 2 processus pour que l'envoi d'un fichier ne retienne pas la réception, `queue-default` un seul (Q82).
 
 **Files (Q28) :** `queue-telegram` lit `telegram-outbound` puis `telegram-inbound` ; `queue-default` lit `default` (téléchargement des pièces jointes, notifications). Un processus par service suffit pour le volume prévu (5 à 11 agents, une cinquantaine de messages par jour).
 
@@ -201,6 +201,8 @@ Base recommandée :
 - Nom de domaine et certificat HTTPS.
 
 Prévoir une montée en capacité vers 4 vCPU et 8 Go RAM si l'usage réel le nécessite.
+
+**Mise en ligne (Q80) :** sous-domaine dédié fourni par le responsable ; certificat Let's Encrypt renouvelé automatiquement par certbot, lancé à la demande ; ports 80 (validation et redirection) et 443 seulement, plus SSH par clé ; aucun filtre d'adresse IP ; pas de préproduction, la pile de production démarrée en local sert de répétition. Recette avec le bot de test, puis ouverture sur une base vide.
 
 ## 9. Variables de configuration
 
@@ -237,7 +239,8 @@ Ne jamais versionner le fichier `.env` de production.
 - Fichier reçu : type lu dans le contenu, taille vérifiée pendant le téléchargement ; téléchargement en `application/octet-stream` sous le nom d'origine nettoyé, avec `X-Content-Type-Options: nosniff` et `Cache-Control: private, no-store` ; l'adresse de téléchargement de Telegram, qui contient le token, n'est jamais enregistrée, journalisée ni renvoyée au navigateur (Q47).
 - Fichier envoyé : taille vérifiée avant toute écriture sur le disque, type lu dans le contenu par `finfo` dans une liste fermée (jamais l'extension ni le type annoncé par le navigateur), stocké sous un nom `uuid` sans extension, envoyé à Telegram sous le nom d'origine nettoyé ; ni le contenu, ni le nom, ni la légende, ni l'identifiant de fichier Telegram dans les journaux ; une note interne ne porte jamais de fichier (Q48).
 - Logs sans tokens ni secrets.
-- Sauvegardes hors du VPS.
+- Sauvegardes hors du VPS, chiffrées avant l'envoi (Q81).
+- Secrets de production générés sur le serveur, dans un `.env` lisible par son seul propriétaire, copiés dans le gestionnaire de mots de passe du responsable ; jamais par Git, GitHub ou un agent IA (Q80).
 
 ## 11. Sauvegardes et exploitation
 
@@ -249,6 +252,10 @@ Ne jamais versionner le fichier `.env` de production.
 - Logs applicatifs avec rotation.
 - Vérification de l'état des workers, du scheduler, de Reverb, PostgreSQL et Redis.
 
+**Sauvegardes (Q81) :** chaque nuit à 02:00, heure de Madagascar, `pg_dump` puis pièces jointes, chiffrés par `restic` (conteneur lancé à la demande) et envoyés vers un stockage S3 ou SFTP d'un autre fournisseur. Rétention : 7 quotidiennes, 4 hebdomadaires, 3 mensuelles. La clé de chiffrement et `APP_KEY` sont gardées hors du serveur. La restauration vise une base vide, vide les files Redis et passe les réponses `pending` en « Envoi incertain » avant de relancer les workers. Restauration de contrôle avant l'ouverture, puis tous les trois mois, sur une pile isolée de Telegram.
+
+**Reprise et contrôle (Q82) :** Redis écrit ses files sur le disque. Toutes les 5 minutes, le scheduler remet en file les updates `received`, réponses et pièces jointes `pending` de plus de 10 minutes ; une commande rejoue les updates `failed`. `php artisan sav:health` contrôle chaque composant, la dernière sauvegarde, le disque (80 %) et les échecs, avec un code de sortie non nul au moindre défaut. Ni alerte automatique ni Horizon en V1. Journaux sur la sortie standard, 5 fichiers de 10 Mo par service.
+
 ## 12. Déploiement d'une version
 
 1. Récupérer la version validée du code.
@@ -259,6 +266,8 @@ Ne jamais versionner le fichier `.env` de production.
 6. Redémarrer les workers et Reverb.
 7. Vérifier la connexion, les webhooks et l'envoi Telegram.
 8. Garder une procédure de retour à la version précédente.
+
+**Précisions (Q83) :** le responsable lance la mise à jour par une commande sur le serveur, avec une version de `main` dont la vérification est verte ; l'image est construite sur le serveur, avant la page de maintenance. Une étape en échec remet la version précédente en service. Le retour arrière ne touche pas la base : une migration reste lisible par la version d'avant, sinon on restaure la sauvegarde préalable. Le guide `docs/08-exploitation.md` (story 6.4) décrit ces opérations.
 
 À la première installation, créer le premier administrateur avec `php artisan sav:create-admin` (Q32).
 

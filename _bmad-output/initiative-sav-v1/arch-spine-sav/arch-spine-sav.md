@@ -213,7 +213,7 @@ flowchart TD
 - **Binds:** E02, E03, E05, E06
 - **Prevents:** un téléchargement de 20 Mo ou une notification qui retarde l'envoi d'une réponse ; des noms de files différents selon les epics.
 - **Rule:** Trois files : `telegram-outbound`, `telegram-inbound` et `default` (pièces jointes, notifications, tâches générales).
-- **Rule:** Le service `queue-telegram` lit `telegram-outbound,telegram-inbound`, dans cet ordre de priorité. Le service `queue-default` lit `default`. Chaque service lance 1 processus par défaut, réglable par variable d'environnement.
+- **Rule:** Le service `queue-telegram` lit `telegram-outbound,telegram-inbound`, dans cet ordre de priorité. Le service `queue-default` lit `default`. Chaque service lance 1 processus par défaut, réglable par variable d'environnement ; 2 pour `queue-telegram` en production (Q82).
 - **Why:** docs/05 §7 ; une cinquantaine de messages par jour tient largement dans un processus par service.
 
 ### AD-8 — Envoi : un job par chat, dans l'ordre, au plus une fois
@@ -321,7 +321,7 @@ Sources : [notes de version Laravel 13](https://laravel.com/docs/13.x/releases),
 **Environnements :**
 - Développement : Docker Compose avec `app`, `postgres` et `redis`, plus `reverb` et les workers à partir d'E03. `telegram:poll` remplace le webhook (Q07).
 - CI : GitHub Actions ([ci.yml](../../../.github/workflows/ci.yml)).
-- Production : un seul VPS, sans environnement de préproduction. La recette manuelle se fait avec le bot et le groupe de test (Q07). À confirmer au refinement d'E06.
+- Production : un seul VPS, sans environnement de préproduction. La recette manuelle se fait avec le bot et le groupe de test (Q07), puis le service ouvre sur une base vide (Q80).
 
 **Services de production :** les huit services de [docs/05 §7](../../../docs/05-architecture-et-deploiement.md#7-déploiement-docker-compose) [ADOPTED]. PostgreSQL et Redis restent sur le réseau interne Docker.
 
@@ -330,10 +330,10 @@ Sources : [notes de version Laravel 13](https://laravel.com/docs/13.x/releases),
 | Sujet | Règle |
 | --- | --- |
 | Capacité | 2 vCPU, 4 Go RAM, 60 Go SSD (docs/05 §8) pour 5 à 11 agents et environ 50 messages par jour. 1 processus par worker, 1 Reverb. Passage à 4 vCPU / 8 Go seulement sur mesure réelle. |
-| Disque | Le stockage des pièces jointes est la seule croissance notable. Seuil d'alerte proposé : 80 % du disque (E06). |
-| Sauvegardes | `pg_dump` quotidien et copie du disque `attachments`, envoyés hors du VPS (docs/05 §11). Fournisseur et rétention : différés à E06. |
+| Disque | Le stockage des pièces jointes est la seule croissance notable. Seuil : 80 % du disque, contrôlé par `sav:health` (Q82). |
+| Sauvegardes | `pg_dump` quotidien et copie du disque `attachments`, envoyés hors du VPS (docs/05 §11). Outil, rétention et clés : Q81. |
 | Restauration | Une restauration complète testée avant la mise en production (condition de livraison V1). |
-| Santé | Route `/up` de Laravel ; `restart: unless-stopped` sur chaque service ; commande `schedule:run` vivante (heartbeat dans le journal), à préciser en E06. |
+| Santé | Route `/up` de Laravel ; `restart: unless-stopped` sur chaque service ; `sav:health` contrôle chaque composant, scheduler compris (Q82). |
 | Diagnostic | Updates `failed` (avec `error_message`), messages `failed` et table `failed_jobs`. Pas de Horizon en V1. |
 | Coût mesuré | Aucune dépendance facturée à l'usage : la Bot API est gratuite. Coûts fixes : VPS, domaine et stockage externe des sauvegardes. |
 | Verrous avant livraison | Check CI « Tests et qualité » vert ; tests R17 par rôle ; test « aucune note dans la file » (AD-8) ; restauration testée (E06). |
@@ -412,12 +412,12 @@ Contrats partagés entre epics. Aucun fichier n'existe encore : chaque contrat n
 | Traitement des sujets (forum topics) au-delà de `message_thread_id` | E02 | Tranché au plan de la story 2.3 : `is_topic_message`, `topic_name` (Q36, Q39) |
 | Stockage des notifications (table de Laravel ou modèle propre conforme à docs/04) | E05 | Modèle propre conforme à docs/04 (Q62) ; colonnes au plan de la story 5.3 |
 | Analyse des mentions et entités Telegram (R18) | E05 | Règles en Q64 et Q65 ; détail au plan des stories 5.5 et 5.6 |
-| Fournisseur et rétention des sauvegardes externes | E06 | Avant la mise en production |
-| Supervision (Horizon ou non), certificats TLS, rotation des journaux | E06 | Au refinement d'E06 |
+| Fournisseur et rétention des sauvegardes externes | E06 | `restic`, 7/4/3 sauvegardes (Q81) ; fournisseur choisi par le responsable à la story 6.6 |
+| Supervision (Horizon ou non), certificats TLS, rotation des journaux | E06 | `sav:health` sans Horizon, journaux bornés (Q82) ; Let's Encrypt (Q80) |
 | Passage à 4 vCPU / 8 Go | E06 | Sur mesure réelle de charge |
 | Fermeture côté serveur d'une connexion Reverb d'un compte désactivé (en plus de `SessionTerminated`) | E03 | Story du temps réel |
 | Diffusion des événements de ticket sur `team.{id}.tickets` et `user.{id}` (E04 les publie sans les diffuser, Q53) | E05 | Story 5.4 (Q63) |
-| Préproduction, seuil d'alerte disque, contrôle du scheduler | E06 | Au refinement d'E06 |
+| Préproduction, seuil d'alerte disque, contrôle du scheduler | E06 | Sans préproduction (Q80) ; 80 % et scheduler contrôlés par `sav:health` (Q82) |
 
 ## Open questions
 
