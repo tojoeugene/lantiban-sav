@@ -191,6 +191,33 @@ Le nombre de workers doit être réglable par configuration. Éviter de lancer u
 
 **Pièces jointes reçues (Q47) :** chaque pièce jointe `pending` met sa récupération dans `default` après validation de la réception (3 tentatives, 10 s puis 60 s ; une limitation 429 attend `retry_after` sans compter). Le service `queue-default` existe aussi dans le Docker Compose de développement. Le service `reverb` aussi : `php artisan reverb:start`, une seule instance sans répartition par Redis, port 8080 dans le réseau Compose, publié sur le port 8081 du poste (Q49). La commande `php artisan sav:fetch-pending-attachments` remet en file les pièces jointes restées `pending` ; elle se lance une fois au déploiement du Lot 3 et se relance sans risque.
 
+**Pile de production (Q80) :** `compose.prod.yaml` (projet `lantiban-sav-prod`) démarre les huit services, sans rien partager avec `compose.yaml` : images et volumes nommés distincts (`postgres`, `redis`, `attachments`, `certs`). Les images viennent de `docker/prod/Dockerfile` : la cible `app` (PHP-FPM, workers, scheduler, Reverb) porte le code, les dépendances de production et les assets Vite, sous un utilisateur sans privilège ; la cible `nginx` porte le seul dossier `public/`. `.dockerignore` est une liste d'autorisation : aucun `.env`, ni `.git`, `docs/` ou `_bmad-output/` n'entre dans une image.
+
+Nginx est la seule entrée, et seuls ses deux ports sont publiés (80 et 443 ; `SAV_HTTP_PORT` et `SAV_HTTPS_PORT` pour une répétition) :
+- HTTP répond 301 vers `APP_URL`, même chemin et même requête, jamais vers l'en-tête `Host` reçu ;
+- HTTPS en TLS 1.2 ou plus, avec `Strict-Transport-Security` d'un an sans les sous-domaines ;
+- temps réel en WSS sur `/app/{clé}`, relayé vers `reverb` ; l'API HTTP de Reverb (`/apps/…`) n'est pas relayée ; Reverb n'accepte qu'une page dont l'hôte est celui de `APP_URL` (port ignoré), en production comme en développement ;
+- corps de requête de 30 Mo au plus, au-dessus des 25 Mo de PHP (Q48) ;
+- seul `index.php` s'exécute ; fichiers cachés et pièces jointes ne se lisent pas par une adresse (404).
+
+Le certificat se lit dans le volume `certs` (`fullchain.pem`, `privkey.pem`). Sans certificat, Nginx ne démarre pas. Pour une répétition seulement, `sav-selfsigned-cert` en crée un autosigné pour l'hôte de `APP_URL`, sans jamais en écraser un.
+
+**Premier démarrage**, depuis le dossier du dépôt, `.env` rempli (§9) :
+
+```sh
+docker compose -f compose.prod.yaml build
+# Certificat : autosigné pour une répétition ; Let's Encrypt sur le serveur (story 6.5).
+docker compose -f compose.prod.yaml run --rm --no-deps nginx sav-selfsigned-cert
+# Les migrations ne sont jamais automatiques (§12) ; une configuration refusée s'affiche ici.
+docker compose -f compose.prod.yaml run --rm app php artisan migrate --force
+docker compose -f compose.prod.yaml up -d --wait
+docker compose -f compose.prod.yaml exec app php artisan sav:create-admin
+```
+
+Sur un poste de développement, `.env` appartient à `compose.yaml` : ajouter `--env-file .env.prod-local` à chaque commande, avec `SAV_ENV_FILE=.env.prod-local` dans ce fichier.
+
+Aucun service de production n'a encore de politique de redémarrage (story 6.2) : une configuration refusée arrête le démarrage au lieu de le relancer en boucle.
+
 ## 8. Environnement VPS
 
 Base recommandée :
@@ -219,6 +246,16 @@ Fournir un fichier `.env.example` sans secret réel. Prévoir au minimum :
 - préfixe des numéros de ticket : `TICKET_NUMBER_PREFIX=SAV` (R28).
 
 Ne jamais versionner le fichier `.env` de production.
+
+**Production (Q80) :** le modèle est `docker/prod/env.example` (secrets vides, commandes pour les générer) ; l'exploitant le copie en `.env`. `compose.prod.yaml` fixe et fait primer les hôtes, les pilotes, `DB_DATABASE` et `DB_USERNAME` (`sav`), `BROADCAST_CONNECTION`, `REVERB_HOST/PORT/SCHEME`, `SESSION_SECURE_COOKIE`, `SESSION_ENCRYPT`, `LOG_CHANNEL=stderr`, `LOG_LEVEL=info`, `APP_TIMEZONE` et le dossier des pièces jointes (volume `attachments`). `APP_URL` et `REVERB_APP_KEY` sont inscrites dans les assets : les changer impose de reconstruire les images. Ce sont les seuls arguments de construction.
+
+**Réglages refusés (Q80) :** chaque conteneur PHP lance `php artisan sav:check-config` avant de démarrer, et s'arrête, avec un code non nul et le nom des variables en cause, sans aucune valeur, si :
+- l'une de ces variables est vide : `APP_KEY`, `APP_URL`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST` ;
+- `APP_ENV` n'est pas `production`, ou `APP_DEBUG` est actif ;
+- `APP_URL` n'est pas en `https://` ;
+- le cookie de session n'est pas `Secure`, ou la session n'est pas chiffrée.
+
+Au démarrage, Nginx attend que `app` soit sain : une pile arrêtée dont la configuration est refusée n'ouvre aucun port. Sur une pile déjà en marche, Nginx reste en service et ne répond aux pages que par des erreurs tant que `app` est arrêtée. `DB_PASSWORD`, `APP_URL` et `REVERB_APP_KEY`, dont Docker Compose a besoin, sont refusées vides par lui, avant tout conteneur.
 
 ## 10. Sécurité
 
@@ -276,6 +313,7 @@ Ne jamais versionner le fichier `.env` de production.
 - Dépôt distant : `https://github.com/tojoeugene/lantiban-sav`.
 - Une branche par story, fusionnée dans `main` par pull request.
 - GitHub Actions exécute à chaque push et pull request : tests Pest (avec PostgreSQL et Redis), Pint, Larastan, ESLint, `vue-tsc` et la compilation Vite.
+- Un second travail du même workflow construit les deux images de production avec des arguments factices, et échoue si l'image `app` s'exécute en root ou contient un `.env`, `.git`, `docs`, `_bmad-output`, `node_modules` ou `vendor/pestphp` (Q80). Aucune image n'est publiée.
 - Une story n'est terminée que si cette vérification passe.
 - Validation de la fusion dans `main` : les agents IA de l'équipe peuvent fusionner eux-mêmes, **uniquement si la vérification automatique passe** (Q08). Aucune fusion avec une vérification en échec ou en cours.
 

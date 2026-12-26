@@ -1,6 +1,6 @@
 # 07 — Questions ouvertes à trancher
 
-> Version : 1.35 — 26 décembre 2026 (Q80 à Q83 issues du découpage du Lot 6, à confirmer)
+> Version : 1.36 — 26 décembre 2026 (Q80 reportée dans docs/05 §7, §9 et §13 par la story 6.1, à confirmer)
 > Destinataire : responsable du projet.
 > Objet : décisions manquantes ou ambiguës relevées dans les documents 01 à 06. Tant qu'une question bloquante n'a pas de réponse, les agents IA doivent s'arrêter au lieu d'inventer une règle (README, règle 5).
 
@@ -1482,7 +1482,7 @@ Relevées le 26 décembre 2026 pendant le découpage de l'epic « L'application 
 **Décision :**
 À confirmer par le responsable du projet.
 
-**Report :** la recommandation est inscrite, avec le renvoi (Q80), dans docs/05 §8 et §10 et docs/06 (Lot 6 et §2), et suivie par les stories 6.1, 6.5 et 6.6. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
+**Report :** la recommandation est inscrite, avec le renvoi (Q80), dans docs/05 §7 à §10 et §13 et docs/06 (Lot 6 et §2), et suivie par les stories 6.1, 6.5 et 6.6. Aucun changement dans docs/01 à 04. Elle reste à confirmer.
 
 ### Q81 — Sauvegardes et restauration : outil, destination, rétention, clés, réponses en attente
 
